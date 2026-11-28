@@ -11,8 +11,8 @@ import { teamPublished } from "@/lib/publication";
 /*
  * Our Team: Huzali Beauty Academy personnel only. The Page Header, then the
  * leadership team and instructors & trainers (see
- * components/academy/team-sections.tsx; unconfirmed profiles show only in
- * development, labelled as placeholders). Published under
+ * components/academy/team-sections.tsx; unconfirmed profiles are labelled
+ * as placeholders). Published under
  * `teamApprovedForPublication` (lib/publication.ts).
  */
 

@@ -7,7 +7,6 @@ import { SectionIntro } from "@/components/layout/section-intro";
 import { imageZoom, imageZoomGroup } from "@/components/motion/image-zoom";
 import { Stagger, StaggerItem } from "@/components/motion/stagger";
 import { courses } from "@/lib/courses";
-import { developmentPreview } from "@/lib/publication";
 import { cn } from "@/lib/utils";
 import euniceKakuviMuthama from "@/public/academy/huzali-academy-director-eunice-kakuvi-muthama.jpeg";
 import husnaZaid from "@/public/academy/huzali-academy-founder-husna-zaid.jpeg";
@@ -16,12 +15,12 @@ import husnaZaid from "@/public/academy/huzali-academy-founder-husna-zaid.jpeg";
  * The two sections of Our Team (/academy/our-team): the leadership team,
  * then instructors and trainers (one category).
  *
- * The lists below hold every position. Production renders only profiles
- * with `confirmed: true`; development also renders the rest, labelled as
- * placeholders, so the full layout can be reviewed. To publish someone,
- * enter their confirmed name, title and portrait and set the flag. Never
- * confirm a temporary label, or add a name, title, qualification or
- * photograph that has not been confirmed.
+ * Every position in the lists below is shown, in development and in
+ * production. Profiles with `confirmed: false` are labelled as
+ * placeholders. To fill a position, enter the person's confirmed name,
+ * title and portrait and set the flag. Never confirm a temporary label, or
+ * add a name, title, qualification or photograph that has not been
+ * confirmed.
  */
 
 type Profile = {
@@ -32,7 +31,7 @@ type Profile = {
   detail: string;
   /** Approved portrait; without one the card shows a neutral area. */
   portrait?: StaticImageData;
-  /** A real, confirmed person. Unconfirmed profiles never go live. */
+  /** A real, confirmed person; otherwise the card says "Placeholder". */
   confirmed: boolean;
 };
 
@@ -75,28 +74,16 @@ const trainers: Profile[] = courses.map((course, index) => ({
   confirmed: false,
 }));
 
-const visible = (profiles: Profile[]) =>
-  profiles.filter((profile) => profile.confirmed || developmentPreview);
-
-const visibleLeaders = visible(leaders);
-const visibleTrainers = visible(trainers);
-
 /*
  * Leadership Team: on white, equal portrait cards, centred. Two columns on
- * phones and tablets, four from `lg`; with only the two confirmed leaders,
- * a centred pair. Without a trainer section below, the shared CTA (also
- * white) follows directly, so the bottom padding is dropped to avoid a
- * doubled gap.
+ * phones and tablets, four from `lg`.
  */
 export function TeamLeadership() {
   return (
     <Section
       spacing="compact"
       aria-labelledby="team-leadership-title"
-      className={cn(
-        "bg-background",
-        visibleTrainers.length === 0 && "pb-0 sm:pb-0 lg:pb-0",
-      )}
+      className="bg-background"
     >
       <Container>
         <SectionIntro
@@ -108,7 +95,7 @@ export function TeamLeadership() {
         />
 
         <ProfileGrid
-          profiles={visibleLeaders}
+          profiles={leaders}
           className="max-w-2xl lg:max-w-none lg:gap-x-8"
           itemClassName="lg:basis-[calc(25%-1.5rem)]"
           nameClassName="text-base sm:text-xl"
@@ -122,14 +109,9 @@ export function TeamLeadership() {
 /*
  * Instructors & Trainers: one compact card per course on soft lilac. Two
  * columns on phones and tablets, three from `lg`, in a narrower grid than
- * Leadership so the cards are smaller. Not rendered while there is no one
- * to show (in production, until a trainer is confirmed).
+ * Leadership so the cards are smaller.
  */
 export function TeamInstructorsAndTrainers() {
-  if (visibleTrainers.length === 0) {
-    return null;
-  }
-
   return (
     <Section
       spacing="compact"
@@ -146,7 +128,7 @@ export function TeamInstructorsAndTrainers() {
         />
 
         <ProfileGrid
-          profiles={visibleTrainers}
+          profiles={trainers}
           className="max-w-xl lg:max-w-3xl"
           itemClassName="lg:basis-[calc(33.333%-1rem)]"
           nameClassName="text-base sm:text-lg"

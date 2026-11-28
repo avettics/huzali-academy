@@ -25,8 +25,8 @@ export const developmentPreview = process.env.NODE_ENV === "development";
 export const storyApprovedForPublication = true;
 
 /*
- * PUBLISHED. Our Team: only confirmed people appear in production; each
- * profile's `confirmed` flag is in components/academy/team-sections.tsx.
+ * PUBLISHED. Our Team: all positions are shown, with unconfirmed ones
+ * labelled as placeholders (components/academy/team-sections.tsx).
  */
 export const teamApprovedForPublication = true;
 
