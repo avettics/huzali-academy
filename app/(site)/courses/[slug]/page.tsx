@@ -1,30 +1,28 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
-import { ArrowLeft } from "lucide-react";
 
 import { Container } from "@/components/layout/container";
-import { Section } from "@/components/layout/section";
-import { courses, coursesIndexHref, getCourse } from "@/lib/courses";
-
 import { PageHeaderFallback } from "@/components/layout/page-header";
+import { Section } from "@/components/layout/section";
+import { courses, getCourse } from "@/lib/courses";
 
 import {
+  CourseContent,
   CourseHeader,
-  CoursePhoto,
-  CoursePhotoFallback,
   MoreCourses,
   MoreCoursesFallback,
 } from "./course-details";
 
 /*
- * Course page template: the shared Page Header (title and the course's own
- * summary), then the back link and course photograph, then more courses.
- * Shows only approved information until further course details are
- * confirmed.
+ * Course page template, one for every course: the shared Page Header (title
+ * and the course's own summary), the course photograph beside About This
+ * Course, Apply Now and What you'll learn, More courses, then the shared
+ * Support & Apply CTA from the site layout. Fees, duration, schedules,
+ * intakes and entry requirements are deliberately not shown; they belong to
+ * the future Intakes feature.
  *
  * The page itself never reads `params`: it renders the URL-independent shell
- * (sections, back link, "More courses" heading) and the URL-specific parts
+ * (sections and the "More courses" heading) and the URL-specific parts
  * stream inside <Suspense>, as Partial Prefetching requires for instant
  * navigation. All six courses are still prerendered at build time.
  */
@@ -39,9 +37,7 @@ export async function generateMetadata({
   const { slug } = await params;
   const course = getCourse(slug);
 
-  return course
-    ? { title: course.title, description: course.summary }
-    : {};
+  return course ? { title: course.title, description: course.summary } : {};
 }
 
 export default function CoursePage({ params }: PageProps<"/courses/[slug]">) {
@@ -51,18 +47,14 @@ export default function CoursePage({ params }: PageProps<"/courses/[slug]">) {
         <CourseHeader params={params} />
       </Suspense>
 
-      <Section spacing="compact">
+      <Section
+        spacing="compact"
+        aria-labelledby="course-about-title"
+        className="bg-background"
+      >
         <Container>
-          <Link
-            href={coursesIndexHref}
-            className="inline-flex items-center gap-1.5 rounded-(--radius-control) text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground"
-          >
-            <ArrowLeft className="size-4" aria-hidden="true" />
-            All courses
-          </Link>
-
-          <Suspense fallback={<CoursePhotoFallback />}>
-            <CoursePhoto params={params} />
+          <Suspense fallback={<div className="min-h-96" aria-hidden="true" />}>
+            <CourseContent params={params} />
           </Suspense>
         </Container>
       </Section>
