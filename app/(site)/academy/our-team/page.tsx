@@ -1,19 +1,23 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { PageBody } from "@/components/layout/page-body";
+import {
+  TeamInstructorsAndTrainers,
+  TeamLeadership,
+} from "@/components/academy/team-sections";
 import { PageHeader } from "@/components/layout/page-header";
 import { teamPublished } from "@/lib/publication";
 
 /*
- * Our Team: page foundation for Huzali Beauty Academy personnel only
- * (leadership, trainers and instructors, administration and support).
- * Published (`teamApprovedForPublication` in lib/publication.ts) with a
- * holding line until confirmed team profiles are available.
+ * Our Team: Huzali Beauty Academy personnel only. The Page Header, then the
+ * leadership team and instructors & trainers (see
+ * components/academy/team-sections.tsx; unconfirmed profiles show only in
+ * development, labelled as placeholders). Published under
+ * `teamApprovedForPublication` (lib/publication.ts).
  */
 
 const description =
-  "Meet the people who guide, teach and support learning at Huzali Beauty Academy.";
+  "Meet the people whose passion, experience and dedication help make learning possible at Huzali Beauty Academy.";
 
 export const metadata: Metadata = {
   title: "Our Team",
@@ -29,16 +33,12 @@ export default function OurTeamPage() {
     <>
       <PageHeader
         eyebrow="Our Team"
-        title="Meet Our Academy Team."
+        title="The people behind the purpose."
         description={description}
       />
 
-      <PageBody>
-        <p>
-          Profiles of our Academy leadership, trainers and support team will be
-          published here once confirmed.
-        </p>
-      </PageBody>
+      <TeamLeadership />
+      <TeamInstructorsAndTrainers />
     </>
   );
 }

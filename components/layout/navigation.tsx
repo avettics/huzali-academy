@@ -60,7 +60,7 @@ const academyPages: NavigationItem[] = [
         {
           label: "Our Team",
           href: "/academy/our-team",
-          description: "Meet our Academy leadership and instructors.",
+          description: "Meet the people behind Huzali Beauty Academy.",
         },
       ]
     : []),
