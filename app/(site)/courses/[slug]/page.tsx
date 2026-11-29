@@ -15,7 +15,7 @@ import {
 
 /*
  * Course page template, one for every course: the shared Page Header (title
- * and the course's own summary), the course photograph beside About This
+ * and the course's tagline), the course photograph beside About This
  * Course, Apply Now and What you'll learn, More courses, then the shared
  * Support & Apply CTA from the site layout. Fees, duration, schedules,
  * intakes and entry requirements are deliberately not shown; they belong to

@@ -86,7 +86,7 @@ export function HomeHero() {
             className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4"
           >
             <Link
-              href="/apply"
+              href="/admissions"
               className={cn(
                 buttonVariants({ size: "cta", className: "w-full sm:w-auto" }),
               )}

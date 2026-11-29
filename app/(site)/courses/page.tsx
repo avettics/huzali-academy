@@ -18,13 +18,13 @@ export default function CoursesPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Our Courses"
         title="Find your path in beauty."
-        description={description}
+        description="Hands-on beauty courses that build practical skills."
         artwork="beauty"
       />
 
-      <Section spacing="compact">
+      {/* The shared CTA below is also white: no doubled bottom padding. */}
+      <Section spacing="compact" className="pb-0 sm:pb-0 lg:pb-0">
         <Container>
           {/* Cards sit directly under the page h1, so their titles are h2s. */}
           <CourseGrid courses={courses} headingLevel={2} eagerCount={3} />

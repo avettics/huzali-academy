@@ -1,5 +1,3 @@
-import { storyPublished, teamPublished } from "@/lib/publication";
-
 export type NavigationItem = {
   label: string;
   href: string;
@@ -18,62 +16,45 @@ export type NavigationGroup = {
 };
 
 /*
- * Single source of truth for Huzali Academy's public destinations. Only "/"
- * and "/courses" are implemented today; the others are planned pages. Home
- * has no navigation item: the Huzali wordmark is the route back to "/".
+ * Single source of truth for Huzali Academy's public destinations. Home has
+ * no navigation item: the Huzali wordmark is the route back to "/".
  */
 const routes = {
   academy: { label: "The Academy", href: "/academy" },
   courses: { label: "Courses", href: "/courses" },
   admissions: { label: "Admissions", href: "/admissions" },
-  studentLife: { label: "Student Life", href: "/student-life" },
   gallery: { label: "Gallery", href: "/gallery" },
   partnerships: { label: "Partnerships", href: "/partnerships" },
   contact: { label: "Contact", href: "/contact" },
-  apply: { label: "Apply Now", href: "/apply" },
+  apply: { label: "Apply Now", href: "/admissions" },
 } satisfies Record<string, NavigationItem>;
 
 export const ourStoryHref = "/academy/our-story";
 
-/*
- * The Academy's pages. Our Story and Our Team are listed only while their
- * pages are published (see lib/publication.ts); with only the overview
- * left, The Academy is a plain link rather than a one-item dropdown.
- */
+/* The Academy's pages, shown as its dropdown (desktop) and group (mobile). */
 const academyPages: NavigationItem[] = [
   {
     label: "Overview",
     href: routes.academy.href,
     description: "Discover Huzali Beauty Academy.",
   },
-  ...(storyPublished
-    ? [
-        {
-          label: "Our Story",
-          href: ourStoryHref,
-          description: "Our beginnings, founders and journey.",
-        },
-      ]
-    : []),
-  ...(teamPublished
-    ? [
-        {
-          label: "Our Team",
-          href: "/academy/our-team",
-          description: "Meet the people behind Huzali Beauty Academy.",
-        },
-      ]
-    : []),
+  {
+    label: "Our Story",
+    href: ourStoryHref,
+    description: "Our beginnings, founders and journey.",
+  },
+  {
+    label: "Our Team",
+    href: "/academy/our-team",
+    description: "Meet the people behind Huzali Beauty Academy.",
+  },
 ];
 
 /* Header navigation (desktop and mobile), in display order. */
 export const mainNavigation: NavigationItem[] = [
-  academyPages.length > 1
-    ? { ...routes.academy, children: academyPages }
-    : routes.academy,
+  { ...routes.academy, children: academyPages },
   routes.courses,
   routes.admissions,
-  routes.studentLife,
   routes.gallery,
   routes.partnerships,
   routes.contact,
@@ -84,19 +65,20 @@ export const navigationAction = routes.apply;
 export const footerNavigation: NavigationGroup[] = [
   {
     title: "Academy",
-    items: [routes.courses, routes.admissions, routes.studentLife],
+    items: [routes.courses, routes.admissions],
   },
   {
     title: "Huzali",
-    items: [routes.academy, routes.partnerships, routes.contact],
+    items: [routes.academy, routes.partnerships],
   },
 ];
 
 export type SocialLink = {
-  label: string;
+  label: "Instagram" | "TikTok" | "Facebook";
   /**
    * Verified profile URL. Leave undefined until the owner confirms it; the
-   * footer then lists the platform without a link (never a `#` placeholder).
+   * footer then shows the platform's icon without a link (never a `#`
+   * placeholder).
    */
   href?: string;
 };

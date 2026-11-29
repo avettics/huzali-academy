@@ -1,40 +1,65 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Huzali Beauty Academy
 
-## Getting Started
+Public website for Huzali Beauty Academy, built with Next.js (App Router),
+React, TypeScript and Tailwind CSS v4, with shadcn/ui primitives on Base UI.
 
-First, run the development server:
+## Getting started
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/(site)/page.tsx`. The page auto-updates as you edit the file.
+## Checks
 
-This project uses `next/font` to self-host Manrope (`font-sans`) and Playfair Display (`font-heading`). The Huzali Academy brand primitives and semantic Tailwind v4 theme are defined in `app/globals.css`.
+Run these before shipping changes. The build needs access to Google Fonts
+when the font files are not cached.
 
-Run `npm run lint`, `npx --no-install tsc --noEmit`, and `npm run build` before shipping changes. The build needs access to Google Fonts when font files are not cached.
+```bash
+npm run lint
+npx tsc --noEmit
+npx prettier --check app components lib "*.ts" "*.mjs"
+npm run build
+```
 
-The Home page is a foundation placeholder and the other navigation destinations are planned routes. Social profile URLs are not yet confirmed: add them as `href` in `socialNavigation` (`components/layout/navigation.tsx`); until then the footer lists the platforms without links.
+There are no automated tests yet. Prettier is used with its default settings.
 
-## Learn More
+## Routes
 
-To learn more about Next.js, take a look at the following resources:
+| Route | Page |
+|---|---|
+| `/` | Home |
+| `/academy`, `/academy/our-story`, `/academy/our-team` | The Academy |
+| `/courses`, `/courses/[slug]` | Courses and course pages |
+| `/admissions` | Admissions information |
+| `/gallery`, `/partnerships`, `/contact` | Gallery, Partnerships, Contact |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Redirects (`next.config.ts`): `/apply` goes to `/admissions` (temporary, as
+online applications are not open yet) and `/student-life` goes to `/gallery`.
+Unknown course slugs return 404 through `proxy.ts`; other unknown addresses
+show `app/not-found.tsx`.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Where content lives
 
-## Deploy on Vercel
+Content is in code; no CMS or backend is connected.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Content | File |
+|---|---|
+| Courses | `lib/courses.ts` |
+| Partners | `lib/partners.ts` (placeholder logos until confirmed) |
+| Phone and email | `lib/contact.ts` |
+| Navigation, footer links, social profiles | `components/layout/navigation.tsx` |
+| Team profiles | `components/academy/team-sections.tsx` |
+| Founding story | `components/academy/our-story.tsx` |
+| Academy photographs | `public/academy/` |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Everything under `public/` can be downloaded by its URL once deployed,
+whether or not a page uses it.
+
+Publish only confirmed facts: no invented names, fees, dates, qualifications
+or outcomes. Social profile URLs are not yet confirmed; add each as `href`
+in `socialNavigation`.
+
+The approved visual design is protected: see `AGENTS.md`.

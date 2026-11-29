@@ -24,9 +24,11 @@ export type CourseImage = {
 export type Course = {
   slug: string;
   title: string;
+  /** One short line under the title in the course page's header. */
+  tagline: string;
   /**
-   * Course-specific introduction, shown on the course page and used as its
-   * meta description. Describes the skill only: no modules, durations,
+   * Course-specific introduction, used as the course page's meta
+   * description. Describes the skill only: no modules, durations,
    * qualifications or outcomes until they are confirmed.
    */
   summary: string;
@@ -87,6 +89,7 @@ export const courses: Course[] = [
   course({
     slug: "makeup-artistry",
     title: "Makeup Artistry",
+    tagline: "Build practical skills and confidence in makeup application.",
     summary:
       "Develop practical makeup artistry skills, explore creative techniques and build confidence in professional beauty application.",
     about: {
@@ -111,6 +114,7 @@ export const courses: Course[] = [
   course({
     slug: "hair-styling",
     title: "Hair Styling",
+    tagline: "Develop creativity and precision in hair styling.",
     summary:
       "Explore practical hair styling techniques and develop the creativity, precision and confidence needed to build your craft.",
     about: {
@@ -130,6 +134,7 @@ export const courses: Course[] = [
   course({
     slug: "nail-technology",
     title: "Nail Technology & Nail Art",
+    tagline: "Learn nail care and nail art with attention to detail.",
     summary:
       "Learn essential nail care and nail art techniques while developing practical skills, attention to detail and creativity.",
     about: {
@@ -149,6 +154,7 @@ export const courses: Course[] = [
   course({
     slug: "lash-artistry",
     title: "Lash Artistry",
+    tagline: "Practise precise, professional lash application.",
     summary:
       "Build practical lash artistry skills through focused training in application techniques, precision and professional practice.",
     about: {
@@ -168,6 +174,7 @@ export const courses: Course[] = [
   course({
     slug: "skincare",
     title: "Skincare",
+    tagline: "Build foundational skincare knowledge and technique.",
     summary:
       "Develop foundational skincare knowledge and practical techniques for delivering thoughtful, professional beauty services.",
     about: {
@@ -187,6 +194,7 @@ export const courses: Course[] = [
   course({
     slug: "massage-therapy",
     title: "Massage Therapy",
+    tagline: "Learn massage techniques and client care.",
     summary:
       "Explore foundational massage techniques, professional practice and client care through practical, skills-focused training.",
     about: {

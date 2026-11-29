@@ -8,11 +8,8 @@ import { Reveal } from "@/components/motion/reveal";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-/*
- * Destinations. Neither page exists yet: both links lead to the not-found
- * page until `/apply` and `/partnerships` are built.
- */
-const applyHref = "/apply";
+/* Destinations. "Apply Now" leads to the Admissions information page. */
+const applyHref = "/admissions";
 const supportHref = "/partnerships";
 
 const actionClassName = "w-full sm:w-auto";

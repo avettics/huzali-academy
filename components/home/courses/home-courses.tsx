@@ -41,9 +41,7 @@ export function HomeCourses() {
         <Reveal className="mt-10 flex justify-center lg:mt-12">
           <Link
             href={coursesIndexHref}
-            className={cn(
-              buttonVariants({ variant: "outline", size: "cta" }),
-            )}
+            className={cn(buttonVariants({ variant: "outline", size: "cta" }))}
           >
             Explore All Courses
             <ArrowRight aria-hidden="true" />

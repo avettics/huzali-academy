@@ -221,19 +221,19 @@ const artworkSets: Record<PageHeaderArtwork, Drawing[]> = {
 };
 
 /*
- * Slot positions, at the outer edges of the band and clear of the centred
- * text (max-w-3xl). Below `md` only the upper-left and lower-right slots
- * show, small and inside the band's vertical padding, cropping at the edge.
+ * Slot positions, kept clear of the centred text (max-w-3xl) in the shallow
+ * header band. Below `xl` only the upper-left and lower-right slots show:
+ * small enough below `lg` to sit inside the band's vertical padding, and in
+ * the side margins at `lg`. From `xl` there is room for all four.
  */
 const slots = {
   upperLeft:
-    "-left-2 top-2 size-11 -rotate-12 md:top-5 md:left-6 md:size-14 lg:top-7 lg:left-[4%] lg:size-18 xl:top-9 xl:left-[7%] xl:size-20",
+    "-left-1.5 top-0.5 size-7 -rotate-12 md:left-3 md:top-1 md:size-9 lg:left-5 lg:top-4 lg:size-12 xl:left-[7%] xl:top-9 xl:size-20",
   lowerLeft:
-    "hidden md:block md:bottom-7 md:left-16 md:size-14 md:rotate-12 lg:bottom-9 lg:left-[14%] lg:size-18",
-  upperRight:
-    "hidden md:block md:top-5 md:right-16 md:size-12 md:rotate-12 lg:top-7 lg:right-[11%] lg:size-16 xl:top-9 xl:right-[14%] xl:size-18",
+    "hidden xl:block xl:bottom-9 xl:left-[14%] xl:size-18 xl:rotate-12",
+  upperRight: "hidden xl:block xl:right-[14%] xl:top-9 xl:size-18 xl:rotate-12",
   lowerRight:
-    "-right-2 bottom-2 size-11 -rotate-6 md:right-6 md:bottom-7 md:size-16 lg:right-[7%] lg:bottom-9 lg:size-20",
+    "-right-1.5 bottom-0.5 size-7 -rotate-6 md:right-3 md:bottom-1 md:size-9 lg:right-5 lg:bottom-4 lg:size-12 xl:right-[7%] xl:bottom-9 xl:size-20",
 };
 
 const fourSlots = [

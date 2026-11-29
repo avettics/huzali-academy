@@ -10,8 +10,6 @@ import { SectionIntro } from "@/components/layout/section-intro";
 export type { PageHeaderArtwork } from "@/components/layout/page-header-artwork";
 
 type PageHeaderProps = {
-  /** Small uppercase label above the title. */
-  eyebrow?: string;
   /** The page title, rendered as the page's only h1. */
   title: string;
   /** Short supporting copy below the title. */
@@ -31,23 +29,17 @@ export const pageTitleId = "page-title";
  * Page Header: the standard introduction for every internal public page
  * (the homepage keeps its own Hero). A full-width soft-lilac band with the
  * Beauty Signature decoration (Flowing Curves plus beauty line-art at the
- * outer edges) behind a centred eyebrow, h1 and description, all from the
+ * outer edges) behind a centred h1 and one short description, all from the
  * shared centred SectionIntro, so the typography and spacing match every
  * other section introduction. Rendered by each page inside <main>, never by
  * the site layout.
  */
-export function PageHeader({
-  eyebrow,
-  title,
-  description,
-  artwork,
-}: PageHeaderProps) {
+export function PageHeader({ title, description, artwork }: PageHeaderProps) {
   return (
     <PageHeaderSurface artwork={artwork}>
       <SectionIntro
         align="center"
         headingLevel={1}
-        eyebrow={eyebrow}
         title={title}
         titleId={pageTitleId}
         description={description}
@@ -67,8 +59,7 @@ export function PageHeaderFallback() {
         className="mx-auto flex max-w-3xl flex-col items-center"
         aria-hidden="true"
       >
-        <div className="h-3 w-24 rounded-full bg-primary/10" />
-        <div className="mt-5 h-10 w-2/3 rounded-lg bg-primary/8 sm:h-11" />
+        <div className="h-10 w-2/3 rounded-lg bg-primary/8 sm:h-11" />
         <div className="mt-6 h-4 w-full max-w-lg rounded-full bg-primary/6" />
         <div className="mt-3 h-4 w-4/5 max-w-md rounded-full bg-primary/6" />
       </div>
@@ -84,7 +75,7 @@ function PageHeaderSurface({
   children: ReactNode;
 }) {
   return (
-    <header className="relative isolate overflow-hidden bg-surface-alt py-16 sm:py-18 lg:py-20">
+    <header className="relative isolate overflow-hidden bg-surface-alt py-10 sm:py-12 lg:py-14">
       <FlowingCurves />
       <PageHeaderArtwork artwork={artwork} />
       <Container>{children}</Container>

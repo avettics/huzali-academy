@@ -1,10 +1,6 @@
 "use client";
 
-import {
-  useRef,
-  type CSSProperties,
-  type ReactNode,
-} from "react";
+import { useRef, type CSSProperties, type ReactNode } from "react";
 
 import { useRevealOnce, type MotionDelay } from "./use-reveal-once";
 

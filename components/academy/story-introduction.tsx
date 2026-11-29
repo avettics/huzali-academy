@@ -7,20 +7,13 @@ import { Section } from "@/components/layout/section";
 import { SectionIntro } from "@/components/layout/section-intro";
 import { Reveal } from "@/components/motion/reveal";
 import { ourStoryHref } from "@/components/layout/navigation";
-import { storyPublished } from "@/lib/publication";
 
 /*
  * A short introduction to Our Story on the Academy overview, linking to the
  * full story page: the shared centred intro and one text link on the
  * alternate lilac surface (it follows the white Learning Experience).
- * Shown only while the story page itself is published, so it never links
- * to an unavailable page.
  */
 export function StoryIntroduction() {
-  if (!storyPublished) {
-    return null;
-  }
-
   return (
     <Section
       spacing="compact"

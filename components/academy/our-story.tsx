@@ -1,12 +1,10 @@
 import Image, { type StaticImageData } from "next/image";
-import { ImageIcon } from "lucide-react";
 
 import { Container } from "@/components/layout/container";
 import { Section } from "@/components/layout/section";
 import { ImageReveal } from "@/components/motion/image-reveal";
 import { imageZoom, imageZoomGroup } from "@/components/motion/image-zoom";
 import { Reveal } from "@/components/motion/reveal";
-import { storyPublished } from "@/lib/publication";
 import { cn } from "@/lib/utils";
 import academyTrainingDemonstration from "@/public/academy/huzali-academy-eye-makeup-demonstration.jpeg";
 import euniceKakuviMuthama from "@/public/academy/huzali-academy-director-eunice-kakuvi-muthama.jpeg";
@@ -15,8 +13,9 @@ import huzaliBeautyWorldTeam from "@/public/academy/huzali-beauty-world-team.jpe
 
 /*
  * Our Story & Journey chapters, for the dedicated `/academy/our-story`
- * page (whose PageHeader carries the story's introduction). PUBLICATION
- * HOLD: see `storyApprovedForPublication` in `lib/publication.ts`.
+ * page (whose PageHeader carries the story's introduction). The founders
+ * have approved these personal accounts; get their approval again before
+ * changing them.
  */
 
 type Photo = {
@@ -38,13 +37,8 @@ type Chapter = {
   /** Who the chapter introduces, shown beneath the title. */
   person?: { name: string; role: string };
   paragraphs: string[];
-  /**
-   * Authentic photograph (under `public/academy/`). Leave undefined when
-   * none is available: a quiet pending area is shown instead.
-   */
-  photo?: Photo;
-  /** What the photograph will show, for the pending area. */
-  pendingLabel: string;
+  /** Authentic photograph (under `public/academy/`). */
+  photo: Photo;
 };
 
 const husna: Chapter = {
@@ -56,7 +50,6 @@ const husna: Chapter = {
     position: "object-[50%_20%]",
     crop: "scale-125 origin-[50%_28%]",
   },
-  pendingLabel: "Portrait of Husna Zaid",
   paragraphs: [
     "Behind Huzali Beauty World is a woman whose journey reflects strength, determination and the courage to begin again.",
     "As a survivor of gender-based violence, Husna Zaid faced challenges that could have overshadowed her hopes for the future. Rather than letting those experiences set the direction of her life, she chose to rebuild and rediscover her sense of purpose.",
@@ -82,7 +75,6 @@ const eunice: Chapter = {
     position: "object-[50%_20%]",
     crop: "scale-125 origin-[50%_28%]",
   },
-  pendingLabel: "Photograph of Husna Zaid and Eunice Kakuvi Muthama",
   paragraphs: [
     "Husna did not build Huzali alone.",
     "Alongside her is Eunice Kakuvi Muthama, her longtime best friend and the Director of Huzali Beauty World.",
@@ -105,7 +97,6 @@ const birth: Chapter = {
     alt: "Members of the Huzali Beauty World team, wearing Huzali Beauty World T-shirts.",
     position: "object-[50%_20%]",
   },
-  pendingLabel: "Photograph of the Huzali Beauty World team",
   paragraphs: [
     "Huzali Beauty World grew out of those experiences and aspirations.",
     "It was founded on a simple belief: beauty is about more than appearance. It can be a source of confidence, creativity, dignity and a livelihood.",
@@ -129,7 +120,6 @@ const trainingDemonstration: Photo = {
 const opportunity: Chapter = {
   title: "From Beauty to Opportunity",
   photo: trainingDemonstration,
-  pendingLabel: "Photograph of practical training",
   paragraphs: [
     "Huzali Beauty Academy puts the organization's purpose into practice.",
     "It was created to give vulnerable girls and young women practical beauty skills, and it aims to offer more than technical training.",
@@ -151,16 +141,12 @@ const paragraphsClassName =
  * editorial grid, alternating sides from `lg`: two portrait chapters (the
  * founders; portrait in 5 of 12 columns), then two chapters with one
  * top-aligned landscape photograph each (the Huzali team; practical
- * training) on a 50/50 grid, with a quiet rule between chapters. Rendered
- * while `storyApprovedForPublication` is `true` (or in development).
+ * training) on a 50/50 grid, with a quiet rule between chapters.
  */
 export function OurStory() {
-  if (!storyPublished) {
-    return null;
-  }
-
   return (
-    <Section spacing="compact">
+    // The shared CTA below is also white: no doubled bottom padding.
+    <Section spacing="compact" className="pb-0 sm:pb-0 lg:pb-0">
       <Container>
         {/*
          * Chapters with a separator between each pair: half the chapter gap
@@ -200,8 +186,8 @@ function PortraitChapter({
 }) {
   return (
     <article className="grid gap-y-8 lg:grid-cols-12 lg:items-center lg:gap-x-16">
-      <StoryPhoto
-        chapter={chapter}
+      <PhotoFrame
+        photo={chapter.photo}
         eager={eager}
         sizes="(min-width: 1440px) 540px, (min-width: 1024px) 38vw, (min-width: 640px) 448px, 100vw"
         className={cn(
@@ -237,8 +223,8 @@ function PhotoChapter({
         <h2 className={chapterTitleClassName}>{chapter.title}</h2>
       </Reveal>
 
-      <StoryPhoto
-        chapter={chapter}
+      <PhotoFrame
+        photo={chapter.photo}
         sizes="(min-width: 1440px) 648px, (min-width: 1024px) 46vw, 100vw"
         className={cn(
           "aspect-3/2 w-full lg:row-span-2 lg:row-start-1",
@@ -290,55 +276,6 @@ function ChapterText({
         ))}
       </div>
     </Reveal>
-  );
-}
-
-/*
- * The chapter's photograph, or, until it is supplied, a quiet pending area
- * on the neutral surface. The pending area is not a photograph, so it is
- * hidden from assistive technology.
- */
-function StoryPhoto({
-  chapter,
-  sizes,
-  className,
-  eager = false,
-}: {
-  chapter: Chapter;
-  sizes: string;
-  className: string;
-  eager?: boolean;
-}) {
-  const { photo } = chapter;
-
-  if (!photo) {
-    return (
-      <Reveal
-        className={cn(
-          "flex flex-col items-center justify-center gap-3 rounded-xl bg-muted p-6 text-center",
-          className,
-        )}
-      >
-        <ImageIcon
-          className="size-6 text-muted-foreground"
-          aria-hidden="true"
-        />
-        <p className="text-sm text-muted-foreground" aria-hidden="true">
-          {chapter.pendingLabel}
-          <br />
-          to be added
-        </p>
-      </Reveal>
-    );
-  }
-
-  return (
-    <PhotoFrame
-      photo={photo}
-      sizes={sizes}
-      className={className}
-      eager={eager}
-    />
   );
 }
 

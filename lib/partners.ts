@@ -41,11 +41,14 @@ export const partners: Partner[] = [];
  * has an entry. Remove this block and `public/partners/placeholder-logo.svg`
  * once real partners are added.
  */
-const placeholderPartners: Partner[] = Array.from({ length: 6 }, (_, index) => ({
-  name: `Placeholder ${index + 1}`,
-  logo: { src: "/partners/placeholder-logo.svg", width: 128, height: 40 },
-  alt: "Partner logo placeholder",
-}));
+const placeholderPartners: Partner[] = Array.from(
+  { length: 6 },
+  (_, index) => ({
+    name: `Placeholder ${index + 1}`,
+    logo: { src: "/partners/placeholder-logo.svg", width: 128, height: 40 },
+    alt: "Partner logo placeholder",
+  }),
+);
 
 /** The partners the homepage shows: confirmed ones, or the placeholders. */
 export const displayedPartners: Partner[] =

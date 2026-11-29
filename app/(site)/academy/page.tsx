@@ -26,9 +26,8 @@ export default function AcademyPage() {
   return (
     <>
       <PageHeader
-        eyebrow="The Academy"
         title="Where beauty meets opportunity."
-        description={description}
+        description="Practical beauty education for girls and young women."
       />
 
       <WhoWeAre />

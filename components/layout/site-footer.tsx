@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 
+import { socialIcons } from "@/components/brand/social-icons";
 import { Container } from "@/components/layout/container";
 import {
   footerNavigation,
   socialNavigation,
 } from "@/components/layout/navigation";
+import { contactEmail, contactPhone } from "@/lib/contact";
 
 /*
  * Footer links are quiet editorial text links: muted text that turns to the
@@ -19,6 +21,48 @@ const footerLinkClassName =
 /* Small, decorative "external" arrow that follows a label. */
 function ExternalArrow() {
   return <ArrowUpRight className="size-3 shrink-0" aria-hidden="true" />;
+}
+
+const contactMethods = [contactPhone, contactEmail];
+
+const socialItemClassName =
+  "flex size-11 items-center justify-center text-muted-foreground";
+
+/*
+ * Social platforms as icons under the brand line, 20px glyphs in 44px
+ * boxes (pulled left so the first glyph aligns with the text above). A
+ * platform without a confirmed URL is a plain, named icon: not a link and
+ * not focusable.
+ */
+function SocialIcons() {
+  return (
+    <ul aria-label="Social media" className="mt-1 -ml-3 flex">
+      {socialNavigation.map(({ label, href }) => {
+        const Icon = socialIcons[label];
+
+        return (
+          <li key={label}>
+            {href ? (
+              <Link
+                href={href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`${socialItemClassName} transition-colors duration-200 hover:text-foreground`}
+              >
+                <Icon className="size-5" />
+                <span className="sr-only">{label} (opens in a new tab)</span>
+              </Link>
+            ) : (
+              <span className={socialItemClassName}>
+                <Icon className="size-5" />
+                <span className="sr-only">{label}</span>
+              </span>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
 }
 
 export function Footer() {
@@ -41,6 +85,8 @@ export function Footer() {
             <p className="mt-2.5 text-sm text-muted-foreground">
               Beauty. Skills. Opportunity.
             </p>
+
+            <SocialIcons />
           </div>
 
           {footerNavigation.map((group) => (
@@ -64,37 +110,22 @@ export function Footer() {
             </nav>
           ))}
 
-          <nav aria-label="Social media">
-            <h2 className="text-sm font-semibold text-foreground">Follow us</h2>
+          <div>
+            <h2 className="text-sm font-semibold text-foreground">Contact</h2>
 
             <ul className="mt-2.5 space-y-1.5">
-              {socialNavigation.map((item) => (
-                <li key={item.label}>
-                  {item.href ? (
-                    <Link
-                      href={item.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={`inline-flex items-center gap-1.5 text-[13px] font-medium ${footerLinkClassName}`}
-                    >
-                      <span>{item.label}</span>
-                      <span className="sr-only">(opens in a new tab)</span>
-                      <ExternalArrow />
-                    </Link>
-                  ) : (
-                    /*
-                     * Destination awaiting owner confirmation: plain text
-                     * (not a link, not focusable) and no external arrow,
-                     * which is reserved for real external links.
-                     */
-                    <span className="text-[13px] font-medium text-muted-foreground">
-                      {item.label}
-                    </span>
-                  )}
+              {contactMethods.map(({ display, href }) => (
+                <li key={href}>
+                  <a
+                    href={href}
+                    className={`text-[13px] font-medium break-words ${footerLinkClassName}`}
+                  >
+                    {display}
+                  </a>
                 </li>
               ))}
             </ul>
-          </nav>
+          </div>
         </div>
 
         <div className="mt-5 border-t border-border/60 pt-3">

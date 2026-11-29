@@ -42,14 +42,11 @@ export function SectionIntro({
   const Heading = headingLevel === 1 ? "h1" : "h2";
 
   return (
-    <div
-      className={cn(
-        centered && "mx-auto max-w-3xl text-center",
-      )}
-    >
+    <div className={cn(centered && "mx-auto max-w-3xl text-center")}>
       <Reveal>
+        {/* Small purple text takes the darker purple on lilac (contrast). */}
         {eyebrow ? (
-          <p className="mb-4 text-xs font-semibold tracking-[0.2em] text-primary uppercase">
+          <p className="mb-4 text-xs font-semibold tracking-[0.2em] text-primary uppercase in-[.bg-surface-alt]:text-primary-hover">
             {eyebrow}
           </p>
         ) : null}

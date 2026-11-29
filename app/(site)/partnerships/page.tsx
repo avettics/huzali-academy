@@ -21,9 +21,8 @@ export default function PartnershipsPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Partnerships"
-        title="Together, we can create more opportunities."
-        description={description}
+        title="Partnerships"
+        description="Together, we expand access to beauty education."
         artwork="minimal"
       />
 

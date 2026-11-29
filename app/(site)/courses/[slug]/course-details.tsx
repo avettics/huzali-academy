@@ -55,9 +55,8 @@ export async function CourseHeader({ params }: CourseParams) {
 
   return (
     <PageHeader
-      eyebrow="Huzali Beauty Academy / Courses"
       title={course.title}
-      description={course.summary}
+      description={course.tagline}
       artwork={courseArtwork[course.slug] ?? "beauty"}
     />
   );
@@ -115,8 +114,8 @@ function CoursePhoto({ photo }: { photo: Course["photo"] }) {
  * The information column reads: About This Course, Apply Now, a rule, then
  * What you'll learn as a vertical checklist of the six approved areas.
  *
- * Apply Now goes to the `/apply` page, which says online applications are
- * not open yet; point it at the course's intake once Intakes exists.
+ * Apply Now goes to the Admissions page (online applications do not exist
+ * yet); point it at the course's intake once Intakes exists.
  */
 export async function CourseContent({ params }: CourseParams) {
   const { about, learningPoints, photo } = await findCourse(params);

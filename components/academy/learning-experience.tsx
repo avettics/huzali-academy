@@ -5,7 +5,6 @@ import { Section } from "@/components/layout/section";
 import { SectionIntro } from "@/components/layout/section-intro";
 import { ImageReveal } from "@/components/motion/image-reveal";
 import { imageZoom, imageZoomGroup } from "@/components/motion/image-zoom";
-import { learningExperiencePublished } from "@/lib/publication";
 import { cn } from "@/lib/utils";
 import brushDemonstrationPhoto from "@/public/academy/huzali-academy-instructor-brush-demonstration.jpeg";
 import groupDemonstrationPhoto from "@/public/academy/huzali-academy-hand-swatch-demonstration.jpeg";
@@ -36,8 +35,7 @@ const halfSizes = "(min-width: 1440px) 672px, (min-width: 768px) 50vw, 50vw";
 const quarterSizes = "(min-width: 1440px) 332px, (min-width: 768px) 25vw, 50vw";
 
 /*
- * Published: see `learningPhotosApprovedForPublication` in
- * lib/publication.ts. All of these photographs are approved.
+ * All of these photographs are approved for publication.
  *
  * In display order. From `md`, on a 24-column grid, three rows:
  *   1. The leading student group photograph (5/12 wide, spanning two grid
@@ -128,14 +126,9 @@ const photos: Photo[] = [
  * lilac Our Approach. The centred shared intro above a ten-photograph
  * editorial gallery (see `photos`), 12px / 16px gaps, 8px corners, each
  * photograph with the shared ImageReveal and hover zoom. All load lazily
- * (well below the fold). Rendered only once its photographs are approved,
- * or in development.
+ * (well below the fold).
  */
 export function LearningExperience() {
-  if (!learningExperiencePublished) {
-    return null;
-  }
-
   return (
     <Section
       spacing="compact"

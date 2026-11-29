@@ -20,9 +20,8 @@ export default function GalleryPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Our Gallery"
         title="Moments that tell our story."
-        description={description}
+        description="Moments from training and student life."
       />
 
       <PageBody>
