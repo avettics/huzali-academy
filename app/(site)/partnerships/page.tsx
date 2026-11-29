@@ -1,12 +1,32 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import {
+  ArrowRight,
+  Building2,
+  Camera,
+  HeartHandshake,
+  Landmark,
+  MonitorSmartphone,
+  Scissors,
+  Sparkles,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
 
-import { PageBody, textLinkClassName } from "@/components/layout/page-body";
+import { Container } from "@/components/layout/container";
 import { PageHeader } from "@/components/layout/page-header";
-import { contactPhone } from "@/lib/contact";
+import { Section } from "@/components/layout/section";
+import { SectionIntro } from "@/components/layout/section-intro";
+import { Reveal } from "@/components/motion/reveal";
+import { Stagger, StaggerItem } from "@/components/motion/stagger";
+import { buttonVariants } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 
 /*
- * Partnerships: page foundation. Shared PageHeader plus a short, verified
- * introduction; the full page is still to be designed and written.
+ * Partnerships: an open call. The categories are kinds of partner the
+ * Academy invites, NOT existing or confirmed partners; don't present them
+ * as such.
  */
 
 const description =
@@ -17,6 +37,55 @@ export const metadata: Metadata = {
   description,
 };
 
+type Category = {
+  title: string;
+  description: string;
+  icon: LucideIcon;
+};
+
+const categories: Category[] = [
+  {
+    title: "NGOs & CBOs",
+    description: "Beneficiary mobilisation and targeted access.",
+    icon: Users,
+  },
+  {
+    title: "Corporate & CSR",
+    description: "Cohort and programme sponsorship.",
+    icon: Building2,
+  },
+  {
+    title: "Beauty Brands",
+    description: "Products, masterclasses and technical exposure.",
+    icon: Sparkles,
+  },
+  {
+    title: "Salons, Spas & Hotels",
+    description: "Internships, attachments and employment.",
+    icon: Scissors,
+  },
+  {
+    title: "Finance & Fintech",
+    description: "Financial literacy and business readiness.",
+    icon: Landmark,
+  },
+  {
+    title: "Mentors & Counsellors",
+    description: "Confidence, wellbeing and career direction.",
+    icon: HeartHandshake,
+  },
+  {
+    title: "Fashion, Media & Creatives",
+    description: "Portfolios and industry exposure.",
+    icon: Camera,
+  },
+  {
+    title: "Technology Partners",
+    description: "Digital operations and programme infrastructure.",
+    icon: MonitorSmartphone,
+  },
+];
+
 export default function PartnershipsPage() {
   return (
     <>
@@ -26,26 +95,70 @@ export default function PartnershipsPage() {
         artwork="minimal"
       />
 
-      <PageBody>
-        <p>
-          As we launch our second edition, we are seeking support for training
-          materials, equipment and scholarships for deserving students.
-        </p>
+      {/* The shared CTA below is also white: no doubled bottom padding. */}
+      <Section
+        spacing="compact"
+        aria-labelledby="call-for-partnerships-title"
+        className="bg-background pb-0 sm:pb-0 lg:pb-0"
+      >
+        <Container>
+          <SectionIntro
+            align="center"
+            title="Call for Partnerships"
+            titleId="call-for-partnerships-title"
+            description="We invite organisations, businesses and professionals to partner with us in empowering girls and young women through practical beauty education."
+          />
 
-        <p>
-          Every contribution helps strengthen the resources available for
-          practical beauty training and creates opportunities for more young
-          women to develop valuable skills.
-        </p>
+          {/*
+           * The homepage's card on white (Why Huzali): same Card, classes
+           * and stagger, here in 1 / 2 / 4 columns of equal height.
+           * Informational, not interactive: no hover, cursor or link.
+           */}
+          <Stagger
+            as="ul"
+            className="mt-10 grid auto-rows-fr gap-4 sm:grid-cols-2 lg:mt-12 lg:grid-cols-4 lg:gap-6"
+          >
+            {categories.map(({ title, description, icon: Icon }) => (
+              <StaggerItem as="li" key={title}>
+                <Card
+                  size="sm"
+                  className="h-full rounded-xl bg-surface-alt ring-0"
+                >
+                  <CardContent className="lg:px-6 lg:py-2">
+                    <Icon className="size-6 text-primary" aria-hidden="true" />
+                    <h3 className="mt-3 font-heading text-xl font-semibold tracking-tight text-foreground lg:text-2xl">
+                      {title}
+                    </h3>
+                    <p className="mt-1 text-sm leading-relaxed text-pretty text-muted-foreground lg:text-[15px]">
+                      {description}
+                    </p>
+                  </CardContent>
+                </Card>
+              </StaggerItem>
+            ))}
+          </Stagger>
 
-        <p>
-          To discuss partnering with us, call{" "}
-          <a href={contactPhone.href} className={textLinkClassName}>
-            {contactPhone.display}
-          </a>
-          .
-        </p>
-      </PageBody>
+          <Reveal
+            as="p"
+            className="mx-auto mt-10 max-w-lg text-center text-base leading-relaxed text-pretty text-muted-foreground sm:text-lg lg:mt-12"
+          >
+            Our partnership model is flexible, from a single intervention to
+            supporting an entire cohort.
+          </Reveal>
+
+          <Reveal delay={1} className="mt-8 flex justify-center">
+            <Link
+              href="/contact"
+              className={cn(
+                buttonVariants({ size: "cta", className: "w-full sm:w-auto" }),
+              )}
+            >
+              Become a Partner
+              <ArrowRight aria-hidden="true" />
+            </Link>
+          </Reveal>
+        </Container>
+      </Section>
     </>
   );
 }
