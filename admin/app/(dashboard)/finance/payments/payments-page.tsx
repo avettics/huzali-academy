@@ -1,0 +1,283 @@
+"use client";
+
+import { CheckCircle2Icon, RefreshCwIcon } from "lucide-react";
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import { toast } from "sonner";
+
+import { ResolveIssueDialog } from "@/components/academy/resolve-issue-dialog";
+import { DataTable, dataTableColumns, type DataTableColumn } from "@/components/data-table/data-table";
+import { DataTableColumnHeader } from "@/components/data-table/column-header";
+import { DataTableSearch, DataTableToolbar } from "@/components/data-table/toolbar";
+import { useCan } from "@/components/shared/require-permission";
+import { Page, PageHeader, Reference } from "@/components/shared/page";
+import { StatusBadge } from "@/components/shared/status-badge";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { usePaymentAttempts, usePaymentIssues } from "@/lib/academy/queries";
+import { FEE_KIND, PAYMENT_ATTEMPT_STATUS, PAYMENT_ISSUE_KIND, paymentChannelLabel } from "@/lib/academy/status";
+import { unwrap } from "@/lib/api/client";
+import type { PaymentAttempt, PaymentIssue } from "@/lib/api/types";
+import { formatDateTime, formatMinorUnits } from "@/lib/format";
+import { useAdminMutation } from "@/lib/query/mutations";
+import { useAdminContext } from "@/providers/admin-providers";
+import { RESOURCES } from "@/lib/query/keys";
+
+/*
+ * Payments received online (Paystack hosted checkout), whatever they are
+ * for: registration fees today, other fees as they are added. Money is only
+ * ever recorded from Paystack's verified answer: staff can ask Paystack
+ * again ("Re-check with Paystack") but can never mark a payment as paid.
+ */
+
+const attemptCol = dataTableColumns<PaymentAttempt>();
+const issueCol = dataTableColumns<PaymentIssue>();
+
+export function PaymentsPage() {
+  const { api } = useAdminContext();
+  const attempts = usePaymentAttempts();
+  const [issueStatus, setIssueStatus] = useState<"open" | "resolved">("open");
+  const issues = usePaymentIssues(issueStatus);
+  const openIssues = usePaymentIssues("open");
+  const [search, setSearch] = useState("");
+  const [resolving, setResolving] = useState<PaymentIssue | null>(null);
+
+  const recheck = useAdminMutation({
+    mutationFn: (attempt: PaymentAttempt) =>
+      unwrap(
+        api.POST("/v1/admin/academy/payment-attempts/{attemptId}/check", {
+          params: { path: { attemptId: attempt.id } },
+        }),
+      ),
+    invalidates: [RESOURCES.paymentAttempts, RESOURCES.paymentIssues],
+    success: (result, attempt) =>
+      `${attempt.applicationReference}: ${PAYMENT_ATTEMPT_STATUS[result.status].label.toLowerCase()} according to Paystack.`,
+  });
+
+  const attemptColumns: DataTableColumn<PaymentAttempt>[] = useMemo(
+    () =>
+      attemptCol.columns([
+        attemptCol.accessor("createdAt", {
+          header: ({ column }) => <DataTableColumnHeader column={column} title="Started" />,
+          cell: (c) => <span className="whitespace-nowrap">{formatDateTime(c.getValue())}</span>,
+        }),
+        attemptCol.accessor("applicationReference", {
+          header: "Application",
+          enableSorting: false,
+          cell: ({ row }) => (
+            <ApplicationLink id={row.original.applicationId} reference={row.original.applicationReference} />
+          ),
+        }),
+        attemptCol.accessor("purpose", {
+          header: "For",
+          enableSorting: false,
+          cell: ({ row }) => FEE_KIND[row.original.purpose],
+        }),
+        attemptCol.accessor("amountMinor", {
+          header: ({ column }) => <DataTableColumnHeader column={column} title="Amount" />,
+          cell: ({ row }) => (
+            <span className="tabular-nums">{formatMinorUnits(row.original.amountMinor, row.original.currency)}</span>
+          ),
+        }),
+        attemptCol.accessor("status", {
+          header: "Status",
+          enableSorting: false,
+          cell: ({ row }) => {
+            const status = PAYMENT_ATTEMPT_STATUS[row.original.status];
+            return <StatusBadge tone={status.tone}>{status.label}</StatusBadge>;
+          },
+        }),
+        attemptCol.accessor((row) => paymentChannelLabel(row.channel), {
+          id: "channel",
+          header: "Method",
+          enableSorting: false,
+        }),
+        attemptCol.accessor("reference", {
+          header: "Paystack reference",
+          enableSorting: false,
+          cell: (c) => (
+            <span className="flex items-center gap-2">
+              <Reference>{c.getValue()}</Reference>
+              {c.row.original.mode === "test" && <StatusBadge tone="neutral">Test</StatusBadge>}
+            </span>
+          ),
+        }),
+        attemptCol.accessor("lastCheckedAt", {
+          header: "Last checked",
+          enableSorting: false,
+          cell: (c) => <span className="whitespace-nowrap text-muted-foreground">{formatDateTime(c.getValue())}</span>,
+        }),
+        attemptCol.display({
+          id: "actions",
+          enableHiding: false,
+          cell: ({ row }) =>
+            row.original.status === "succeeded" ? null : (
+              <div className="flex justify-end">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={recheck.isPending}
+                  onClick={() =>
+                    recheck.mutate(row.original, {
+                      onError: (error) => toast.error(error.message || "Paystack couldn't be reached. Try again."),
+                    })
+                  }
+                >
+                  <RefreshCwIcon data-icon="inline-start" />
+                  Re-check with Paystack
+                </Button>
+              </div>
+            ),
+        }),
+      ]),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [recheck.isPending],
+  );
+
+  const issueColumns: DataTableColumn<PaymentIssue>[] = useMemo(
+    () =>
+      issueCol.columns([
+        issueCol.accessor("createdAt", {
+          header: ({ column }) => <DataTableColumnHeader column={column} title="Found" />,
+          cell: (c) => <span className="whitespace-nowrap">{formatDateTime(c.getValue())}</span>,
+        }),
+        issueCol.accessor("applicationReference", {
+          header: "Application",
+          enableSorting: false,
+          cell: ({ row }) => (
+            <ApplicationLink id={row.original.applicationId} reference={row.original.applicationReference} />
+          ),
+        }),
+        issueCol.accessor("kind", {
+          header: "Issue",
+          enableSorting: false,
+          cell: ({ row }) => {
+            const kind = PAYMENT_ISSUE_KIND[row.original.kind];
+            return (
+              <div className="flex max-w-md flex-col gap-0.5">
+                <span className="font-medium">{kind.label}</span>
+                <span className="text-xs text-muted-foreground">{kind.description}</span>
+              </div>
+            );
+          },
+        }),
+        issueCol.accessor("resolutionNote", {
+          header: "Resolution",
+          enableSorting: false,
+          cell: ({ row }) =>
+            row.original.status === "resolved" ? (
+              <div className="flex max-w-sm flex-col gap-0.5">
+                <span>{row.original.resolutionNote}</span>
+                <span className="text-xs text-muted-foreground">{formatDateTime(row.original.resolvedAt)}</span>
+              </div>
+            ) : (
+              <StatusBadge tone="warning">Open</StatusBadge>
+            ),
+        }),
+        issueCol.display({
+          id: "actions",
+          enableHiding: false,
+          cell: ({ row }) =>
+            row.original.status === "open" ? (
+              <div className="flex justify-end">
+                <Button variant="outline" size="sm" onClick={() => setResolving(row.original)}>
+                  <CheckCircle2Icon data-icon="inline-start" />
+                  Resolve
+                </Button>
+              </div>
+            ) : null,
+        }),
+      ]),
+    [],
+  );
+
+  const term = search.trim().toLowerCase();
+  const attemptRows = attempts.data?.filter((a) =>
+    term ? [a.applicationReference, a.reference].some((v) => v.toLowerCase().includes(term)) : true,
+  );
+  const openCount = openIssues.data?.length ?? 0;
+
+  return (
+    <Page>
+      <PageHeader
+        title="Payments"
+        description="Payments received online through Paystack. A payment counts only when Paystack confirms it for the exact amount owed."
+      />
+      <Tabs defaultValue="payments">
+        <TabsList>
+          <TabsTrigger value="payments">Online payments</TabsTrigger>
+          <TabsTrigger value="issues">Issues{openCount > 0 ? ` (${openCount})` : ""}</TabsTrigger>
+        </TabsList>
+        <TabsContent value="payments" className="mt-4">
+          <DataTable
+            label="Online payments"
+            columns={attemptColumns}
+            data={attemptRows}
+            getRowId={(row) => row.id}
+            isLoading={attempts.isLoading}
+            error={attempts.error}
+            onRetry={() => attempts.refetch()}
+            empty={
+              term
+                ? { title: "No matching payments", description: "Try another application or Paystack reference." }
+                : {
+                    title: "No online payments yet",
+                    description: "Payments appear here as soon as someone starts paying online.",
+                  }
+            }
+            toolbar={() => (
+              <DataTableToolbar>
+                <DataTableSearch
+                  value={search}
+                  onChange={setSearch}
+                  label="Search payments"
+                  placeholder="Search by application or Paystack reference"
+                  delayMs={0}
+                />
+              </DataTableToolbar>
+            )}
+          />
+        </TabsContent>
+        <TabsContent value="issues" className="mt-4">
+          <DataTable
+            label="Payment issues"
+            columns={issueColumns}
+            data={issues.data}
+            getRowId={(row) => row.id}
+            isLoading={issues.isLoading}
+            error={issues.error}
+            onRetry={() => issues.refetch()}
+            empty={
+              issueStatus === "open"
+                ? { title: "No open issues", description: "Mismatched or duplicate payments would appear here." }
+                : { title: "No resolved issues yet", description: "Resolved issues are kept here for the record." }
+            }
+            toolbar={() => (
+              <DataTableToolbar>
+                <Tabs value={issueStatus} onValueChange={(value) => setIssueStatus(value as "open" | "resolved")}>
+                  <TabsList>
+                    <TabsTrigger value="open">Open</TabsTrigger>
+                    <TabsTrigger value="resolved">Resolved</TabsTrigger>
+                  </TabsList>
+                </Tabs>
+              </DataTableToolbar>
+            )}
+          />
+        </TabsContent>
+      </Tabs>
+      <ResolveIssueDialog issue={resolving} onOpenChange={(open) => !open && setResolving(null)} />
+    </Page>
+  );
+}
+
+/* An application reference that opens the application (for staff who can read applications). */
+function ApplicationLink({ id, reference }: { id: string; reference: string }) {
+  const canRead = useCan("academy.applications.read");
+  return canRead ? (
+    <Link href={`/admissions/applications/${id}`} className="hover:underline">
+      <Reference>{reference}</Reference>
+    </Link>
+  ) : (
+    <Reference>{reference}</Reference>
+  );
+}

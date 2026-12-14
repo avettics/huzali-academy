@@ -1,0 +1,77 @@
+# Huzali Beauty Academy
+
+Public website for Huzali Beauty Academy, built with Next.js (App Router),
+React, TypeScript and Tailwind CSS v4, with shadcn/ui primitives on Base UI.
+
+## Getting started
+
+```bash
+npm install
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000).
+
+## Checks
+
+Run these before shipping changes. The build needs access to Google Fonts
+when the font files are not cached.
+
+```bash
+npm run lint
+npx tsc --noEmit
+npx prettier --check app components lib "*.ts" "*.mjs"
+npm run build
+```
+
+There are no automated tests yet. Prettier is used with its default settings.
+
+## Huzali API
+
+Academy operations (intakes, applications, payments, administration) live in
+the separate Huzali API (`../api`, deployed at api.huzali.com). This site
+holds no database or authentication credentials and never imports backend
+code. It talks to the API over HTTP through the typed client in
+`lib/api/client.ts`; `npm run api:types` regenerates `lib/api/schema.ts` from
+the API's `openapi.json`. Set `NEXT_PUBLIC_API_URL` (see `.env.example`).
+
+## Routes
+
+| Route | Page |
+|---|---|
+| `/` | Home |
+| `/academy`, `/academy/our-story`, `/academy/our-team` | The Academy |
+| `/courses`, `/courses/[slug]` | Courses and course pages |
+| `/admissions` | Open intakes and how to apply (from the API), or the general text while none is open |
+| `/apply`, `/apply/application` | Application form, then the applicant's status and registration fee payment |
+| `/gallery` | Gallery |
+| `/partnerships`, `/partnerships/become-a-partner` | Partnerships, and its partnership request form (sent to the admin's Enquiries) |
+| `/contact` | Contact details and a message form (sent to the admin's Enquiries) |
+| `/privacy-notice` | Privacy notice (draft: needs the Academy's and a legal adviser's review) |
+
+Redirects (`next.config.ts`): `/student-life` goes to `/gallery`.
+Unknown course slugs return 404 through `proxy.ts`; other unknown addresses
+show `app/not-found.tsx`.
+
+## Where content lives
+
+Page content is in code (no CMS). Intakes, programmes, fees and applications come from the Huzali API.
+
+| Content | File |
+|---|---|
+| Courses | `lib/courses.ts` |
+| Partners | `lib/partners.ts` (placeholder logos until confirmed) |
+| Phone and email | `lib/contact.ts` |
+| Navigation, footer links, social profiles | `components/layout/navigation.tsx` |
+| Team profiles | `components/academy/team-sections.tsx` |
+| Founding story | `components/academy/our-story.tsx` |
+| Academy photographs | `public/academy/` |
+
+Everything under `public/` can be downloaded by its URL once deployed,
+whether or not a page uses it.
+
+Publish only confirmed facts: no invented names, fees, dates, qualifications
+or outcomes. Social profile URLs are not yet confirmed; add each as `href`
+in `socialNavigation`.
+
+The approved visual design is protected: see `AGENTS.md`.

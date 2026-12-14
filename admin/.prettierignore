@@ -1,0 +1,11 @@
+.next
+node_modules
+package-lock.json
+components/ui
+lib/api/schema.ts
+test-results
+playwright-report
+tests/browser/__screenshots__
+.next-e2e-*
+hooks/use-mobile.ts
+lib/utils.ts

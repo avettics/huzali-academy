@@ -1,0 +1,56 @@
+import { sql } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/node-postgres";
+import { Pool } from "pg";
+
+import * as schema from "./schema";
+import type { Database } from "./types";
+
+/*
+ * The operational PostgreSQL connection (Neon in production). node-postgres
+ * over TCP is used rather than Neon's HTTP driver because the services rely
+ * on interactive transactions and row locks. On Neon, use the pooled
+ * connection string (host contains "-pooler") with sslmode=verify-full
+ * (certificate chain and host name checked against Node's CA store).
+ *
+ * The caller owns the lifecycle: the server creates one at start-up and
+ * calls close() on shutdown, so no connection outlives the process.
+ */
+export type DatabaseHandle = {
+  db: Database;
+  /* Cheap round trip for readiness checks. */
+  ping(): Promise<void>;
+  close(): Promise<void>;
+};
+
+export function createDatabase(options: { url: string; maxConnections?: number }): DatabaseHandle {
+  const pool = new Pool({
+    connectionString: options.url,
+    max: options.maxConnections ?? 10,
+    idleTimeoutMillis: 10_000,
+    connectionTimeoutMillis: 10_000,
+    // TCP keep-alive, so a connection silently dropped on the network path
+    // is detected by the OS instead of stalling the next query on it.
+    keepAlive: true,
+    keepAliveInitialDelayMillis: 10_000,
+    // SCRAM-SHA-256-PLUS when the server offers it (Neon does): binds the
+    // password exchange to the TLS session. node-postgres ignores the
+    // channel_binding URL parameter, so it is enabled here.
+    enableChannelBinding: true,
+  });
+  // An idle client losing its connection (Neon scaling to zero, say) must
+  // not crash the process; the pool replaces it on next use.
+  pool.on("error", () => {});
+  const db = drizzle(pool, { schema }) as unknown as Database;
+  let closed = false;
+  return {
+    db,
+    async ping() {
+      await db.execute(sql`select 1`);
+    },
+    async close() {
+      if (closed) return;
+      closed = true;
+      await pool.end();
+    },
+  };
+}

@@ -1,0 +1,55 @@
+{
+  "name": "huzali-api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Huzali platform backend: versioned REST API, operational database and business services.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "tsx watch --env-file=.env src/server.ts",
+    "build": "node scripts/build.mjs",
+    "start": "node --enable-source-maps dist/server.js",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:postgres": "vitest run tests/postgres --no-file-parallelism --test-timeout=300000 --hook-timeout=300000",
+    "db:generate": "drizzle-kit generate",
+    "db:check": "drizzle-kit check",
+    "db:migrate": "tsx --env-file=.env scripts/migrate.ts",
+    "openapi": "tsx scripts/openapi.ts",
+    "admin:invite-first": "tsx --env-file=.env scripts/invite-first-admin.ts",
+    "admin:grant-permission": "tsx --env-file=.env scripts/grant-permission.ts",
+    "maintenance": "tsx --env-file=.env scripts/maintenance.ts"
+  },
+  "dependencies": {
+    "@clerk/backend": "3.39.0",
+    "@fastify/cors": "11.4.3",
+    "@fastify/helmet": "13.2.1",
+    "@fastify/swagger": "9.10.0",
+    "@fastify/swagger-ui": "6.1.5",
+    "drizzle-orm": "0.45.4",
+    "fastify": "5.12.9",
+    "fastify-plugin": "6.0.1",
+    "libphonenumber-js": "^1.13.18",
+    "pg": "8.23.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.1",
+    "@eslint/js": "9.39.5",
+    "@types/node": "22.20.8",
+    "@types/pg": "8.23.1",
+    "drizzle-kit": "0.31.11",
+    "esbuild": "0.28.2",
+    "eslint": "9.39.5",
+    "prettier": "3.10.2",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.71.1",
+    "vitest": "5.1.2"
+  }
+}
