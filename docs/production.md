@@ -95,11 +95,13 @@ shred -u ~/huzali-prod.env    # when finished
 
 Values already in the environment take precedence over `api/.env`, so these commands act on production while your development `.env` stays untouched. This was confirmed in the rehearsal.
 
-`~/huzali-prod.env` holds only what a step needs:
+`~/huzali-prod.env` holds only what a step needs. Wrap every value in **single quotes**: an unquoted `&` in a Neon URL breaks loading the file into the shell. Percent-encode passwords that contain special characters.
+
+Use `sslmode=verify-full`. The `pg` library warns that `require` currently behaves as `verify-full` but will become weaker in its next major version.
 
 ```
-DATABASE_URL_UNPOOLED=postgresql://<role>:<password>@<endpoint>.<region>.aws.neon.tech/huzali_db?sslmode=require&channel_binding=require
-DATABASE_URL=postgresql://huzali_runtime:<password>@<endpoint>-pooler.<region>.aws.neon.tech/huzali_db?sslmode=require&channel_binding=require
+DATABASE_URL_UNPOOLED='postgresql://<role>:<password>@<endpoint>.<region>.aws.neon.tech/huzali_db?sslmode=verify-full&channel_binding=require'
+DATABASE_URL='postgresql://huzali_runtime:<password>@<endpoint>-pooler.<region>.aws.neon.tech/huzali_db?sslmode=verify-full&channel_binding=require'
 NODE_ENV=production
 CLERK_SECRET_KEY=sk_live_…
 CLERK_PUBLISHABLE_KEY=pk_live_…
