@@ -32,7 +32,14 @@ PostgreSQL with a non-superuser owner, as on Neon, on 16 Dec 2026:
 The API at `api.huzali.com` is connected to the development database. Nothing outside has written to it: a review of everything since 15 Dec 21:10 UTC found only local test activity. But it shows test records and would accept submissions.
 
 1. **Cut the data connection (guaranteed).** In the Neon **development** project, open Roles and reset the password of `neondb_owner`, the role in every development connection string.
-   - The running API immediately loses database access: `/ready` answers 503 and no data is served. Nothing is deleted.
+   - New connections fail at once. Connections already open survive a password change, so end them too. In the Neon SQL Editor of the development project (database `huzali_academy_db`), run:
+
+     ```sql
+     SELECT pg_terminate_backend(pid) FROM pg_stat_activity
+     WHERE usename = 'neondb_owner' AND pid <> pg_backend_pid();
+     ```
+
+     The API then gets no data: `/ready` answers 503. Nothing is deleted.
    - This is also rotation item R1 (section 8).
 2. **Take the service off the domain.** In Railway, on the API service:
    - delete the `DATABASE_URL` variable, so a restart can't reconnect, and
@@ -245,7 +252,7 @@ curl -s https://api.huzali.com/v1/public/academy/intakes      # {"data":[]}: emp
 | `ACADEMY_URL` | `https://www.huzali.academy` | https required; the only CORS origin for `/v1/public/academy`; Paystack returns applicants to `…/apply/application` |
 | `ADMIN_URL` | `https://admin.huzali.com` | https required; the only CORS origin for `/v1/admin`, and the only authorized party in Clerk tokens |
 | `API_URL` | `https://api.huzali.com` | https required |
-| `PAYSTACK_SECRET_KEY` | unset (payments off), or the **test** key | |
+| `PAYSTACK_SECRET_KEY` | **unset** while staging runs the Paystack tests (Paystack has one test-mode webhook URL, which points at staging); later the live key, on approval | |
 | `PAYSTACK_MODE` | `test` | must match the key |
 | `PAYSTACK_ALLOW_TEST_MODE_IN_PRODUCTION` | `true` only while a test key is set | start-up refuses a test key in production without it |
 | `PAYSTACK_WEBHOOK_SECRET`, `PAYSTACK_API_URL`, `PAYSTACK_CHECKOUT_HOSTS`, `API_DOCS`, `HOST`, `PORT` | unset | defaults are correct |
@@ -308,6 +315,16 @@ No production resource is involved. Paystack stays in test mode.
   Production variables stay untouched.
 - **Paystack test-mode webhook URL:** `https://<staging API domain>/v1/webhooks/paystack` for the test window. Paystack has one webhook URL per mode. Live mode is separate and untouched.
 
+**Rules that keep staging working without weakening anything:**
+- **Branch URLs:** always open the previews by their **branch URLs**:
+  - `https://huzali-academy-git-staging-<scope>.vercel.app`
+  - `https://huzali-admin-side-git-staging-<scope>.vercel.app` (exact names as Vercel shows them)
+
+  The staging API allows exactly these as CORS origins and as the Clerk authorized party. A per-deployment URL is refused, by design.
+- **Sign-in:** Clerk development keys on `*.vercel.app` previews are Clerk's documented approach. Production keys don't work on preview domains, and the admin allows development keys anywhere except that it refuses production keys on localhost.
+- **Vercel protection stays on:** testers sign in to Vercel once, and the browser then reaches both previews. Paystack returns the tester's own browser to the Academy preview, so the protection doesn't block it.
+- **Webhooks:** they go to the staging API's public Railway domain, which isn't behind Vercel. They're still accepted only with a valid Paystack signature.
+
 **Set-up order:**
 1. Create the Neon `huzali-staging` project and run 4.2–4.4 against it.
 2. Create the `staging` git branch from `main` and push it.
@@ -331,10 +348,23 @@ No production resource is involved. Paystack stays in test mode.
 | Acceptance | accept unpaid, then paid | refused until paid or waived, then allowed |
 | Enrolment | enrol accepted and paid, into a full class | enrolled; full class refused |
 
+### Removing staging after testing
+Nothing here touches production: different Neon project, Railway environment, git branch and Vercel scope.
+
+1. **Paystack (test mode):** clear the webhook URL, or point it at nothing, so no events go anywhere.
+2. **Railway:** delete the `staging` environment only. Check the name in the environment switcher first, never `production`. Its usage stops.
+3. **Vercel:**
+   - in both projects, remove the Preview variables scoped to branch `staging`
+   - delete the `staging` preview deployments if you want them gone (production deployments are separate)
+4. **Neon:** delete the `huzali-staging` project. Check the project name in the confirmation dialog.
+5. **Git:** `git push origin --delete staging`, then locally `git branch -d staging`.
+6. **Clerk development instance:** delete the staging test users if you like. It holds only development users.
+7. **Verify production is unaffected:** `https://api.huzali.com/ready` answers 200, and `admin.huzali.com` sign-in works.
+
 ---
 
 ## 7. Paystack production
-- **Until live approval:** either no key (payments off) or the test key with `PAYSTACK_ALLOW_TEST_MODE_IN_PRODUCTION=true`.
+- **Until live approval:** production has **no** Paystack key, so payments are off. All test-mode work happens in staging, and the test-mode webhook URL points at staging, so staging transactions can never reach production. Even a misdirected event is harmless there: production verifies every event with Paystack and ignores references it didn't create.
 - **Live mode is a separate, approved step:**
   - live key with `PAYSTACK_MODE=live`
   - remove the allow flag
@@ -342,6 +372,26 @@ No production resource is involved. Paystack stays in test mode.
 - **Operational switches** (admin → Settings, no redeploy):
   - `payments.checkoutPaused`
   - `payments.checkoutChannels`
+
+## 7a. Google sign-in for the production admin (Clerk)
+Production Google sign-in needs Huzali's own Google OAuth client. Clerk's shared development credentials only work in development.
+
+1. **Clerk (production instance):** SSO connections → Add connection → For all users → Google. Turn on "Enable for sign-up and sign-in" and "Use custom credentials", and copy the **Authorized Redirect URI** Clerk shows.
+2. **Google Cloud Console:**
+   - create or choose a project
+   - configure the OAuth consent screen (app name Huzali, support email, logo); user type External
+   - APIs & Services → Credentials → Create Credentials → OAuth client ID → **Web application**
+   - **Authorized JavaScript origins:** `https://admin.huzali.com`
+   - **Authorized redirect URIs:** the value copied from Clerk
+   - Create, then copy the Client ID and Client Secret.
+3. **Back in Clerk:** paste the Client ID and Client Secret and save. The secret goes nowhere else.
+4. **Publishing:** in Google Auth Platform → Audience, set the status to **In production**. Google may verify the app name, logo and scopes. While "Testing", only listed test users can sign in.
+5. **Test:**
+   - an **invited** administrator signs in with Google at `https://admin.huzali.com/sign-in` and reaches the dashboard
+   - a Google account **without** an invitation must not get in (Invite-only sign-up), and must never get past the API's administrator check either
+   - check Clerk's logs for failures
+
+Clerk blocks Google addresses containing `+` by default. The API decides admin access separately, so a Google sign-in alone never grants anything.
 
 ## 8. Credential rotation checklist
 Rotate each credential in this order:
