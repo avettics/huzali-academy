@@ -4,6505 +4,6730 @@
  */
 
 export interface paths {
-    "/health": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Liveness */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Default Response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data?: {
-                                /** @enum {string} */
-                                status?: "ok";
-                            };
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+  "/health": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/ready": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Readiness: the database is reachable */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
+    /** Liveness */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data?: {
+                /** @enum {string} */
+                status?: "ok";
+              };
             };
-            requestBody?: never;
-            responses: {
-                /** @description Default Response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data?: {
-                                /** @enum {string} */
-                                status?: "ok";
-                            };
-                        };
-                    };
-                };
-            };
+          };
         };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+      };
     };
-    "/v1/public/academy/intakes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List intakes taking applications
-         * @description Active intakes only: published, within their application dates, with at least one programme that is open, not full and has a registration fee. Only those programmes are listed. Capacities stay private.
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                slug: string;
-                                name: string;
-                                edition: string;
-                                location: {
-                                    name: string;
-                                    area: string | null;
-                                    city: string;
-                                };
-                                timeZone: string;
-                                applications: {
-                                    /** Format: date */
-                                    opensOn: string;
-                                    /** Format: date */
-                                    closesOn: string;
-                                };
-                                programmes: {
-                                    slug: string;
-                                    name: string;
-                                    summary: string | null;
-                                    registrationFee: {
-                                        amountMinor: number;
-                                        currency: string;
-                                    };
-                                    tuitionFee: {
-                                        amountMinor: number;
-                                        currency: string;
-                                    } | null;
-                                }[];
-                            }[];
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/ready": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/v1/public/academy/intakes/{slug}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get an intake taking applications
-         * @description Not found unless the intake is active (see the list), exactly as for an unknown slug.
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    slug: string;
-                };
-                cookie?: never;
+    /** Readiness: the database is reachable */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data?: {
+                /** @enum {string} */
+                status?: "ok";
+              };
             };
-            requestBody?: never;
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                slug: string;
-                                name: string;
-                                edition: string;
-                                location: {
-                                    name: string;
-                                    area: string | null;
-                                    city: string;
-                                };
-                                timeZone: string;
-                                applications: {
-                                    /** Format: date */
-                                    opensOn: string;
-                                    /** Format: date */
-                                    closesOn: string;
-                                };
-                                programmes: {
-                                    slug: string;
-                                    name: string;
-                                    summary: string | null;
-                                    registrationFee: {
-                                        amountMinor: number;
-                                        currency: string;
-                                    };
-                                    tuitionFee: {
-                                        amountMinor: number;
-                                        currency: string;
-                                    } | null;
-                                }[];
-                            };
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
+          };
         };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+      };
     };
-    "/v1/public/academy/programmes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List programmes taking applications
-         * @description Programmes offered in active intakes, with those intakes.
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                slug: string;
-                                name: string;
-                                summary: string | null;
-                                intakes: {
-                                    slug: string;
-                                    name: string;
-                                }[];
-                            }[];
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/public/academy/intakes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/v1/public/academy/application-form": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Whether online applications are available, and the privacy notice to show */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
+    /**
+     * List intakes taking applications
+     * @description Active intakes only: published, within their application dates, with at least one programme that is open, not full and has a registration fee. Only those programmes are listed. Capacities stay private.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: {
+                slug: string;
+                name: string;
+                edition: string;
+                location: {
+                  name: string;
+                  area: string | null;
+                  city: string;
+                };
+                timeZone: string;
+                applications: {
+                  /** Format: date */
+                  opensOn: string;
+                  /** Format: date */
+                  closesOn: string;
+                };
+                programmes: {
+                  slug: string;
+                  name: string;
+                  summary: string | null;
+                  registrationFee: {
+                    amountMinor: number;
+                    currency: string;
+                  };
+                  tuitionFee: {
+                    amountMinor: number;
+                    currency: string;
+                  } | null;
+                }[];
+              }[];
             };
-            requestBody?: never;
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                /** @enum {boolean} */
-                                available: true;
-                                privacyNotice: {
-                                    version: string;
-                                    url: string;
-                                };
-                            } | {
-                                /** @enum {boolean} */
-                                available: false;
-                                privacyNotice: null;
-                            };
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
+          };
         };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
     };
-    "/v1/public/academy/applications": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Apply
-         * @description Three personal details: full name, phone and email. `programmeSlug` may be omitted when the intake has exactly one programme taking applications. Idempotent through `submissionKey`: resubmitting the same form returns the same application. Returns the applicant's access token (keep it; it is shown once per response) for `Authorization: Bearer`. Refused while no privacy notice is configured.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        /** Format: uuid */
-                        submissionKey: string;
-                        intakeSlug: string;
-                        programmeSlug?: string;
-                        fullName: string;
-                        phone: string;
-                        email: string;
-                        privacyNoticeVersion: string;
-                        /** @enum {boolean} */
-                        privacyAcknowledged: true;
-                    };
-                };
-            };
-            responses: {
-                /** @description Success */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                reference: string;
-                                /** @enum {string} */
-                                status: "submitted" | "under_review" | "waitlisted" | "accepted" | "rejected" | "withdrawn" | "lapsed";
-                                /** Format: date-time */
-                                submittedAt: string;
-                                programme: string;
-                                intake: string;
-                                edition: string;
-                                registrationFee: {
-                                    amountMinor: number;
-                                    currency: string;
-                                    /** @enum {string} */
-                                    state: "unpaid" | "paid" | "waived" | "cancelled";
-                                } | null;
-                                payment: {
-                                    /** @enum {string} */
-                                    state: "not_required" | "unpaid" | "processing" | "review" | "unsuccessful" | "paid";
-                                    canPay: boolean;
-                                    unavailable: boolean;
-                                    dueAt: string | null;
-                                };
-                                accessToken: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/public/academy/intakes/{slug}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/v1/public/academy/enquiries": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    /**
+     * Get an intake taking applications
+     * @description Not found unless the intake is active (see the list), exactly as for an unknown slug.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          slug: string;
         };
-        get?: never;
-        put?: never;
-        /**
-         * Send a partnership request or a message
-         * @description From the Partnerships (`kind: partnership`, organisation required) and Contact (`kind: contact`) pages. Idempotent through `submissionKey`. Refused while no privacy notice is configured; rate limited per client.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: {
+                slug: string;
+                name: string;
+                edition: string;
+                location: {
+                  name: string;
+                  area: string | null;
+                  city: string;
+                };
+                timeZone: string;
+                applications: {
+                  /** Format: date */
+                  opensOn: string;
+                  /** Format: date */
+                  closesOn: string;
+                };
+                programmes: {
+                  slug: string;
+                  name: string;
+                  summary: string | null;
+                  registrationFee: {
+                    amountMinor: number;
+                    currency: string;
+                  };
+                  tuitionFee: {
+                    amountMinor: number;
+                    currency: string;
+                  } | null;
+                }[];
+              };
             };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        /** Format: uuid */
-                        submissionKey: string;
-                        /** @enum {string} */
-                        kind: "partnership" | "contact";
-                        fullName: string;
-                        email: string;
-                        phone?: string | null;
-                        organisation?: string | null;
-                        organisationType?: string | null;
-                        message: string;
-                        privacyNoticeVersion: string;
-                        /** @enum {boolean} */
-                        privacyAcknowledged: true;
-                    };
-                };
-            };
-            responses: {
-                /** @description Success */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                /** @enum {boolean} */
-                                received: true;
-                            };
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
+          };
         };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
     };
-    "/v1/public/academy/applications/current": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get your application
-         * @description The application the bearer access token belongs to. An invalid, expired or revoked token gets 401.
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: {
-                    authorization?: string;
-                };
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                reference: string;
-                                /** @enum {string} */
-                                status: "submitted" | "under_review" | "waitlisted" | "accepted" | "rejected" | "withdrawn" | "lapsed";
-                                /** Format: date-time */
-                                submittedAt: string;
-                                programme: string;
-                                intake: string;
-                                edition: string;
-                                registrationFee: {
-                                    amountMinor: number;
-                                    currency: string;
-                                    /** @enum {string} */
-                                    state: "unpaid" | "paid" | "waived" | "cancelled";
-                                } | null;
-                                payment: {
-                                    /** @enum {string} */
-                                    state: "not_required" | "unpaid" | "processing" | "review" | "unsuccessful" | "paid";
-                                    canPay: boolean;
-                                    unavailable: boolean;
-                                    dueAt: string | null;
-                                };
-                            };
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/public/academy/programmes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/v1/public/academy/applications/current/payment": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Pay the registration fee
-         * @description Starts (or resumes) Paystack hosted checkout for the bearer's registration fee and returns the checkout address to send the browser to. The amount is the fee charged at application; nothing about money is accepted from the client. At most one checkout is open per fee. 503 while online payment is unavailable; 409 when the application is closed, the payment period has ended or a payment is still being confirmed.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: {
-                    authorization?: string;
-                };
-                path?: never;
-                cookie?: never;
+    /**
+     * List programmes taking applications
+     * @description Programmes offered in active intakes, with those intakes.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: {
+                slug: string;
+                name: string;
+                summary: string | null;
+                intakes: {
+                  slug: string;
+                  name: string;
+                }[];
+              }[];
             };
-            requestBody?: never;
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                /** @enum {string} */
-                                status: "redirect";
-                                checkoutUrl: string;
-                            } | {
-                                /** @enum {string} */
-                                status: "paid";
-                            };
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
+          };
         };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
     };
-    "/v1/public/academy/applications/current/payment/check": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Check a payment in progress
-         * @description Verifies the bearer's payment in progress with Paystack (for example on return from checkout) and returns the application. The return redirect itself is never treated as proof of payment.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: {
-                    authorization?: string;
-                };
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                reference: string;
-                                /** @enum {string} */
-                                status: "submitted" | "under_review" | "waitlisted" | "accepted" | "rejected" | "withdrawn" | "lapsed";
-                                /** Format: date-time */
-                                submittedAt: string;
-                                programme: string;
-                                intake: string;
-                                edition: string;
-                                registrationFee: {
-                                    amountMinor: number;
-                                    currency: string;
-                                    /** @enum {string} */
-                                    state: "unpaid" | "paid" | "waived" | "cancelled";
-                                } | null;
-                                payment: {
-                                    /** @enum {string} */
-                                    state: "not_required" | "unpaid" | "processing" | "review" | "unsuccessful" | "paid";
-                                    canPay: boolean;
-                                    unavailable: boolean;
-                                    dueAt: string | null;
-                                };
-                            };
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/public/academy/application-form": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/v1/admin/academy/locations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    /** Whether online applications are available, and the privacy notice to show */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data:
+                | {
+                    /** @enum {boolean} */
+                    available: true;
+                    privacyNotice: {
+                      version: string;
+                      url: string;
+                    };
+                  }
+                | {
+                    /** @enum {boolean} */
+                    available: false;
+                    privacyNotice: null;
+                  };
+            };
+          };
         };
-        /**
-         * List locations
-         * @description Requires permission `academy.locations.manage`.
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
             };
-            requestBody?: never;
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                /** Format: uuid */
-                                id: string;
-                                name: string;
-                                slug: string;
-                                area: string | null;
-                                city: string;
-                                countryCode: string;
-                                address: string | null;
-                                timeZone: string;
-                                /** @enum {string} */
-                                status: "active" | "archived";
-                                archivedAt: string | null;
-                                /** Format: date-time */
-                                createdAt: string;
-                                /** Format: date-time */
-                                updatedAt: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
+          };
         };
-        put?: never;
-        /**
-         * Create a location
-         * @description Requires permission `academy.locations.manage`.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
             };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        name: string;
-                        slug: string;
-                        area?: string | null;
-                        city: string;
-                        /** @default KE */
-                        countryCode?: string;
-                        address?: string | null;
-                        timeZone: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Success */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                /** Format: uuid */
-                                id: string;
-                                name: string;
-                                slug: string;
-                                area: string | null;
-                                city: string;
-                                countryCode: string;
-                                address: string | null;
-                                timeZone: string;
-                                /** @enum {string} */
-                                status: "active" | "archived";
-                                archivedAt: string | null;
-                                /** Format: date-time */
-                                createdAt: string;
-                                /** Format: date-time */
-                                updatedAt: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
+          };
         };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+      };
     };
-    "/v1/admin/academy/locations/{locationId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /**
-         * Update a location
-         * @description Requires permission `academy.locations.manage`.
-         */
-        patch: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    locationId: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        name?: string;
-                        slug?: string;
-                        area?: string | null;
-                        city?: string;
-                        countryCode?: string;
-                        address?: string | null;
-                        timeZone?: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                /** Format: uuid */
-                                id: string;
-                                name: string;
-                                slug: string;
-                                area: string | null;
-                                city: string;
-                                countryCode: string;
-                                address: string | null;
-                                timeZone: string;
-                                /** @enum {string} */
-                                status: "active" | "archived";
-                                archivedAt: string | null;
-                                /** Format: date-time */
-                                createdAt: string;
-                                /** Format: date-time */
-                                updatedAt: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
-        };
-        trace?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/public/academy/applications": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/v1/admin/academy/locations/{locationId}/archive": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    get?: never;
+    put?: never;
+    /**
+     * Apply
+     * @description Three personal details: full name, phone and email. `programmeSlug` may be omitted when the intake has exactly one programme taking applications. Idempotent through `submissionKey`: resubmitting the same form returns the same application. Returns the applicant's access token (keep it; it is shown once per response) for `Authorization: Bearer`. Refused while no privacy notice is configured.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            /** Format: uuid */
+            submissionKey: string;
+            intakeSlug: string;
+            programmeSlug?: string;
+            fullName: string;
+            phone: string;
+            email: string;
+            privacyNoticeVersion: string;
+            /** @enum {boolean} */
+            privacyAcknowledged: true;
+          };
         };
-        get?: never;
-        put?: never;
-        /**
-         * Archive a location
-         * @description Refused while a published or suspended intake uses it.
-         *
-         *     Requires permission `academy.locations.manage`.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    locationId: string;
+      };
+      responses: {
+        /** @description Success */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: {
+                reference: string;
+                /** @enum {string} */
+                status:
+                  | "submitted"
+                  | "under_review"
+                  | "waitlisted"
+                  | "accepted"
+                  | "rejected"
+                  | "withdrawn"
+                  | "lapsed";
+                /** Format: date-time */
+                submittedAt: string;
+                programme: string;
+                intake: string;
+                edition: string;
+                registrationFee: {
+                  amountMinor: number;
+                  currency: string;
+                  /** @enum {string} */
+                  state: "unpaid" | "paid" | "waived" | "cancelled";
+                } | null;
+                payment: {
+                  /** @enum {string} */
+                  state:
+                    | "not_required"
+                    | "unpaid"
+                    | "processing"
+                    | "review"
+                    | "unsuccessful"
+                    | "paid";
+                  canPay: boolean;
+                  unavailable: boolean;
+                  dueAt: string | null;
                 };
-                cookie?: never;
+                accessToken: string;
+              };
             };
-            requestBody?: never;
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                /** Format: uuid */
-                                id: string;
-                                name: string;
-                                slug: string;
-                                area: string | null;
-                                city: string;
-                                countryCode: string;
-                                address: string | null;
-                                timeZone: string;
-                                /** @enum {string} */
-                                status: "active" | "archived";
-                                archivedAt: string | null;
-                                /** Format: date-time */
-                                createdAt: string;
-                                /** Format: date-time */
-                                updatedAt: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
+          };
         };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
     };
-    "/v1/admin/academy/programmes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List programmes
-         * @description Requires permission `academy.programmes.manage`.
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                /** Format: uuid */
-                                id: string;
-                                name: string;
-                                slug: string;
-                                summary: string | null;
-                                /** @enum {string} */
-                                status: "active" | "archived";
-                                archivedAt: string | null;
-                                /** Format: date-time */
-                                createdAt: string;
-                                /** Format: date-time */
-                                updatedAt: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        /**
-         * Create a programme
-         * @description Requires permission `academy.programmes.manage`.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        name: string;
-                        slug: string;
-                        summary?: string | null;
-                    };
-                };
-            };
-            responses: {
-                /** @description Success */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                /** Format: uuid */
-                                id: string;
-                                name: string;
-                                slug: string;
-                                summary: string | null;
-                                /** @enum {string} */
-                                status: "active" | "archived";
-                                archivedAt: string | null;
-                                /** Format: date-time */
-                                createdAt: string;
-                                /** Format: date-time */
-                                updatedAt: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/public/academy/enquiries": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/v1/admin/academy/programmes/{programmeId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    get?: never;
+    put?: never;
+    /**
+     * Send a partnership request or a message
+     * @description From the Partnerships (`kind: partnership`, organisation required) and Contact (`kind: contact`) pages. Idempotent through `submissionKey`. Refused while no privacy notice is configured; rate limited per client.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            /** Format: uuid */
+            submissionKey: string;
+            /** @enum {string} */
+            kind: "partnership" | "contact";
+            fullName: string;
+            email: string;
+            phone?: string | null;
+            organisation?: string | null;
+            organisationType?: string | null;
+            message: string;
+            privacyNoticeVersion: string;
+            /** @enum {boolean} */
+            privacyAcknowledged: true;
+          };
         };
-        /**
-         * Get a programme with its curriculum
-         * @description Requires permission `academy.programmes.manage`.
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    programmeId: string;
-                };
-                cookie?: never;
+      };
+      responses: {
+        /** @description Success */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: {
+                /** @enum {boolean} */
+                received: true;
+              };
             };
-            requestBody?: never;
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                /** Format: uuid */
-                                id: string;
-                                name: string;
-                                slug: string;
-                                summary: string | null;
-                                /** @enum {string} */
-                                status: "active" | "archived";
-                                archivedAt: string | null;
-                                /** Format: date-time */
-                                createdAt: string;
-                                /** Format: date-time */
-                                updatedAt: string;
-                                modules: {
-                                    /** Format: uuid */
-                                    id: string;
-                                    /** Format: uuid */
-                                    programmeId: string;
-                                    title: string;
-                                    description: string | null;
-                                    position: number;
-                                    /** Format: date-time */
-                                    createdAt: string;
-                                    /** Format: date-time */
-                                    updatedAt: string;
-                                }[];
-                            };
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
+          };
         };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /**
-         * Update a programme
-         * @description Requires permission `academy.programmes.manage`.
-         */
-        patch: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    programmeId: string;
-                };
-                cookie?: never;
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
             };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        name?: string;
-                        slug?: string;
-                        summary?: string | null;
-                    };
-                };
-            };
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                /** Format: uuid */
-                                id: string;
-                                name: string;
-                                slug: string;
-                                summary: string | null;
-                                /** @enum {string} */
-                                status: "active" | "archived";
-                                archivedAt: string | null;
-                                /** Format: date-time */
-                                createdAt: string;
-                                /** Format: date-time */
-                                updatedAt: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
+          };
         };
-        trace?: never;
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
     };
-    "/v1/admin/academy/programmes/{programmeId}/archive": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Archive a programme
-         * @description Requires permission `academy.programmes.manage`.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    programmeId: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                /** Format: uuid */
-                                id: string;
-                                name: string;
-                                slug: string;
-                                summary: string | null;
-                                /** @enum {string} */
-                                status: "active" | "archived";
-                                archivedAt: string | null;
-                                /** Format: date-time */
-                                createdAt: string;
-                                /** Format: date-time */
-                                updatedAt: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/public/academy/applications/current": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/v1/admin/academy/programmes/{programmeId}/curriculum": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    /**
+     * Get your application
+     * @description The application the bearer access token belongs to. An invalid, expired or revoked token gets 401.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: {
+          authorization?: string;
         };
-        get?: never;
-        put?: never;
-        /**
-         * Add a curriculum module
-         * @description Requires permission `academy.programmes.manage`.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    programmeId: string;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: {
+                reference: string;
+                /** @enum {string} */
+                status:
+                  | "submitted"
+                  | "under_review"
+                  | "waitlisted"
+                  | "accepted"
+                  | "rejected"
+                  | "withdrawn"
+                  | "lapsed";
+                /** Format: date-time */
+                submittedAt: string;
+                programme: string;
+                intake: string;
+                edition: string;
+                registrationFee: {
+                  amountMinor: number;
+                  currency: string;
+                  /** @enum {string} */
+                  state: "unpaid" | "paid" | "waived" | "cancelled";
+                } | null;
+                payment: {
+                  /** @enum {string} */
+                  state:
+                    | "not_required"
+                    | "unpaid"
+                    | "processing"
+                    | "review"
+                    | "unsuccessful"
+                    | "paid";
+                  canPay: boolean;
+                  unavailable: boolean;
+                  dueAt: string | null;
                 };
-                cookie?: never;
+              };
             };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        title: string;
-                        description?: string | null;
-                    };
-                };
-            };
-            responses: {
-                /** @description Success */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                /** Format: uuid */
-                                id: string;
-                                /** Format: uuid */
-                                programmeId: string;
-                                title: string;
-                                description: string | null;
-                                position: number;
-                                /** Format: date-time */
-                                createdAt: string;
-                                /** Format: date-time */
-                                updatedAt: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
+          };
         };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
     };
-    "/v1/admin/academy/programmes/{programmeId}/curriculum/order": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Reorder curriculum modules
-         * @description Requires permission `academy.programmes.manage`.
-         */
-        put: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    programmeId: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        moduleIds: string[];
-                    };
-                };
-            };
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: unknown;
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
-        };
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/public/academy/applications/current/payment": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/v1/admin/academy/curriculum/{moduleId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    get?: never;
+    put?: never;
+    /**
+     * Pay the registration fee
+     * @description Starts (or resumes) Paystack hosted checkout for the bearer's registration fee and returns the checkout address to send the browser to. The amount is the fee charged at application; nothing about money is accepted from the client. At most one checkout is open per fee. 503 while online payment is unavailable; 409 when the application is closed, the payment period has ended or a payment is still being confirmed.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: {
+          authorization?: string;
         };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Remove a curriculum module
-         * @description Requires permission `academy.programmes.manage`.
-         */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    moduleId: string;
-                };
-                cookie?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data:
+                | {
+                    /** @enum {string} */
+                    status: "redirect";
+                    checkoutUrl: string;
+                  }
+                | {
+                    /** @enum {string} */
+                    status: "paid";
+                  };
             };
-            requestBody?: never;
-            responses: {
-                /** @description No content */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
+          };
         };
-        options?: never;
-        head?: never;
-        /**
-         * Update a curriculum module
-         * @description Requires permission `academy.programmes.manage`.
-         */
-        patch: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    moduleId: string;
-                };
-                cookie?: never;
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
             };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        title?: string;
-                        description?: string | null;
-                    };
-                };
-            };
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                /** Format: uuid */
-                                id: string;
-                                /** Format: uuid */
-                                programmeId: string;
-                                title: string;
-                                description: string | null;
-                                position: number;
-                                /** Format: date-time */
-                                createdAt: string;
-                                /** Format: date-time */
-                                updatedAt: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
+          };
         };
-        trace?: never;
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
     };
-    "/v1/admin/academy/editions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List editions
-         * @description Requires permission `academy.editions.manage`.
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                /** Format: uuid */
-                                id: string;
-                                name: string;
-                                sequence: number;
-                                slug: string;
-                                /** @enum {string} */
-                                status: "planned" | "active" | "completed" | "archived";
-                                /** Format: date-time */
-                                createdAt: string;
-                                /** Format: date-time */
-                                updatedAt: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        /**
-         * Create an edition
-         * @description Requires permission `academy.editions.manage`.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        name: string;
-                        slug: string;
-                        sequence: number;
-                    };
-                };
-            };
-            responses: {
-                /** @description Success */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                /** Format: uuid */
-                                id: string;
-                                name: string;
-                                sequence: number;
-                                slug: string;
-                                /** @enum {string} */
-                                status: "planned" | "active" | "completed" | "archived";
-                                /** Format: date-time */
-                                createdAt: string;
-                                /** Format: date-time */
-                                updatedAt: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/public/academy/applications/current/payment/check": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/v1/admin/academy/editions/{editionId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    get?: never;
+    put?: never;
+    /**
+     * Check a payment in progress
+     * @description Verifies the bearer's payment in progress with Paystack (for example on return from checkout) and returns the application. The return redirect itself is never treated as proof of payment.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: {
+          authorization?: string;
         };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /**
-         * Update an edition
-         * @description Requires permission `academy.editions.manage`.
-         */
-        patch: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    editionId: string;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: {
+                reference: string;
+                /** @enum {string} */
+                status:
+                  | "submitted"
+                  | "under_review"
+                  | "waitlisted"
+                  | "accepted"
+                  | "rejected"
+                  | "withdrawn"
+                  | "lapsed";
+                /** Format: date-time */
+                submittedAt: string;
+                programme: string;
+                intake: string;
+                edition: string;
+                registrationFee: {
+                  amountMinor: number;
+                  currency: string;
+                  /** @enum {string} */
+                  state: "unpaid" | "paid" | "waived" | "cancelled";
+                } | null;
+                payment: {
+                  /** @enum {string} */
+                  state:
+                    | "not_required"
+                    | "unpaid"
+                    | "processing"
+                    | "review"
+                    | "unsuccessful"
+                    | "paid";
+                  canPay: boolean;
+                  unavailable: boolean;
+                  dueAt: string | null;
                 };
-                cookie?: never;
+              };
             };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        name?: string;
-                        slug?: string;
-                        sequence?: number;
-                    };
-                };
-            };
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                /** Format: uuid */
-                                id: string;
-                                name: string;
-                                sequence: number;
-                                slug: string;
-                                /** @enum {string} */
-                                status: "planned" | "active" | "completed" | "archived";
-                                /** Format: date-time */
-                                createdAt: string;
-                                /** Format: date-time */
-                                updatedAt: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
+          };
         };
-        trace?: never;
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
     };
-    "/v1/admin/academy/editions/{editionId}/status": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Change an edition's status
-         * @description Requires permission `academy.editions.manage`.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    editionId: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        /** @enum {string} */
-                        status: "active" | "completed" | "archived";
-                    };
-                };
-            };
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                /** Format: uuid */
-                                id: string;
-                                name: string;
-                                sequence: number;
-                                slug: string;
-                                /** @enum {string} */
-                                status: "planned" | "active" | "completed" | "archived";
-                                /** Format: date-time */
-                                createdAt: string;
-                                /** Format: date-time */
-                                updatedAt: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/academy/locations": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/v1/admin/academy/intakes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    /**
+     * List locations
+     * @description Requires permission `academy.locations.manage`.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                slug: string;
+                area: string | null;
+                city: string;
+                countryCode: string;
+                address: string | null;
+                timeZone: string;
+                /** @enum {string} */
+                status: "active" | "archived";
+                archivedAt: string | null;
+                /** Format: date-time */
+                createdAt: string;
+                /** Format: date-time */
+                updatedAt: string;
+              }[];
+            };
+          };
         };
-        /**
-         * List intakes
-         * @description Requires permission `academy.intakes.manage`.
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
             };
-            requestBody?: never;
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                /** Format: uuid */
-                                id: string;
-                                name: string;
-                                slug: string;
-                                /** @enum {string} */
-                                status: "draft" | "published" | "suspended" | "closed" | "cancelled";
-                                enrollmentOpensOn: string | null;
-                                enrollmentClosesOn: string | null;
-                                capacity: number | null;
-                                timeZone: string;
-                                edition: {
-                                    /** Format: uuid */
-                                    id: string;
-                                    name: string;
-                                };
-                                location: {
-                                    /** Format: uuid */
-                                    id: string;
-                                    name: string;
-                                };
-                            }[];
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
+          };
         };
-        put?: never;
-        /**
-         * Create an intake
-         * @description Requires permission `academy.intakes.manage`.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
             };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        /** Format: uuid */
-                        editionId: string;
-                        /** Format: uuid */
-                        locationId: string;
-                        name: string;
-                        slug: string;
-                        timeZone?: string;
-                        /** @default null */
-                        enrollmentOpensOn?: string | null;
-                        /** @default null */
-                        enrollmentClosesOn?: string | null;
-                        /** @default null */
-                        capacity?: number | null;
-                    };
-                };
-            };
-            responses: {
-                /** @description Success */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                /** Format: uuid */
-                                id: string;
-                                /** Format: uuid */
-                                editionId: string;
-                                /** Format: uuid */
-                                locationId: string;
-                                name: string;
-                                slug: string;
-                                timeZone: string;
-                                enrollmentOpensOn: string | null;
-                                enrollmentClosesOn: string | null;
-                                capacity: number | null;
-                                /** @enum {string} */
-                                status: "draft" | "published" | "suspended" | "closed" | "cancelled";
-                                statusChangedAt: string | null;
-                                /** Format: date-time */
-                                createdAt: string;
-                                /** Format: date-time */
-                                updatedAt: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
+          };
         };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+      };
     };
-    "/v1/admin/academy/intakes/{intakeId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    put?: never;
+    /**
+     * Create a location
+     * @description Requires permission `academy.locations.manage`.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            name: string;
+            slug: string;
+            area?: string | null;
+            city: string;
+            /** @default KE */
+            countryCode?: string;
+            address?: string | null;
+            timeZone: string;
+          };
         };
-        /**
-         * Get an intake with its programme offerings, classes, fees and places taken
-         * @description Requires permission `academy.intakes.manage`.
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    intakeId: string;
-                };
-                cookie?: never;
+      };
+      responses: {
+        /** @description Success */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                slug: string;
+                area: string | null;
+                city: string;
+                countryCode: string;
+                address: string | null;
+                timeZone: string;
+                /** @enum {string} */
+                status: "active" | "archived";
+                archivedAt: string | null;
+                /** Format: date-time */
+                createdAt: string;
+                /** Format: date-time */
+                updatedAt: string;
+              };
             };
-            requestBody?: never;
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                intake: {
-                                    /** Format: uuid */
-                                    id: string;
-                                    /** Format: uuid */
-                                    editionId: string;
-                                    /** Format: uuid */
-                                    locationId: string;
-                                    name: string;
-                                    slug: string;
-                                    timeZone: string;
-                                    enrollmentOpensOn: string | null;
-                                    enrollmentClosesOn: string | null;
-                                    capacity: number | null;
-                                    /** @enum {string} */
-                                    status: "draft" | "published" | "suspended" | "closed" | "cancelled";
-                                    statusChangedAt: string | null;
-                                    /** Format: date-time */
-                                    createdAt: string;
-                                    /** Format: date-time */
-                                    updatedAt: string;
-                                };
-                                allowedTransitions: ("draft" | "published" | "suspended" | "closed" | "cancelled")[];
-                                publishProblems: string[];
-                                offerings: {
-                                    /** Format: uuid */
-                                    id: string;
-                                    /** Format: uuid */
-                                    intakeId: string;
-                                    /** Format: uuid */
-                                    programmeId: string;
-                                    capacity: number | null;
-                                    /** @enum {string} */
-                                    status: "open" | "closed";
-                                    /** Format: date-time */
-                                    createdAt: string;
-                                    /** Format: date-time */
-                                    updatedAt: string;
-                                    programmeName: string;
-                                    placesTaken: number;
-                                    classes: {
-                                        /** Format: uuid */
-                                        id: string;
-                                        /** Format: uuid */
-                                        offeringId: string;
-                                        name: string;
-                                        capacity: number | null;
-                                        startsOn: string | null;
-                                        endsOn: string | null;
-                                        scheduleNotes: string | null;
-                                        /** @enum {string} */
-                                        status: "planned" | "active" | "completed" | "cancelled";
-                                        /** Format: date-time */
-                                        createdAt: string;
-                                        /** Format: date-time */
-                                        updatedAt: string;
-                                    }[];
-                                }[];
-                                fees: {
-                                    /** Format: uuid */
-                                    id: string;
-                                    /** Format: uuid */
-                                    intakeId: string;
-                                    offeringId: string | null;
-                                    /** @enum {string} */
-                                    kind: "registration" | "tuition";
-                                    amountMinor: number;
-                                    currency: string;
-                                    /** @enum {string} */
-                                    status: "active" | "superseded" | "withdrawn";
-                                    replacesId: string | null;
-                                    endedAt: string | null;
-                                    /** Format: date-time */
-                                    createdAt: string;
-                                    /** Format: date-time */
-                                    updatedAt: string;
-                                }[];
-                            };
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
+          };
         };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /**
-         * Update intake settings (dates, capacity, time zone)
-         * @description Requires permission `academy.intakes.manage`.
-         */
-        patch: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    intakeId: string;
-                };
-                cookie?: never;
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
             };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        name?: string;
-                        slug?: string;
-                        timeZone?: string;
-                        enrollmentOpensOn?: string | null;
-                        enrollmentClosesOn?: string | null;
-                        capacity?: number | null;
-                    };
-                };
-            };
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: unknown;
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
+          };
         };
-        trace?: never;
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
     };
-    "/v1/admin/academy/intakes/{intakeId}/transitions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Publish, suspend, close or cancel an intake
-         * @description Requires permission `academy.intakes.publish`.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    intakeId: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        /** @enum {string} */
-                        status: "published" | "suspended" | "closed" | "cancelled";
-                    };
-                };
-            };
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: unknown;
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/academy/locations/{locationId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/v1/admin/academy/intakes/{intakeId}/offerings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Update a location
+     * @description Requires permission `academy.locations.manage`.
+     */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          locationId: string;
         };
-        get?: never;
-        put?: never;
-        /**
-         * Offer a programme in an intake
-         * @description Requires permission `academy.intakes.manage`.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    intakeId: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        /** Format: uuid */
-                        programmeId: string;
-                        /** @default null */
-                        capacity?: number | null;
-                    };
-                };
-            };
-            responses: {
-                /** @description Success */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: unknown;
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            name?: string;
+            slug?: string;
+            area?: string | null;
+            city?: string;
+            countryCode?: string;
+            address?: string | null;
+            timeZone?: string;
+          };
         };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+      };
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                slug: string;
+                area: string | null;
+                city: string;
+                countryCode: string;
+                address: string | null;
+                timeZone: string;
+                /** @enum {string} */
+                status: "active" | "archived";
+                archivedAt: string | null;
+                /** Format: date-time */
+                createdAt: string;
+                /** Format: date-time */
+                updatedAt: string;
+              };
+            };
+          };
+        };
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
     };
-    "/v1/admin/academy/offerings/{offeringId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    trace?: never;
+  };
+  "/v1/admin/academy/locations/{locationId}/archive": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Archive a location
+     * @description Refused while a published or suspended intake uses it.
+     *
+     *     Requires permission `academy.locations.manage`.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          locationId: string;
         };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Remove a programme from a draft intake
-         * @description Requires permission `academy.intakes.manage`.
-         */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                slug: string;
+                area: string | null;
+                city: string;
+                countryCode: string;
+                address: string | null;
+                timeZone: string;
+                /** @enum {string} */
+                status: "active" | "archived";
+                archivedAt: string | null;
+                /** Format: date-time */
+                createdAt: string;
+                /** Format: date-time */
+                updatedAt: string;
+              };
+            };
+          };
+        };
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/academy/programmes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List programmes
+     * @description Requires permission `academy.programmes.manage`.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                slug: string;
+                summary: string | null;
+                /** @enum {string} */
+                status: "active" | "archived";
+                archivedAt: string | null;
+                /** Format: date-time */
+                createdAt: string;
+                /** Format: date-time */
+                updatedAt: string;
+              }[];
+            };
+          };
+        };
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    /**
+     * Create a programme
+     * @description Requires permission `academy.programmes.manage`.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            name: string;
+            slug: string;
+            summary?: string | null;
+          };
+        };
+      };
+      responses: {
+        /** @description Success */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                slug: string;
+                summary: string | null;
+                /** @enum {string} */
+                status: "active" | "archived";
+                archivedAt: string | null;
+                /** Format: date-time */
+                createdAt: string;
+                /** Format: date-time */
+                updatedAt: string;
+              };
+            };
+          };
+        };
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/academy/programmes/{programmeId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get a programme with its curriculum
+     * @description Requires permission `academy.programmes.manage`.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          programmeId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                slug: string;
+                summary: string | null;
+                /** @enum {string} */
+                status: "active" | "archived";
+                archivedAt: string | null;
+                /** Format: date-time */
+                createdAt: string;
+                /** Format: date-time */
+                updatedAt: string;
+                modules: {
+                  /** Format: uuid */
+                  id: string;
+                  /** Format: uuid */
+                  programmeId: string;
+                  title: string;
+                  description: string | null;
+                  position: number;
+                  /** Format: date-time */
+                  createdAt: string;
+                  /** Format: date-time */
+                  updatedAt: string;
+                }[];
+              };
+            };
+          };
+        };
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Update a programme
+     * @description Requires permission `academy.programmes.manage`.
+     */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          programmeId: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            name?: string;
+            slug?: string;
+            summary?: string | null;
+          };
+        };
+      };
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                slug: string;
+                summary: string | null;
+                /** @enum {string} */
+                status: "active" | "archived";
+                archivedAt: string | null;
+                /** Format: date-time */
+                createdAt: string;
+                /** Format: date-time */
+                updatedAt: string;
+              };
+            };
+          };
+        };
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
+    };
+    trace?: never;
+  };
+  "/v1/admin/academy/programmes/{programmeId}/archive": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Archive a programme
+     * @description Requires permission `academy.programmes.manage`.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          programmeId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                slug: string;
+                summary: string | null;
+                /** @enum {string} */
+                status: "active" | "archived";
+                archivedAt: string | null;
+                /** Format: date-time */
+                createdAt: string;
+                /** Format: date-time */
+                updatedAt: string;
+              };
+            };
+          };
+        };
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/academy/programmes/{programmeId}/curriculum": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Add a curriculum module
+     * @description Requires permission `academy.programmes.manage`.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          programmeId: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            title: string;
+            description?: string | null;
+          };
+        };
+      };
+      responses: {
+        /** @description Success */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: {
+                /** Format: uuid */
+                id: string;
+                /** Format: uuid */
+                programmeId: string;
+                title: string;
+                description: string | null;
+                position: number;
+                /** Format: date-time */
+                createdAt: string;
+                /** Format: date-time */
+                updatedAt: string;
+              };
+            };
+          };
+        };
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/academy/programmes/{programmeId}/curriculum/order": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Reorder curriculum modules
+     * @description Requires permission `academy.programmes.manage`.
+     */
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          programmeId: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            moduleIds: string[];
+          };
+        };
+      };
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: unknown;
+            };
+          };
+        };
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
+    };
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/academy/curriculum/{moduleId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Remove a curriculum module
+     * @description Requires permission `academy.programmes.manage`.
+     */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          moduleId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description No content */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    /**
+     * Update a curriculum module
+     * @description Requires permission `academy.programmes.manage`.
+     */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          moduleId: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            title?: string;
+            description?: string | null;
+          };
+        };
+      };
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: {
+                /** Format: uuid */
+                id: string;
+                /** Format: uuid */
+                programmeId: string;
+                title: string;
+                description: string | null;
+                position: number;
+                /** Format: date-time */
+                createdAt: string;
+                /** Format: date-time */
+                updatedAt: string;
+              };
+            };
+          };
+        };
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
+    };
+    trace?: never;
+  };
+  "/v1/admin/academy/editions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List editions
+     * @description Requires permission `academy.editions.manage`.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                sequence: number;
+                slug: string;
+                /** @enum {string} */
+                status: "planned" | "active" | "completed" | "archived";
+                /** Format: date-time */
+                createdAt: string;
+                /** Format: date-time */
+                updatedAt: string;
+              }[];
+            };
+          };
+        };
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    /**
+     * Create an edition
+     * @description Requires permission `academy.editions.manage`.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            name: string;
+            slug: string;
+            sequence: number;
+          };
+        };
+      };
+      responses: {
+        /** @description Success */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                sequence: number;
+                slug: string;
+                /** @enum {string} */
+                status: "planned" | "active" | "completed" | "archived";
+                /** Format: date-time */
+                createdAt: string;
+                /** Format: date-time */
+                updatedAt: string;
+              };
+            };
+          };
+        };
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/academy/editions/{editionId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Update an edition
+     * @description Requires permission `academy.editions.manage`.
+     */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          editionId: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            name?: string;
+            slug?: string;
+            sequence?: number;
+          };
+        };
+      };
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                sequence: number;
+                slug: string;
+                /** @enum {string} */
+                status: "planned" | "active" | "completed" | "archived";
+                /** Format: date-time */
+                createdAt: string;
+                /** Format: date-time */
+                updatedAt: string;
+              };
+            };
+          };
+        };
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
+    };
+    trace?: never;
+  };
+  "/v1/admin/academy/editions/{editionId}/status": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Change an edition's status
+     * @description Requires permission `academy.editions.manage`.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          editionId: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            /** @enum {string} */
+            status: "active" | "completed" | "archived";
+          };
+        };
+      };
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                sequence: number;
+                slug: string;
+                /** @enum {string} */
+                status: "planned" | "active" | "completed" | "archived";
+                /** Format: date-time */
+                createdAt: string;
+                /** Format: date-time */
+                updatedAt: string;
+              };
+            };
+          };
+        };
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/academy/intakes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List intakes
+     * @description Requires permission `academy.intakes.manage`.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                slug: string;
+                /** @enum {string} */
+                status:
+                  "draft" | "published" | "suspended" | "closed" | "cancelled";
+                enrollmentOpensOn: string | null;
+                enrollmentClosesOn: string | null;
+                capacity: number | null;
+                timeZone: string;
+                edition: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                };
+                location: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                };
+              }[];
+            };
+          };
+        };
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    /**
+     * Create an intake
+     * @description Requires permission `academy.intakes.manage`.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            /** Format: uuid */
+            editionId: string;
+            /** Format: uuid */
+            locationId: string;
+            name: string;
+            slug: string;
+            timeZone?: string;
+            /** @default null */
+            enrollmentOpensOn?: string | null;
+            /** @default null */
+            enrollmentClosesOn?: string | null;
+            /** @default null */
+            capacity?: number | null;
+          };
+        };
+      };
+      responses: {
+        /** @description Success */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: {
+                /** Format: uuid */
+                id: string;
+                /** Format: uuid */
+                editionId: string;
+                /** Format: uuid */
+                locationId: string;
+                name: string;
+                slug: string;
+                timeZone: string;
+                enrollmentOpensOn: string | null;
+                enrollmentClosesOn: string | null;
+                capacity: number | null;
+                /** @enum {string} */
+                status:
+                  "draft" | "published" | "suspended" | "closed" | "cancelled";
+                statusChangedAt: string | null;
+                /** Format: date-time */
+                createdAt: string;
+                /** Format: date-time */
+                updatedAt: string;
+              };
+            };
+          };
+        };
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/academy/intakes/{intakeId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get an intake with its programme offerings, classes, fees and places taken
+     * @description Requires permission `academy.intakes.manage`.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          intakeId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: {
+                intake: {
+                  /** Format: uuid */
+                  id: string;
+                  /** Format: uuid */
+                  editionId: string;
+                  /** Format: uuid */
+                  locationId: string;
+                  name: string;
+                  slug: string;
+                  timeZone: string;
+                  enrollmentOpensOn: string | null;
+                  enrollmentClosesOn: string | null;
+                  capacity: number | null;
+                  /** @enum {string} */
+                  status:
+                    | "draft"
+                    | "published"
+                    | "suspended"
+                    | "closed"
+                    | "cancelled";
+                  statusChangedAt: string | null;
+                  /** Format: date-time */
+                  createdAt: string;
+                  /** Format: date-time */
+                  updatedAt: string;
+                };
+                allowedTransitions: (
+                  "draft" | "published" | "suspended" | "closed" | "cancelled"
+                )[];
+                publishProblems: string[];
+                offerings: {
+                  /** Format: uuid */
+                  id: string;
+                  /** Format: uuid */
+                  intakeId: string;
+                  /** Format: uuid */
+                  programmeId: string;
+                  capacity: number | null;
+                  /** @enum {string} */
+                  status: "open" | "closed";
+                  /** Format: date-time */
+                  createdAt: string;
+                  /** Format: date-time */
+                  updatedAt: string;
+                  programmeName: string;
+                  placesTaken: number;
+                  classes: {
+                    /** Format: uuid */
+                    id: string;
+                    /** Format: uuid */
                     offeringId: string;
-                };
-                cookie?: never;
+                    name: string;
+                    capacity: number | null;
+                    startsOn: string | null;
+                    endsOn: string | null;
+                    scheduleNotes: string | null;
+                    /** @enum {string} */
+                    status: "planned" | "active" | "completed" | "cancelled";
+                    /** Format: date-time */
+                    createdAt: string;
+                    /** Format: date-time */
+                    updatedAt: string;
+                  }[];
+                }[];
+                fees: {
+                  /** Format: uuid */
+                  id: string;
+                  /** Format: uuid */
+                  intakeId: string;
+                  offeringId: string | null;
+                  /** @enum {string} */
+                  kind: "registration" | "tuition";
+                  amountMinor: number;
+                  currency: string;
+                  /** @enum {string} */
+                  status: "active" | "superseded" | "withdrawn";
+                  replacesId: string | null;
+                  endedAt: string | null;
+                  /** Format: date-time */
+                  createdAt: string;
+                  /** Format: date-time */
+                  updatedAt: string;
+                }[];
+              };
             };
-            requestBody?: never;
-            responses: {
-                /** @description No content */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
+          };
         };
-        options?: never;
-        head?: never;
-        /**
-         * Update a programme offering (capacity, open/closed)
-         * @description Requires permission `academy.intakes.manage`.
-         */
-        patch: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    offeringId: string;
-                };
-                cookie?: never;
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
             };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        capacity?: number | null;
-                        /** @enum {string} */
-                        status?: "open" | "closed";
-                    };
-                };
-            };
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: unknown;
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
+          };
         };
-        trace?: never;
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
     };
-    "/v1/admin/academy/fees": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Update intake settings (dates, capacity, time zone)
+     * @description Requires permission `academy.intakes.manage`.
+     */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          intakeId: string;
         };
-        get?: never;
-        put?: never;
-        /**
-         * Set a registration or tuition fee
-         * @description Supersedes the current fee; fees already charged keep their amount.
-         *
-         *     Requires permission `academy.fees.manage`.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        /** Format: uuid */
-                        intakeId: string;
-                        /** @default null */
-                        offeringId?: string | null;
-                        /** @enum {string} */
-                        kind: "registration" | "tuition";
-                        amount: string;
-                        /** @default KES */
-                        currency?: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Success */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: unknown;
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            name?: string;
+            slug?: string;
+            timeZone?: string;
+            enrollmentOpensOn?: string | null;
+            enrollmentClosesOn?: string | null;
+            capacity?: number | null;
+          };
         };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+      };
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: unknown;
+            };
+          };
+        };
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
     };
-    "/v1/admin/academy/fees/{feeId}/withdraw": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Withdraw a fee
-         * @description Requires permission `academy.fees.manage`.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    feeId: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: unknown;
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    trace?: never;
+  };
+  "/v1/admin/academy/intakes/{intakeId}/transitions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/v1/admin/academy/obligations/{obligationId}/waiver": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    get?: never;
+    put?: never;
+    /**
+     * Publish, suspend, close or cancel an intake
+     * @description Requires permission `academy.intakes.publish`.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          intakeId: string;
         };
-        get?: never;
-        put?: never;
-        /**
-         * Waive a fee an applicant owes
-         * @description Only when nothing has been paid towards it.
-         *
-         *     Requires permission `academy.fees.manage`.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    obligationId: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        reason?: string | null;
-                    };
-                };
-            };
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: unknown;
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            /** @enum {string} */
+            status: "published" | "suspended" | "closed" | "cancelled";
+          };
         };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+      };
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: unknown;
+            };
+          };
+        };
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
     };
-    "/v1/admin/academy/offerings/{offeringId}/classes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Create a class
-         * @description Requires permission `academy.intakes.manage`.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    offeringId: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        name: string;
-                        /** @default null */
-                        capacity?: number | null;
-                        /** @default null */
-                        startsOn?: string | null;
-                        /** @default null */
-                        endsOn?: string | null;
-                        scheduleNotes?: string | null;
-                    };
-                };
-            };
-            responses: {
-                /** @description Success */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                /** Format: uuid */
-                                id: string;
-                                /** Format: uuid */
-                                offeringId: string;
-                                name: string;
-                                capacity: number | null;
-                                startsOn: string | null;
-                                endsOn: string | null;
-                                scheduleNotes: string | null;
-                                /** @enum {string} */
-                                status: "planned" | "active" | "completed" | "cancelled";
-                                /** Format: date-time */
-                                createdAt: string;
-                                /** Format: date-time */
-                                updatedAt: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/academy/intakes/{intakeId}/offerings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/v1/admin/academy/classes/{classId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    get?: never;
+    put?: never;
+    /**
+     * Offer a programme in an intake
+     * @description Requires permission `academy.intakes.manage`.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          intakeId: string;
         };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /**
-         * Update a class
-         * @description Requires permission `academy.intakes.manage`.
-         */
-        patch: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    classId: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        name?: string;
-                        capacity?: number | null;
-                        startsOn?: string | null;
-                        endsOn?: string | null;
-                        scheduleNotes?: string | null;
-                    };
-                };
-            };
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                /** Format: uuid */
-                                id: string;
-                                /** Format: uuid */
-                                offeringId: string;
-                                name: string;
-                                capacity: number | null;
-                                startsOn: string | null;
-                                endsOn: string | null;
-                                scheduleNotes: string | null;
-                                /** @enum {string} */
-                                status: "planned" | "active" | "completed" | "cancelled";
-                                /** Format: date-time */
-                                createdAt: string;
-                                /** Format: date-time */
-                                updatedAt: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            /** Format: uuid */
+            programmeId: string;
+            /** @default null */
+            capacity?: number | null;
+          };
         };
-        trace?: never;
+      };
+      responses: {
+        /** @description Success */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: unknown;
+            };
+          };
+        };
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
     };
-    "/v1/admin/academy/classes/{classId}/status": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Change a class's status
-         * @description Requires permission `academy.intakes.manage`.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    classId: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        /** @enum {string} */
-                        status: "active" | "completed" | "cancelled";
-                    };
-                };
-            };
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: unknown;
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/academy/offerings/{offeringId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/v1/admin/academy/applications": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Remove a programme from a draft intake
+     * @description Requires permission `academy.intakes.manage`.
+     */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          offeringId: string;
         };
-        /**
-         * List applications, newest first
-         * @description Filter by `intakeId`, `offeringId`, `status` (comma-separated or repeated) and `search` (reference, name, email or phone). Paginate with `limit` (≤ 200, default 50) and `offset`.
-         *
-         *     Requires permission `academy.applications.read`.
-         */
-        get: {
-            parameters: {
-                query?: {
-                    intakeId?: string;
-                    offeringId?: string;
-                    search?: string;
-                    status?: string | string[];
-                    limit?: number;
-                    offset?: number;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                /** Format: uuid */
-                                id: string;
-                                reference: string;
-                                /** Format: uuid */
-                                offeringId: string;
-                                /** @enum {string} */
-                                status: "submitted" | "under_review" | "waitlisted" | "accepted" | "rejected" | "withdrawn" | "lapsed";
-                                fullName: string | null;
-                                /** Format: date-time */
-                                submittedAt: string;
-                                programme: string;
-                                intake: {
-                                    /** Format: uuid */
-                                    id: string;
-                                    name: string;
-                                };
-                                registrationFee: {
-                                    /** @enum {string} */
-                                    state: "none" | "unpaid" | "processing" | "review" | "paid" | "waived" | "cancelled";
-                                    amountMinor: number;
-                                    currency: string;
-                                } | null;
-                            }[];
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description No content */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
         };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
     };
-    "/v1/admin/academy/applications/{applicationId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Update a programme offering (capacity, open/closed)
+     * @description Requires permission `academy.intakes.manage`.
+     */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          offeringId: string;
         };
-        /**
-         * Get an application with the applicant's details and balance
-         * @description Each view of personal details is recorded in the audit log.
-         *
-         *     Requires permission `academy.applications.read`.
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    applicationId: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                application: {
-                                    /** Format: uuid */
-                                    id: string;
-                                    reference: string;
-                                    /** @enum {string} */
-                                    status: "submitted" | "under_review" | "waitlisted" | "accepted" | "rejected" | "withdrawn" | "lapsed";
-                                    fullName: string | null;
-                                    email: string | null;
-                                    phone: string | null;
-                                    personId: string | null;
-                                    privacyNoticeVersion: string;
-                                    /** Format: date-time */
-                                    consentedAt: string;
-                                    /** Format: date-time */
-                                    submittedAt: string;
-                                    statusChangedAt: string | null;
-                                    decidedAt: string | null;
-                                    redactedAt: string | null;
-                                };
-                                offering: {
-                                    programme: string;
-                                    intake: {
-                                        /** Format: uuid */
-                                        id: string;
-                                        name: string;
-                                    };
-                                    edition: string;
-                                    location: string;
-                                };
-                                registrationFee: {
-                                    /** @enum {string} */
-                                    state: "none" | "unpaid" | "processing" | "review" | "paid" | "waived" | "cancelled";
-                                    amountMinor: number;
-                                    currency: string;
-                                } | null;
-                                /** Format: uuid */
-                                offeringId: string;
-                                enrollment: {
-                                    /** Format: uuid */
-                                    id: string;
-                                    /** @enum {string} */
-                                    status: "pending" | "active" | "deferred" | "withdrawn" | "completed";
-                                    enrolledAt: string | null;
-                                    className: string | null;
-                                } | null;
-                                decisions: ("start_review" | "waitlist" | "accept" | "reject" | "withdraw")[];
-                                balance: {
-                                    obligations: {
-                                        /** Format: uuid */
-                                        id: string;
-                                        /** @enum {string} */
-                                        kind: "registration" | "tuition";
-                                        currency: string;
-                                        /** @enum {string} */
-                                        status: "outstanding" | "settled" | "waived" | "cancelled";
-                                        amountMinor: number;
-                                        paidMinor: number;
-                                        outstandingMinor: number;
-                                    }[];
-                                    totals: {
-                                        [key: string]: {
-                                            outstandingMinor: number;
-                                            creditMinor: number;
-                                        };
-                                    };
-                                };
-                                sharedPhone: {
-                                    /** Format: uuid */
-                                    id: string;
-                                    reference: string;
-                                }[];
-                                personMatch: {
-                                    /** Format: uuid */
-                                    id: string;
-                                    fullName: string;
-                                } | null;
-                                history: {
-                                    id: number;
-                                    /** Format: date-time */
-                                    occurredAt: string;
-                                    /** @enum {string} */
-                                    actorKind: "admin" | "public" | "system";
-                                    actorEmail: string | null;
-                                    action: string;
-                                    data: {
-                                        [key: string]: unknown;
-                                    };
-                                }[];
-                            };
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            capacity?: number | null;
+            /** @enum {string} */
+            status?: "open" | "closed";
+          };
         };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+      };
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: unknown;
+            };
+          };
+        };
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
     };
-    "/v1/admin/academy/applications/{applicationId}/decisions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Move an application through review
-         * @description `accept` links the applicant to a person record and charges tuition if configured; `reject` and `withdraw` cancel unpaid fees and free any place.
-         *
-         *     Requires permission `academy.applications.review`.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    applicationId: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        /** @enum {string} */
-                        decision: "start_review" | "waitlist" | "accept" | "reject" | "withdraw";
-                        reason?: string | null;
-                        /** @enum {string} */
-                        person?: "existing" | "new";
-                    };
-                };
-            };
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                /** Format: uuid */
-                                id: string;
-                                /** @enum {string} */
-                                status: "submitted" | "under_review" | "waitlisted" | "accepted" | "rejected" | "withdrawn" | "lapsed";
-                            };
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    trace?: never;
+  };
+  "/v1/admin/academy/fees": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/v1/admin/academy/applications/{applicationId}/balance": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    get?: never;
+    put?: never;
+    /**
+     * Set a registration or tuition fee
+     * @description Supersedes the current fee; fees already charged keep their amount.
+     *
+     *     Requires permission `academy.fees.manage`.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            /** Format: uuid */
+            intakeId: string;
+            /** @default null */
+            offeringId?: string | null;
+            /** @enum {string} */
+            kind: "registration" | "tuition";
+            amount: string;
+            /** @default KES */
+            currency?: string;
+          };
         };
-        /**
-         * Fees owed and paid for an application
-         * @description Requires permission `academy.payments.manage`.
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    applicationId: string;
-                };
-                cookie?: never;
+      };
+      responses: {
+        /** @description Success */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: unknown;
             };
-            requestBody?: never;
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                obligations: {
-                                    /** Format: uuid */
-                                    id: string;
-                                    /** @enum {string} */
-                                    kind: "registration" | "tuition";
-                                    currency: string;
-                                    /** @enum {string} */
-                                    status: "outstanding" | "settled" | "waived" | "cancelled";
-                                    amountMinor: number;
-                                    paidMinor: number;
-                                    outstandingMinor: number;
-                                }[];
-                                totals: {
-                                    [key: string]: {
-                                        outstandingMinor: number;
-                                        creditMinor: number;
-                                    };
-                                };
-                            };
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
+          };
         };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
     };
-    "/v1/admin/academy/enrollments": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List enrolled students, most recent first
-         * @description Filter by `intakeId`, `status` (comma-separated or repeated) and `search` (student name or application reference). Paginate with `limit` (≤ 200, default 100) and `offset`.
-         *
-         *     Requires permission `academy.enrollments.manage`.
-         */
-        get: {
-            parameters: {
-                query?: {
-                    intakeId?: string;
-                    search?: string;
-                    status?: string | string[];
-                    limit?: number;
-                    offset?: number;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                /** Format: uuid */
-                                id: string;
-                                /** @enum {string} */
-                                status: "pending" | "active" | "deferred" | "withdrawn" | "completed";
-                                enrolledAt: string | null;
-                                statusChangedAt: string | null;
-                                /** Format: uuid */
-                                offeringId: string;
-                                fullName: string;
-                                programme: string;
-                                application: {
-                                    /** Format: uuid */
-                                    id: string;
-                                    reference: string;
-                                };
-                                intake: {
-                                    /** Format: uuid */
-                                    id: string;
-                                    name: string;
-                                };
-                                trainingClass: {
-                                    /** Format: uuid */
-                                    id: string;
-                                    name: string;
-                                } | null;
-                            }[];
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        /**
-         * Enrol an accepted applicant
-         * @description Requires the configured fees to be paid and a free place at intake, programme and class level.
-         *
-         *     Requires permission `academy.enrollments.manage`.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        /** Format: uuid */
-                        applicationId: string;
-                        trainingClassId?: string | null;
-                    };
-                };
-            };
-            responses: {
-                /** @description Success */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: unknown;
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/academy/fees/{feeId}/withdraw": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/v1/admin/academy/offerings/{offeringId}/class-options": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    get?: never;
+    put?: never;
+    /**
+     * Withdraw a fee
+     * @description Requires permission `academy.fees.manage`.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          feeId: string;
         };
-        /**
-         * Classes a student of this programme offering can join
-         * @description With places taken. Capacity is checked again when the change is made.
-         *
-         *     Requires permission `academy.enrollments.manage`.
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    offeringId: string;
-                };
-                cookie?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: unknown;
             };
-            requestBody?: never;
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                /** Format: uuid */
-                                id: string;
-                                name: string;
-                                /** @enum {string} */
-                                status: "planned" | "active" | "completed" | "cancelled";
-                                capacity: number | null;
-                                startsOn: string | null;
-                                taken: number;
-                                open: boolean;
-                            }[];
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
+          };
         };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
     };
-    "/v1/admin/academy/enrollments/{enrollmentId}/class": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Assign or remove a student's class
-         * @description Requires permission `academy.enrollments.manage`.
-         */
-        put: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    enrollmentId: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        trainingClassId: string | null;
-                    };
-                };
-            };
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: unknown;
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
-        };
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/academy/obligations/{obligationId}/waiver": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/v1/admin/academy/enrollments/{enrollmentId}/status": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    get?: never;
+    put?: never;
+    /**
+     * Waive a fee an applicant owes
+     * @description Only when nothing has been paid towards it.
+     *
+     *     Requires permission `academy.fees.manage`.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          obligationId: string;
         };
-        get?: never;
-        put?: never;
-        /**
-         * Change an enrolment's status
-         * @description Requires permission `academy.enrollments.manage`.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    enrollmentId: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        /** @enum {string} */
-                        status: "pending" | "active" | "deferred" | "withdrawn" | "completed";
-                        reason?: string | null;
-                    };
-                };
-            };
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: unknown;
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            reason?: string | null;
+          };
         };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+      };
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: unknown;
+            };
+          };
+        };
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
     };
-    "/v1/admin/academy/applications/{applicationId}/payment-attempts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * An application's online payment attempts
-         * @description Requires permission `academy.payments.manage`.
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    applicationId: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                /** Format: uuid */
-                                id: string;
-                                reference: string;
-                                mode: string;
-                                /** @enum {string} */
-                                status: "initializing" | "pending" | "unknown" | "succeeded" | "failed" | "abandoned" | "mismatch";
-                                providerStatus: string | null;
-                                amountMinor: number;
-                                currency: string;
-                                channel: string | null;
-                                /** Format: date-time */
-                                createdAt: string;
-                                resolvedAt: string | null;
-                                lastCheckedAt: string | null;
-                                checkCount: number;
-                            }[];
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/academy/offerings/{offeringId}/classes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/v1/admin/academy/payment-attempts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    get?: never;
+    put?: never;
+    /**
+     * Create a class
+     * @description Requires permission `academy.intakes.manage`.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          offeringId: string;
         };
-        /**
-         * Recent online payments
-         * @description The latest 200 checkout attempts across applications, newest first.
-         *
-         *     Requires permission `academy.payments.manage`.
-         */
-        get: {
-            parameters: {
-                query?: {
-                    status?: "initializing" | "pending" | "unknown" | "succeeded" | "failed" | "abandoned" | "mismatch";
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                /** Format: uuid */
-                                id: string;
-                                reference: string;
-                                mode: string;
-                                /** @enum {string} */
-                                status: "initializing" | "pending" | "unknown" | "succeeded" | "failed" | "abandoned" | "mismatch";
-                                providerStatus: string | null;
-                                amountMinor: number;
-                                currency: string;
-                                channel: string | null;
-                                /** Format: date-time */
-                                createdAt: string;
-                                resolvedAt: string | null;
-                                lastCheckedAt: string | null;
-                                checkCount: number;
-                                /** Format: uuid */
-                                applicationId: string;
-                                applicationReference: string;
-                                /** @enum {string} */
-                                purpose: "registration" | "tuition";
-                            }[];
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            name: string;
+            /** @default null */
+            capacity?: number | null;
+            /** @default null */
+            startsOn?: string | null;
+            /** @default null */
+            endsOn?: string | null;
+            scheduleNotes?: string | null;
+          };
         };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+      };
+      responses: {
+        /** @description Success */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: {
+                /** Format: uuid */
+                id: string;
+                /** Format: uuid */
+                offeringId: string;
+                name: string;
+                capacity: number | null;
+                startsOn: string | null;
+                endsOn: string | null;
+                scheduleNotes: string | null;
+                /** @enum {string} */
+                status: "planned" | "active" | "completed" | "cancelled";
+                /** Format: date-time */
+                createdAt: string;
+                /** Format: date-time */
+                updatedAt: string;
+              };
+            };
+          };
+        };
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
     };
-    "/v1/admin/academy/payment-attempts/{attemptId}/check": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Re-check with Paystack
-         * @description Verifies the attempt with Paystack now and records what Paystack reports. There is no way to mark a payment as paid by hand.
-         *
-         *     Requires permission `academy.payments.manage`.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    attemptId: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                /** Format: uuid */
-                                id: string;
-                                /** @enum {string} */
-                                status: "initializing" | "pending" | "unknown" | "succeeded" | "failed" | "abandoned" | "mismatch";
-                            };
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/academy/classes/{classId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/v1/admin/academy/payment-issues": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Update a class
+     * @description Requires permission `academy.intakes.manage`.
+     */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          classId: string;
         };
-        /**
-         * Payment issues needing staff attention
-         * @description Mismatched amounts, duplicate payments, payments after an application or intake closed. Open issues by default.
-         *
-         *     Requires permission `academy.payments.manage`.
-         */
-        get: {
-            parameters: {
-                query?: {
-                    status?: "open" | "resolved";
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                /** Format: uuid */
-                                id: string;
-                                /** @enum {string} */
-                                kind: "amount_mismatch" | "currency_mismatch" | "mode_mismatch" | "duplicate_success" | "paid_after_close" | "provider_reversed";
-                                /** @enum {string} */
-                                status: "open" | "resolved";
-                                /** Format: uuid */
-                                applicationId: string;
-                                applicationReference: string;
-                                /** Format: uuid */
-                                paymentAttemptId: string;
-                                paymentId: string | null;
-                                details: {
-                                    [key: string]: unknown;
-                                };
-                                /** Format: date-time */
-                                createdAt: string;
-                                resolvedAt: string | null;
-                                resolutionNote: string | null;
-                            }[];
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            name?: string;
+            capacity?: number | null;
+            startsOn?: string | null;
+            endsOn?: string | null;
+            scheduleNotes?: string | null;
+          };
         };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+      };
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: {
+                /** Format: uuid */
+                id: string;
+                /** Format: uuid */
+                offeringId: string;
+                name: string;
+                capacity: number | null;
+                startsOn: string | null;
+                endsOn: string | null;
+                scheduleNotes: string | null;
+                /** @enum {string} */
+                status: "planned" | "active" | "completed" | "cancelled";
+                /** Format: date-time */
+                createdAt: string;
+                /** Format: date-time */
+                updatedAt: string;
+              };
+            };
+          };
+        };
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
     };
-    "/v1/admin/academy/payment-issues/{issueId}/resolution": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Record how a payment issue was dealt with
-         * @description Changes no money; refunds are a separate, future process.
-         *
-         *     Requires permission `academy.payments.manage`.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    issueId: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        note: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                /** Format: uuid */
-                                id: string;
-                                /** @enum {string} */
-                                status: "resolved";
-                            };
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    trace?: never;
+  };
+  "/v1/admin/academy/classes/{classId}/status": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/v1/admin/academy/payments/{paymentId}/reversal": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    get?: never;
+    put?: never;
+    /**
+     * Change a class's status
+     * @description Requires permission `academy.intakes.manage`.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          classId: string;
         };
-        get?: never;
-        put?: never;
-        /**
-         * Reverse a confirmed payment
-         * @description Allocations are marked reversed, never deleted.
-         *
-         *     Requires permission `academy.payments.manage`.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    paymentId: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        reason?: string | null;
-                    };
-                };
-            };
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: unknown;
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            /** @enum {string} */
+            status: "active" | "completed" | "cancelled";
+          };
         };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+      };
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: unknown;
+            };
+          };
+        };
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
     };
-    "/v1/admin/me": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * The signed-in administrator
-         * @description Identity and permissions, for the admin frontend to decide what to show. The API enforces permissions on every request regardless.
-         *
-         *     Requires an active administrator.
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                /** Format: uuid */
-                                adminUserId: string;
-                                email: string;
-                                displayName: string;
-                                permissions: ("academy.locations.manage" | "academy.programmes.manage" | "academy.editions.manage" | "academy.intakes.manage" | "academy.intakes.publish" | "academy.fees.manage" | "academy.applications.read" | "academy.applications.review" | "academy.payments.manage" | "academy.enrollments.manage" | "platform.enquiries.manage" | "platform.settings.manage" | "platform.audit.read" | "platform.users.manage")[];
-                            };
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/academy/applications": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/v1/admin/overview": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    /**
+     * List applications, newest first
+     * @description Filter by `intakeId`, `offeringId`, `status` (comma-separated or repeated) and `search` (reference, name, email or phone). Paginate with `limit` (≤ 200, default 50) and `offset`.
+     *
+     *     Requires permission `academy.applications.read`.
+     */
+    get: {
+      parameters: {
+        query?: {
+          intakeId?: string;
+          offeringId?: string;
+          search?: string;
+          status?: string | string[];
+          limit?: number;
+          offset?: number;
         };
-        /**
-         * Dashboard summary
-         * @description Admissions, payments, intakes, enrolments and website enquiries at a glance. Each part is null unless the administrator holds the permission that guards it (`academy.applications.read`, `academy.payments.manage`, `academy.intakes.manage`, `academy.enrollments.manage`, `platform.enquiries.manage`).
-         *
-         *     Requires an active administrator.
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: {
+                /** Format: uuid */
+                id: string;
+                reference: string;
+                /** Format: uuid */
+                offeringId: string;
+                /** @enum {string} */
+                status:
+                  | "submitted"
+                  | "under_review"
+                  | "waitlisted"
+                  | "accepted"
+                  | "rejected"
+                  | "withdrawn"
+                  | "lapsed";
+                fullName: string | null;
+                /** Format: date-time */
+                submittedAt: string;
+                programme: string;
+                intake: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                };
+                registrationFee: {
+                  /** @enum {string} */
+                  state:
+                    | "none"
+                    | "unpaid"
+                    | "processing"
+                    | "review"
+                    | "paid"
+                    | "waived"
+                    | "cancelled";
+                  amountMinor: number;
+                  currency: string;
+                } | null;
+              }[];
             };
-            requestBody?: never;
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                admissions: {
-                                    new: number;
-                                    underReview: number;
-                                    waitlisted: number;
-                                    accepted: number;
-                                    awaitingDecision: number;
-                                    lastSevenDays: number;
-                                    recent: {
-                                        /** Format: uuid */
-                                        id: string;
-                                        reference: string;
-                                        fullName: string | null;
-                                        /** @enum {string} */
-                                        status: "submitted" | "under_review" | "waitlisted" | "accepted" | "rejected" | "withdrawn" | "lapsed";
-                                        /** Format: date-time */
-                                        submittedAt: string;
-                                        programme: string;
-                                    }[];
-                                } | null;
-                                payments: {
-                                    lastThirtyDays: {
-                                        currency: string;
-                                        amountMinor: number;
-                                        payments: number;
-                                    }[];
-                                    inProgress: number;
-                                    openIssues: number;
-                                } | null;
-                                intakes: {
-                                    published: {
-                                        /** Format: uuid */
-                                        id: string;
-                                        name: string;
-                                        opensOn: string | null;
-                                        closesOn: string | null;
-                                        applications: number;
-                                        /** @enum {string} */
-                                        window: "open" | "not_yet_open" | "ended" | "no_dates";
-                                    }[];
-                                    drafts: number;
-                                } | null;
-                                enrollments: {
-                                    active: number;
-                                    pending: number;
-                                    deferred: number;
-                                    awaitingEnrolment: number;
-                                } | null;
-                                enquiries: {
-                                    newPartnership: number;
-                                    newContact: number;
-                                    recent: {
-                                        /** Format: uuid */
-                                        id: string;
-                                        /** @enum {string} */
-                                        kind: "partnership" | "contact";
-                                        /** @enum {string} */
-                                        status: "new" | "in_progress" | "closed";
-                                        fullName: string;
-                                        organisation: string | null;
-                                        /** Format: date-time */
-                                        submittedAt: string;
-                                    }[];
-                                } | null;
-                            };
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
+          };
         };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
     };
-    "/v1/admin/enquiries": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List website enquiries, newest first
-         * @description Partnership requests and contact messages. Filter by `kind`, `status` (comma-separated or repeated) and `search` (name, email or organisation).
-         *
-         *     Requires permission `platform.enquiries.manage`.
-         */
-        get: {
-            parameters: {
-                query?: {
-                    kind?: "partnership" | "contact";
-                    search?: string;
-                    status?: string | string[];
-                    limit?: number;
-                    offset?: number;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                /** Format: uuid */
-                                id: string;
-                                /** @enum {string} */
-                                kind: "partnership" | "contact";
-                                /** @enum {string} */
-                                status: "new" | "in_progress" | "closed";
-                                fullName: string;
-                                organisation: string | null;
-                                organisationType: string | null;
-                                /** Format: date-time */
-                                submittedAt: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/academy/applications/{applicationId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/v1/admin/enquiries/{enquiryId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    /**
+     * Get an application with the applicant's details and balance
+     * @description Each view of personal details is recorded in the audit log.
+     *
+     *     Requires permission `academy.applications.read`.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          applicationId: string;
         };
-        /**
-         * Get an enquiry with the sender's details
-         * @description Each view of personal details is recorded in the audit log.
-         *
-         *     Requires permission `platform.enquiries.manage`.
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    enquiryId: string;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: {
+                application: {
+                  /** Format: uuid */
+                  id: string;
+                  reference: string;
+                  /** @enum {string} */
+                  status:
+                    | "submitted"
+                    | "under_review"
+                    | "waitlisted"
+                    | "accepted"
+                    | "rejected"
+                    | "withdrawn"
+                    | "lapsed";
+                  fullName: string | null;
+                  email: string | null;
+                  phone: string | null;
+                  personId: string | null;
+                  privacyNoticeVersion: string;
+                  /** Format: date-time */
+                  consentedAt: string;
+                  /** Format: date-time */
+                  submittedAt: string;
+                  statusChangedAt: string | null;
+                  decidedAt: string | null;
+                  redactedAt: string | null;
                 };
-                cookie?: never;
+                offering: {
+                  programme: string;
+                  intake: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                  };
+                  edition: string;
+                  location: string;
+                };
+                registrationFee: {
+                  /** @enum {string} */
+                  state:
+                    | "none"
+                    | "unpaid"
+                    | "processing"
+                    | "review"
+                    | "paid"
+                    | "waived"
+                    | "cancelled";
+                  amountMinor: number;
+                  currency: string;
+                } | null;
+                /** Format: uuid */
+                offeringId: string;
+                enrollment: {
+                  /** Format: uuid */
+                  id: string;
+                  /** @enum {string} */
+                  status:
+                    | "pending"
+                    | "active"
+                    | "deferred"
+                    | "withdrawn"
+                    | "completed";
+                  enrolledAt: string | null;
+                  className: string | null;
+                } | null;
+                decisions: (
+                  "start_review" | "waitlist" | "accept" | "reject" | "withdraw"
+                )[];
+                balance: {
+                  obligations: {
+                    /** Format: uuid */
+                    id: string;
+                    /** @enum {string} */
+                    kind: "registration" | "tuition";
+                    currency: string;
+                    /** @enum {string} */
+                    status: "outstanding" | "settled" | "waived" | "cancelled";
+                    amountMinor: number;
+                    paidMinor: number;
+                    outstandingMinor: number;
+                  }[];
+                  totals: {
+                    [key: string]: {
+                      outstandingMinor: number;
+                      creditMinor: number;
+                    };
+                  };
+                };
+                sharedPhone: {
+                  /** Format: uuid */
+                  id: string;
+                  reference: string;
+                }[];
+                personMatch: {
+                  /** Format: uuid */
+                  id: string;
+                  fullName: string;
+                } | null;
+                history: {
+                  id: number;
+                  /** Format: date-time */
+                  occurredAt: string;
+                  /** @enum {string} */
+                  actorKind: "admin" | "public" | "system";
+                  actorEmail: string | null;
+                  action: string;
+                  data: {
+                    [key: string]: unknown;
+                  };
+                }[];
+              };
             };
-            requestBody?: never;
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                enquiry: {
-                                    /** Format: uuid */
-                                    id: string;
-                                    /** @enum {string} */
-                                    kind: "partnership" | "contact";
-                                    /** @enum {string} */
-                                    status: "new" | "in_progress" | "closed";
-                                    fullName: string;
-                                    email: string;
-                                    phone: string | null;
-                                    organisation: string | null;
-                                    organisationType: string | null;
-                                    message: string;
-                                    privacyNoticeVersion: string;
-                                    /** Format: date-time */
-                                    consentedAt: string;
-                                    /** Format: date-time */
-                                    submittedAt: string;
-                                    statusChangedAt: string | null;
-                                    handledByAdminId: string | null;
-                                    handledBy: string | null;
-                                    /** Format: date-time */
-                                    createdAt: string;
-                                    /** Format: date-time */
-                                    updatedAt: string;
-                                };
-                                allowedStatuses: ("new" | "in_progress" | "closed")[];
-                                history: {
-                                    id: number;
-                                    /** Format: date-time */
-                                    occurredAt: string;
-                                    actorEmail: string | null;
-                                    action: string;
-                                    data: {
-                                        [key: string]: unknown;
-                                    };
-                                }[];
-                            };
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
+          };
         };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
     };
-    "/v1/admin/enquiries/{enquiryId}/status": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Change an enquiry's status
-         * @description New → in progress → closed (a closed enquiry can be reopened). The note is kept in the audit log.
-         *
-         *     Requires permission `platform.enquiries.manage`.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    enquiryId: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        /** @enum {string} */
-                        status: "new" | "in_progress" | "closed";
-                        note?: string | null;
-                    };
-                };
-            };
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                /** Format: uuid */
-                                id: string;
-                                /** @enum {string} */
-                                status: "new" | "in_progress" | "closed";
-                            };
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/academy/applications/{applicationId}/decisions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/v1/admin/users": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    get?: never;
+    put?: never;
+    /**
+     * Move an application through review
+     * @description `accept` links the applicant to a person record and charges tuition if configured; `reject` and `withdraw` cancel unpaid fees and free any place.
+     *
+     *     Requires permission `academy.applications.review`.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          applicationId: string;
         };
-        /**
-         * List administrators with their permissions
-         * @description Requires permission `platform.users.manage`.
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                /** Format: uuid */
-                                id: string;
-                                email: string;
-                                displayName: string;
-                                /** @enum {string} */
-                                status: "active" | "suspended";
-                                statusChangedAt: string | null;
-                                /** Format: date-time */
-                                createdAt: string;
-                                permissions: ("academy.locations.manage" | "academy.programmes.manage" | "academy.editions.manage" | "academy.intakes.manage" | "academy.intakes.publish" | "academy.fees.manage" | "academy.applications.read" | "academy.applications.review" | "academy.payments.manage" | "academy.enrollments.manage" | "platform.enquiries.manage" | "platform.settings.manage" | "platform.audit.read" | "platform.users.manage")[];
-                            }[];
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            /** @enum {string} */
+            decision:
+              "start_review" | "waitlist" | "accept" | "reject" | "withdraw";
+            reason?: string | null;
+            /** @enum {string} */
+            person?: "existing" | "new";
+          };
         };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+      };
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                status:
+                  | "submitted"
+                  | "under_review"
+                  | "waitlisted"
+                  | "accepted"
+                  | "rejected"
+                  | "withdrawn"
+                  | "lapsed";
+              };
+            };
+          };
+        };
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
     };
-    "/v1/admin/users/{adminUserId}/permissions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Replace an administrator's permissions
-         * @description Refused if it would leave no active administrator able to manage administrators.
-         *
-         *     Requires permission `platform.users.manage`.
-         */
-        put: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    adminUserId: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        permissions: ("academy.locations.manage" | "academy.programmes.manage" | "academy.editions.manage" | "academy.intakes.manage" | "academy.intakes.publish" | "academy.fees.manage" | "academy.applications.read" | "academy.applications.review" | "academy.payments.manage" | "academy.enrollments.manage" | "platform.enquiries.manage" | "platform.settings.manage" | "platform.audit.read" | "platform.users.manage")[];
-                    };
-                };
-            };
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: unknown;
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
-        };
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/academy/applications/{applicationId}/balance": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/v1/admin/users/{adminUserId}/suspension": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    /**
+     * Fees owed and paid for an application
+     * @description Requires permission `academy.payments.manage`.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          applicationId: string;
         };
-        get?: never;
-        put?: never;
-        /**
-         * Suspend an administrator
-         * @description Takes effect on their next request. You cannot suspend yourself or the last administrator able to manage administrators.
-         *
-         *     Requires permission `platform.users.manage`.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    adminUserId: string;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: {
+                obligations: {
+                  /** Format: uuid */
+                  id: string;
+                  /** @enum {string} */
+                  kind: "registration" | "tuition";
+                  currency: string;
+                  /** @enum {string} */
+                  status: "outstanding" | "settled" | "waived" | "cancelled";
+                  amountMinor: number;
+                  paidMinor: number;
+                  outstandingMinor: number;
+                }[];
+                totals: {
+                  [key: string]: {
+                    outstandingMinor: number;
+                    creditMinor: number;
+                  };
                 };
-                cookie?: never;
+              };
             };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        reason?: string | null;
-                    };
-                };
-            };
-            responses: {
-                /** @description No content */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
+          };
         };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
     };
-    "/v1/admin/users/{adminUserId}/reactivation": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Reactivate a suspended administrator
-         * @description Requires permission `platform.users.manage`.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    adminUserId: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        reason?: string | null;
-                    };
-                };
-            };
-            responses: {
-                /** @description No content */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/academy/enrollments": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/v1/admin/invitations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    /**
+     * List enrolled students, most recent first
+     * @description Filter by `intakeId`, `status` (comma-separated or repeated) and `search` (student name or application reference). Paginate with `limit` (≤ 200, default 100) and `offset`.
+     *
+     *     Requires permission `academy.enrollments.manage`.
+     */
+    get: {
+      parameters: {
+        query?: {
+          intakeId?: string;
+          search?: string;
+          status?: string | string[];
+          limit?: number;
+          offset?: number;
         };
-        /**
-         * List administrator invitations
-         * @description Requires permission `platform.users.manage`.
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                status:
+                  "pending" | "active" | "deferred" | "withdrawn" | "completed";
+                enrolledAt: string | null;
+                statusChangedAt: string | null;
+                /** Format: uuid */
+                offeringId: string;
+                fullName: string;
+                programme: string;
+                application: {
+                  /** Format: uuid */
+                  id: string;
+                  reference: string;
+                };
+                intake: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                };
+                trainingClass: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                } | null;
+              }[];
             };
-            requestBody?: never;
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                /** Format: uuid */
-                                id: string;
-                                email: string;
-                                displayName: string;
-                                permissions: string[];
-                                /** @enum {string} */
-                                status: "pending" | "accepted" | "revoked" | "expired";
-                                /** Format: date-time */
-                                expiresAt: string;
-                                /** Format: date-time */
-                                createdAt: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
+          };
         };
-        put?: never;
-        /**
-         * Invite an administrator
-         * @description Records the invitation and its permissions, then asks Clerk to email a sign-up link to the admin frontend. Expiry comes from the `admins.invitationExpiryDays` setting.
-         *
-         *     Requires permission `platform.users.manage`.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
             };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        email: string;
-                        displayName: string;
-                        permissions: ("academy.locations.manage" | "academy.programmes.manage" | "academy.editions.manage" | "academy.intakes.manage" | "academy.intakes.publish" | "academy.fees.manage" | "academy.applications.read" | "academy.applications.review" | "academy.payments.manage" | "academy.enrollments.manage" | "platform.enquiries.manage" | "platform.settings.manage" | "platform.audit.read" | "platform.users.manage")[];
-                    };
-                };
-            };
-            responses: {
-                /** @description Success */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: unknown;
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
+          };
         };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
     };
-    "/v1/admin/invitations/{invitationId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    put?: never;
+    /**
+     * Enrol an accepted applicant
+     * @description Requires the configured fees to be paid and a free place at intake, programme and class level.
+     *
+     *     Requires permission `academy.enrollments.manage`.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            /** Format: uuid */
+            applicationId: string;
+            trainingClassId?: string | null;
+          };
         };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Revoke a pending invitation
-         * @description Requires permission `platform.users.manage`.
-         */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    invitationId: string;
-                };
-                cookie?: never;
+      };
+      responses: {
+        /** @description Success */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: unknown;
             };
-            requestBody?: never;
-            responses: {
-                /** @description No content */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
+          };
         };
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
     };
-    "/v1/admin/permissions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * The permission catalogue
-         * @description Every permission with its namespace and what it allows, for the administrator management screens.
-         *
-         *     Requires an active administrator.
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                /** @enum {string} */
-                                key: "academy.locations.manage" | "academy.programmes.manage" | "academy.editions.manage" | "academy.intakes.manage" | "academy.intakes.publish" | "academy.fees.manage" | "academy.applications.read" | "academy.applications.review" | "academy.payments.manage" | "academy.enrollments.manage" | "platform.enquiries.manage" | "platform.settings.manage" | "platform.audit.read" | "platform.users.manage";
-                                namespace: string;
-                                description: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/academy/offerings/{offeringId}/class-options": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/v1/admin/settings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    /**
+     * Classes a student of this programme offering can join
+     * @description With places taken. Capacity is checked again when the change is made.
+     *
+     *     Requires permission `academy.enrollments.manage`.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          offeringId: string;
         };
-        /**
-         * Operational settings with current values and defaults
-         * @description Requires permission `platform.settings.manage`.
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                /** @enum {string} */
+                status: "planned" | "active" | "completed" | "cancelled";
+                capacity: number | null;
+                startsOn: string | null;
+                taken: number;
+                open: boolean;
+              }[];
             };
-            requestBody?: never;
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                /** @enum {string} */
-                                key: "admins.invitationExpiryDays" | "applications.privacyNoticeVersion" | "applications.privacyNoticeUrl" | "applications.paymentWindowHours" | "payments.checkoutPaused" | "payments.checkoutChannels" | "applications.chargeTuitionOnAcceptance" | "enrollments.requiredPaidFees" | "rateLimits.applicationSubmissions" | "rateLimits.paymentSubmissions" | "rateLimits.applicationLookups" | "rateLimits.enquirySubmissions" | "dataRetention.closedApplicationMonths";
-                                value: unknown;
-                                default: unknown;
-                            }[];
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
+          };
         };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
     };
-    "/v1/admin/settings/{key}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Change an operational setting
-         * @description The value is validated against the setting's own rules. The change is audited with its previous value.
-         *
-         *     Requires permission `platform.settings.manage`.
-         */
-        put: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    key: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        value: unknown;
-                    };
-                };
-            };
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: unknown;
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
-        };
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/academy/enrollments/{enrollmentId}/class": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/v1/admin/audit": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    get?: never;
+    /**
+     * Assign or remove a student's class
+     * @description Requires permission `academy.enrollments.manage`.
+     */
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          enrollmentId: string;
         };
-        /**
-         * Audit events, newest first
-         * @description Keyset pagination: pass the returned `nextCursor` as `cursor`.
-         *
-         *     Requires permission `platform.audit.read`.
-         */
-        get: {
-            parameters: {
-                query?: {
-                    entityType?: string;
-                    entityId?: string;
-                    action?: string;
-                    actorAdminId?: string;
-                    from?: unknown;
-                    to?: unknown;
-                    cursor?: number;
-                    limit?: number;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                events: {
-                                    id: number;
-                                    /** Format: date-time */
-                                    occurredAt: string;
-                                    /** @enum {string} */
-                                    actorKind: "admin" | "public" | "system";
-                                    actorAdminId: string | null;
-                                    actorEmail: string | null;
-                                    action: string;
-                                    entityType: string;
-                                    entityId: string | null;
-                                    data: {
-                                        [key: string]: unknown;
-                                    };
-                                }[];
-                                nextCursor: number | null;
-                            };
-                        };
-                    };
-                };
-                /** @description Client error */
-                "4XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Server error */
-                "5XX": {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: Record<string, never>;
-                                requestId: string;
-                            };
-                        };
-                    };
-                };
-            };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            trainingClassId: string | null;
+          };
         };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+      };
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: unknown;
+            };
+          };
+        };
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
     };
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/academy/enrollments/{enrollmentId}/status": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Change an enrolment's status
+     * @description Requires permission `academy.enrollments.manage`.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          enrollmentId: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            /** @enum {string} */
+            status:
+              "pending" | "active" | "deferred" | "withdrawn" | "completed";
+            reason?: string | null;
+          };
+        };
+      };
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: unknown;
+            };
+          };
+        };
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/academy/applications/{applicationId}/payment-attempts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * An application's online payment attempts
+     * @description Requires permission `academy.payments.manage`.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          applicationId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: {
+                /** Format: uuid */
+                id: string;
+                reference: string;
+                mode: string;
+                /** @enum {string} */
+                status:
+                  | "initializing"
+                  | "pending"
+                  | "unknown"
+                  | "succeeded"
+                  | "failed"
+                  | "abandoned"
+                  | "mismatch";
+                providerStatus: string | null;
+                amountMinor: number;
+                currency: string;
+                channel: string | null;
+                /** Format: date-time */
+                createdAt: string;
+                resolvedAt: string | null;
+                lastCheckedAt: string | null;
+                checkCount: number;
+              }[];
+            };
+          };
+        };
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/academy/payment-attempts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Recent online payments
+     * @description The latest 200 checkout attempts across applications, newest first.
+     *
+     *     Requires permission `academy.payments.manage`.
+     */
+    get: {
+      parameters: {
+        query?: {
+          status?:
+            | "initializing"
+            | "pending"
+            | "unknown"
+            | "succeeded"
+            | "failed"
+            | "abandoned"
+            | "mismatch";
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: {
+                /** Format: uuid */
+                id: string;
+                reference: string;
+                mode: string;
+                /** @enum {string} */
+                status:
+                  | "initializing"
+                  | "pending"
+                  | "unknown"
+                  | "succeeded"
+                  | "failed"
+                  | "abandoned"
+                  | "mismatch";
+                providerStatus: string | null;
+                amountMinor: number;
+                currency: string;
+                channel: string | null;
+                /** Format: date-time */
+                createdAt: string;
+                resolvedAt: string | null;
+                lastCheckedAt: string | null;
+                checkCount: number;
+                /** Format: uuid */
+                applicationId: string;
+                applicationReference: string;
+                /** @enum {string} */
+                purpose: "registration" | "tuition";
+              }[];
+            };
+          };
+        };
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/academy/payment-attempts/{attemptId}/check": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Re-check with Paystack
+     * @description Verifies the attempt with Paystack now and records what Paystack reports. There is no way to mark a payment as paid by hand.
+     *
+     *     Requires permission `academy.payments.manage`.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          attemptId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                status:
+                  | "initializing"
+                  | "pending"
+                  | "unknown"
+                  | "succeeded"
+                  | "failed"
+                  | "abandoned"
+                  | "mismatch";
+              };
+            };
+          };
+        };
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/academy/payment-issues": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Payment issues needing staff attention
+     * @description Mismatched amounts, duplicate payments, payments after an application or intake closed. Open issues by default.
+     *
+     *     Requires permission `academy.payments.manage`.
+     */
+    get: {
+      parameters: {
+        query?: {
+          status?: "open" | "resolved";
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                kind:
+                  | "amount_mismatch"
+                  | "currency_mismatch"
+                  | "mode_mismatch"
+                  | "duplicate_success"
+                  | "paid_after_close"
+                  | "provider_reversed";
+                /** @enum {string} */
+                status: "open" | "resolved";
+                /** Format: uuid */
+                applicationId: string;
+                applicationReference: string;
+                /** Format: uuid */
+                paymentAttemptId: string;
+                paymentId: string | null;
+                details: {
+                  [key: string]: unknown;
+                };
+                /** Format: date-time */
+                createdAt: string;
+                resolvedAt: string | null;
+                resolutionNote: string | null;
+              }[];
+            };
+          };
+        };
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/academy/payment-issues/{issueId}/resolution": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Record how a payment issue was dealt with
+     * @description Changes no money; refunds are a separate, future process.
+     *
+     *     Requires permission `academy.payments.manage`.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          issueId: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            note: string;
+          };
+        };
+      };
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                status: "resolved";
+              };
+            };
+          };
+        };
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/academy/payments/{paymentId}/reversal": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Reverse a confirmed payment
+     * @description Allocations are marked reversed, never deleted.
+     *
+     *     Requires permission `academy.payments.manage`.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          paymentId: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            reason?: string | null;
+          };
+        };
+      };
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: unknown;
+            };
+          };
+        };
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/me": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The signed-in administrator
+     * @description Identity and permissions, for the admin frontend to decide what to show. The API enforces permissions on every request regardless.
+     *
+     *     Requires an active administrator.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: {
+                /** Format: uuid */
+                adminUserId: string;
+                email: string;
+                displayName: string;
+                permissions: (
+                  | "academy.locations.manage"
+                  | "academy.programmes.manage"
+                  | "academy.editions.manage"
+                  | "academy.intakes.manage"
+                  | "academy.intakes.publish"
+                  | "academy.fees.manage"
+                  | "academy.applications.read"
+                  | "academy.applications.review"
+                  | "academy.payments.manage"
+                  | "academy.enrollments.manage"
+                  | "platform.enquiries.manage"
+                  | "platform.settings.manage"
+                  | "platform.audit.read"
+                  | "platform.users.manage"
+                )[];
+              };
+            };
+          };
+        };
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/overview": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Dashboard summary
+     * @description Admissions, payments, intakes, enrolments and website enquiries at a glance. Each part is null unless the administrator holds the permission that guards it (`academy.applications.read`, `academy.payments.manage`, `academy.intakes.manage`, `academy.enrollments.manage`, `platform.enquiries.manage`).
+     *
+     *     Requires an active administrator.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: {
+                admissions: {
+                  new: number;
+                  underReview: number;
+                  waitlisted: number;
+                  accepted: number;
+                  awaitingDecision: number;
+                  lastSevenDays: number;
+                  recent: {
+                    /** Format: uuid */
+                    id: string;
+                    reference: string;
+                    fullName: string | null;
+                    /** @enum {string} */
+                    status:
+                      | "submitted"
+                      | "under_review"
+                      | "waitlisted"
+                      | "accepted"
+                      | "rejected"
+                      | "withdrawn"
+                      | "lapsed";
+                    /** Format: date-time */
+                    submittedAt: string;
+                    programme: string;
+                  }[];
+                } | null;
+                payments: {
+                  lastThirtyDays: {
+                    currency: string;
+                    amountMinor: number;
+                    payments: number;
+                  }[];
+                  inProgress: number;
+                  openIssues: number;
+                } | null;
+                intakes: {
+                  published: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                    opensOn: string | null;
+                    closesOn: string | null;
+                    applications: number;
+                    /** @enum {string} */
+                    window: "open" | "not_yet_open" | "ended" | "no_dates";
+                  }[];
+                  drafts: number;
+                } | null;
+                enrollments: {
+                  active: number;
+                  pending: number;
+                  deferred: number;
+                  awaitingEnrolment: number;
+                } | null;
+                enquiries: {
+                  newPartnership: number;
+                  newContact: number;
+                  recent: {
+                    /** Format: uuid */
+                    id: string;
+                    /** @enum {string} */
+                    kind: "partnership" | "contact";
+                    /** @enum {string} */
+                    status: "new" | "in_progress" | "closed";
+                    fullName: string;
+                    organisation: string | null;
+                    /** Format: date-time */
+                    submittedAt: string;
+                  }[];
+                } | null;
+              };
+            };
+          };
+        };
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/enquiries": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List website enquiries, newest first
+     * @description Partnership requests and contact messages. Filter by `kind`, `status` (comma-separated or repeated) and `search` (name, email or organisation).
+     *
+     *     Requires permission `platform.enquiries.manage`.
+     */
+    get: {
+      parameters: {
+        query?: {
+          kind?: "partnership" | "contact";
+          search?: string;
+          status?: string | string[];
+          limit?: number;
+          offset?: number;
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                kind: "partnership" | "contact";
+                /** @enum {string} */
+                status: "new" | "in_progress" | "closed";
+                fullName: string;
+                organisation: string | null;
+                organisationType: string | null;
+                /** Format: date-time */
+                submittedAt: string;
+              }[];
+            };
+          };
+        };
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/enquiries/{enquiryId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get an enquiry with the sender's details
+     * @description Each view of personal details is recorded in the audit log.
+     *
+     *     Requires permission `platform.enquiries.manage`.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          enquiryId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: {
+                enquiry: {
+                  /** Format: uuid */
+                  id: string;
+                  /** @enum {string} */
+                  kind: "partnership" | "contact";
+                  /** @enum {string} */
+                  status: "new" | "in_progress" | "closed";
+                  fullName: string;
+                  email: string;
+                  phone: string | null;
+                  organisation: string | null;
+                  organisationType: string | null;
+                  message: string;
+                  privacyNoticeVersion: string;
+                  /** Format: date-time */
+                  consentedAt: string;
+                  /** Format: date-time */
+                  submittedAt: string;
+                  statusChangedAt: string | null;
+                  handledByAdminId: string | null;
+                  handledBy: string | null;
+                  /** Format: date-time */
+                  createdAt: string;
+                  /** Format: date-time */
+                  updatedAt: string;
+                };
+                allowedStatuses: ("new" | "in_progress" | "closed")[];
+                history: {
+                  id: number;
+                  /** Format: date-time */
+                  occurredAt: string;
+                  actorEmail: string | null;
+                  action: string;
+                  data: {
+                    [key: string]: unknown;
+                  };
+                }[];
+              };
+            };
+          };
+        };
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/enquiries/{enquiryId}/status": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Change an enquiry's status
+     * @description New → in progress → closed (a closed enquiry can be reopened). The note is kept in the audit log.
+     *
+     *     Requires permission `platform.enquiries.manage`.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          enquiryId: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            /** @enum {string} */
+            status: "new" | "in_progress" | "closed";
+            note?: string | null;
+          };
+        };
+      };
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                status: "new" | "in_progress" | "closed";
+              };
+            };
+          };
+        };
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/users": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List administrators with their permissions
+     * @description Requires permission `platform.users.manage`.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: {
+                /** Format: uuid */
+                id: string;
+                email: string;
+                displayName: string;
+                /** @enum {string} */
+                status: "active" | "suspended";
+                statusChangedAt: string | null;
+                /** Format: date-time */
+                createdAt: string;
+                permissions: (
+                  | "academy.locations.manage"
+                  | "academy.programmes.manage"
+                  | "academy.editions.manage"
+                  | "academy.intakes.manage"
+                  | "academy.intakes.publish"
+                  | "academy.fees.manage"
+                  | "academy.applications.read"
+                  | "academy.applications.review"
+                  | "academy.payments.manage"
+                  | "academy.enrollments.manage"
+                  | "platform.enquiries.manage"
+                  | "platform.settings.manage"
+                  | "platform.audit.read"
+                  | "platform.users.manage"
+                )[];
+              }[];
+            };
+          };
+        };
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/users/{adminUserId}/permissions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Replace an administrator's permissions
+     * @description Refused if it would leave no active administrator able to manage administrators.
+     *
+     *     Requires permission `platform.users.manage`.
+     */
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          adminUserId: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            permissions: (
+              | "academy.locations.manage"
+              | "academy.programmes.manage"
+              | "academy.editions.manage"
+              | "academy.intakes.manage"
+              | "academy.intakes.publish"
+              | "academy.fees.manage"
+              | "academy.applications.read"
+              | "academy.applications.review"
+              | "academy.payments.manage"
+              | "academy.enrollments.manage"
+              | "platform.enquiries.manage"
+              | "platform.settings.manage"
+              | "platform.audit.read"
+              | "platform.users.manage"
+            )[];
+          };
+        };
+      };
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: unknown;
+            };
+          };
+        };
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
+    };
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/users/{adminUserId}/suspension": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Suspend an administrator
+     * @description Takes effect on their next request. You cannot suspend yourself or the last administrator able to manage administrators.
+     *
+     *     Requires permission `platform.users.manage`.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          adminUserId: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            reason?: string | null;
+          };
+        };
+      };
+      responses: {
+        /** @description No content */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/users/{adminUserId}/reactivation": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Reactivate a suspended administrator
+     * @description Requires permission `platform.users.manage`.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          adminUserId: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            reason?: string | null;
+          };
+        };
+      };
+      responses: {
+        /** @description No content */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/invitations": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List administrator invitations
+     * @description Requires permission `platform.users.manage`.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: {
+                /** Format: uuid */
+                id: string;
+                email: string;
+                displayName: string;
+                permissions: string[];
+                /** @enum {string} */
+                status: "pending" | "accepted" | "revoked" | "expired";
+                /** Format: date-time */
+                expiresAt: string;
+                /** Format: date-time */
+                createdAt: string;
+              }[];
+            };
+          };
+        };
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    /**
+     * Invite an administrator
+     * @description Records the invitation and its permissions, then asks Clerk to email a sign-up link to the admin frontend. Expiry comes from the `admins.invitationExpiryDays` setting.
+     *
+     *     Requires permission `platform.users.manage`.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            email: string;
+            displayName: string;
+            permissions: (
+              | "academy.locations.manage"
+              | "academy.programmes.manage"
+              | "academy.editions.manage"
+              | "academy.intakes.manage"
+              | "academy.intakes.publish"
+              | "academy.fees.manage"
+              | "academy.applications.read"
+              | "academy.applications.review"
+              | "academy.payments.manage"
+              | "academy.enrollments.manage"
+              | "platform.enquiries.manage"
+              | "platform.settings.manage"
+              | "platform.audit.read"
+              | "platform.users.manage"
+            )[];
+          };
+        };
+      };
+      responses: {
+        /** @description Success */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: unknown;
+            };
+          };
+        };
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/invitations/{invitationId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Revoke a pending invitation
+     * @description Requires permission `platform.users.manage`.
+     */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          invitationId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description No content */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/permissions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The permission catalogue
+     * @description Every permission with its namespace and what it allows, for the administrator management screens.
+     *
+     *     Requires an active administrator.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: {
+                /** @enum {string} */
+                key:
+                  | "academy.locations.manage"
+                  | "academy.programmes.manage"
+                  | "academy.editions.manage"
+                  | "academy.intakes.manage"
+                  | "academy.intakes.publish"
+                  | "academy.fees.manage"
+                  | "academy.applications.read"
+                  | "academy.applications.review"
+                  | "academy.payments.manage"
+                  | "academy.enrollments.manage"
+                  | "platform.enquiries.manage"
+                  | "platform.settings.manage"
+                  | "platform.audit.read"
+                  | "platform.users.manage";
+                namespace: string;
+                description: string;
+              }[];
+            };
+          };
+        };
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/settings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Operational settings with current values and defaults
+     * @description Requires permission `platform.settings.manage`.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: {
+                /** @enum {string} */
+                key:
+                  | "admins.invitationExpiryDays"
+                  | "applications.privacyNoticeVersion"
+                  | "applications.privacyNoticeUrl"
+                  | "applications.paymentWindowHours"
+                  | "payments.checkoutPaused"
+                  | "payments.checkoutChannels"
+                  | "applications.chargeTuitionOnAcceptance"
+                  | "enrollments.requiredPaidFees"
+                  | "rateLimits.applicationSubmissions"
+                  | "rateLimits.paymentSubmissions"
+                  | "rateLimits.applicationLookups"
+                  | "rateLimits.enquirySubmissions"
+                  | "dataRetention.closedApplicationMonths";
+                value: unknown;
+                default: unknown;
+              }[];
+            };
+          };
+        };
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/settings/{key}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Change an operational setting
+     * @description The value is validated against the setting's own rules. The change is audited with its previous value.
+     *
+     *     Requires permission `platform.settings.manage`.
+     */
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          key: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            value: unknown;
+          };
+        };
+      };
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: unknown;
+            };
+          };
+        };
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
+    };
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/audit": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Audit events, newest first
+     * @description Keyset pagination: pass the returned `nextCursor` as `cursor`.
+     *
+     *     Requires permission `platform.audit.read`.
+     */
+    get: {
+      parameters: {
+        query?: {
+          entityType?: string;
+          entityId?: string;
+          action?: string;
+          actorAdminId?: string;
+          from?: unknown;
+          to?: unknown;
+          cursor?: number;
+          limit?: number;
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: {
+                events: {
+                  id: number;
+                  /** Format: date-time */
+                  occurredAt: string;
+                  /** @enum {string} */
+                  actorKind: "admin" | "public" | "system";
+                  actorAdminId: string | null;
+                  actorEmail: string | null;
+                  action: string;
+                  entityType: string;
+                  entityId: string | null;
+                  data: {
+                    [key: string]: unknown;
+                  };
+                }[];
+                nextCursor: number | null;
+              };
+            };
+          };
+        };
+        /** @description Client error */
+        "4XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+        /** @description Server error */
+        "5XX": {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              error: {
+                code: string;
+                message: string;
+                details?: Record<string, never>;
+                requestId: string;
+              };
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
-    schemas: never;
-    responses: never;
-    parameters: never;
-    requestBodies: never;
-    headers: never;
-    pathItems: never;
+  schemas: never;
+  responses: never;
+  parameters: never;
+  requestBodies: never;
+  headers: never;
+  pathItems: never;
 }
 export type $defs = Record<string, never>;
 export type operations = Record<string, never>;

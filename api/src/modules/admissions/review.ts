@@ -397,6 +397,32 @@ export const rejectApplication = (ctx: AdminContext, input: unknown) =>
   transition(ctx, input, "rejected", closeOut);
 
 /*
+ * Acceptance needs the registration fee settled (a confirmed payment) or
+ * waived by staff. The fee row is locked so a payment reversal cannot slip
+ * in between this check and the decision. Applications without a
+ * registration fee have nothing to confirm.
+ */
+async function assertRegistrationFeeConfirmed(tx: Database, applicationId: string) {
+  const outstanding = await tx
+    .select({ id: feeObligations.id })
+    .from(feeObligations)
+    .where(
+      and(
+        eq(feeObligations.applicationId, applicationId),
+        eq(feeObligations.kind, "registration"),
+        eq(feeObligations.status, "outstanding"),
+      ),
+    )
+    .for("update");
+  if (outstanding.length) {
+    throw conflict(
+      "The registration fee has not been confirmed yet. You can review this application, but it can be accepted only once the fee is paid or waived.",
+      { reason: "registration_fee_unpaid" },
+    );
+  }
+}
+
+/*
  * Accepts an application and links it to a person. Nothing is merged
  * automatically: when someone with the same email is already on record, the
  * administrator must choose to link to them or keep the applicant separate,
@@ -405,6 +431,7 @@ export const rejectApplication = (ctx: AdminContext, input: unknown) =>
 export async function acceptApplication(ctx: AdminContext, input: unknown) {
   const chargeTuition = await getSetting(ctx.db, "applications.chargeTuitionOnAcceptance");
   return transition(ctx, input, "accepted", async (tx, application, _actor, values) => {
+    await assertRegistrationFeeConfirmed(tx, application.id);
     const match = await findPersonByEmail(tx, application.email);
     let personId: string;
     if (match && values.person === "existing") {

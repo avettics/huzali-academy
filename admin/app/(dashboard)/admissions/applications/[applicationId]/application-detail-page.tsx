@@ -79,6 +79,9 @@ function ApplicationView({ detail }: { detail: ApplicationDetail }) {
   const status = APPLICATION_STATUS[application.status];
   const decisions = canReview ? detail.decisions : [];
   const redacted = application.redactedAt !== null;
+  // Acceptance needs the registration fee paid or waived; the API enforces this too.
+  const feeUnconfirmed = registrationFee !== null && ["unpaid", "processing", "review"].includes(registrationFee.state);
+  const acceptBlocked = decisions.includes("accept") && feeUnconfirmed;
 
   return (
     <Page>
@@ -101,6 +104,7 @@ function ApplicationView({ detail }: { detail: ApplicationDetail }) {
                 key={decision}
                 variant={decision === "accept" ? "default" : decision === "reject" ? "destructive" : "outline"}
                 onClick={() => setDeciding(decision)}
+                disabled={decision === "accept" && acceptBlocked}
               >
                 {DECISION_COPY[decision].label}
               </Button>
@@ -125,6 +129,19 @@ function ApplicationView({ detail }: { detail: ApplicationDetail }) {
                 </span>
               ))}
             </p>
+          </AlertDescription>
+        </Alert>
+      )}
+      {acceptBlocked && (
+        <Alert>
+          <InfoIcon />
+          <AlertTitle>Registration fee not confirmed</AlertTitle>
+          <AlertDescription>
+            {registrationFee?.state === "processing"
+              ? "A payment is still being confirmed. You can review this application now and accept it once the payment is confirmed."
+              : registrationFee?.state === "review"
+                ? "A payment needs checking before it counts. Resolve it under Payments, then accept."
+                : "You can review this application, but it can be accepted only once the registration fee is paid or waived."}
           </AlertDescription>
         </Alert>
       )}

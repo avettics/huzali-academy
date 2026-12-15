@@ -83,6 +83,8 @@ describe("applications, payments and enrolment", () => {
       .select()
       .from(applications)
       .where(eq(applications.reference, submitted.reference));
+    // Acceptance needs the registration fee confirmed (mocked Paystack).
+    await payRegistrationFee(db, row.id);
     await acceptApplication(admin, { applicationId: row.id });
     return { ...submitted, id: row.id, phone: values.phone };
   }
@@ -344,6 +346,18 @@ describe("applications, payments and enrolment", () => {
         await db.select().from(auditEvents).where(eq(auditEvents.action, "application.viewed")),
       ).toHaveLength(1);
 
+      // Staff may review an unpaid application but not accept it.
+      const unpaid = acceptApplication(admin, { applicationId: row.id });
+      await expectCode(unpaid, "conflict");
+      await unpaid.catch((e) => expect(e.details).toEqual({ reason: "registration_fee_unpaid" }));
+      await expectCode(enrollApplicant(admin, { applicationId: row.id }), "conflict");
+
+      // The registration fee is paid online (mocked Paystack). Payment alone
+      // never accepts: the application stays under review.
+      await payRegistrationFee(db, row.id);
+      const [paid] = await db.select().from(applications).where(eq(applications.id, row.id));
+      expect(paid.status).toBe("under_review");
+
       await acceptApplication(admin, {
         applicationId: row.id,
         reason: "Meets criteria",
@@ -360,9 +374,7 @@ describe("applications, payments and enrolment", () => {
         ["tuition", 5_000_000],
       ]);
 
-      await expectCode(enrollApplicant(admin, { applicationId: row.id }), "conflict");
-      // The registration fee is paid online (mocked Paystack); tuition stays owed.
-      await payRegistrationFee(db, row.id);
+      // Tuition stays owed; by default only registration is required to enrol.
       const balance = await getApplicationBalance(admin, row.id);
       expect(balance.totals.KES.outstandingMinor).toBe(5_000_000);
       const enrollment = await enrollApplicant(admin, {
@@ -375,7 +387,6 @@ describe("applications, payments and enrolment", () => {
 
     it("reverses payments without deleting history, and waives only unpaid fees", async () => {
       const { id: applicationId } = await submitAccepted();
-      await payRegistrationFee(db, applicationId);
       const [payment] = await db
         .select()
         .from(payments)
@@ -409,6 +420,27 @@ describe("applications, payments and enrolment", () => {
       expect((await getApplicationBalance(admin, applicationId)).totals.KES.outstandingMinor).toBe(
         0,
       );
+    });
+
+    it("accepts once the registration fee is waived, and audits the waiver", async () => {
+      const { reference } = await submitApplication(publicCtx(), form());
+      const [row] = await db
+        .select()
+        .from(applications)
+        .where(eq(applications.reference, reference));
+      await expectCode(acceptApplication(admin, { applicationId: row.id }), "conflict");
+      const [registration] = await db
+        .select()
+        .from(feeObligations)
+        .where(eq(feeObligations.applicationId, row.id));
+      await waiveObligation(admin, { obligationId: registration.id, reason: "Scholarship" });
+      await acceptApplication(admin, { applicationId: row.id });
+      const [accepted] = await db.select().from(applications).where(eq(applications.id, row.id));
+      expect(accepted.status).toBe("accepted");
+      const actions = (
+        await db.select().from(auditEvents).where(eq(auditEvents.entityId, registration.id))
+      ).map((e) => e.action);
+      expect(actions.some((a) => a.includes("waive"))).toBe(true);
     });
 
     it("rejecting or withdrawing cancels unpaid fees and frees places", async () => {
@@ -641,6 +673,7 @@ describe("applications, payments and enrolment", () => {
         id: person.id,
         fullName: "Amina Hassan",
       });
+      await payRegistrationFee(db, second.id);
       await expectCode(acceptApplication(admin, { applicationId: second.id }), "conflict");
       await acceptApplication(admin, { applicationId: second.id, person: "new" });
       const [separate] = await db.select().from(applications).where(eq(applications.id, second.id));

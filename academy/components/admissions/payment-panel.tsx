@@ -102,9 +102,7 @@ export function PaymentPanel({
         );
       }
     } catch {
-      setMessage(
-        "Connection problem. Please try again.",
-      );
+      setMessage("Connection problem. Please try again.");
     }
     setStarting(false);
   }
@@ -136,18 +134,42 @@ export function PaymentPanel({
         <div className="flex flex-col gap-3">
           <p>
             {gaveUp
-              ? "Still confirming your payment. M-Pesa can take a few minutes. Don’t pay again; check back later."
+              ? "Still confirming your payment. M-Pesa can take a few minutes."
               : "Confirming your payment…"}
           </p>
-          {gaveUp ? (
-            <Button
-              variant="outline"
-              className="w-full sm:w-auto"
-              disabled={checking}
-              onClick={() => void check()}
-            >
-              {checking ? "Checking…" : "Check again"}
-            </Button>
+          {/* Closed the checkout without paying? The API reopens the same
+              checkout, or refuses while a payment is really in progress. */}
+          {payment.canPay ? (
+            <p className="text-sm text-muted-foreground">
+              Didn’t finish paying? Return to the payment page.
+            </p>
+          ) : null}
+          <div className="flex flex-col gap-3 sm:flex-row">
+            {payment.canPay ? (
+              <Button
+                variant="outline"
+                className="w-full sm:w-auto"
+                disabled={starting}
+                onClick={() => void pay()}
+              >
+                {starting ? "Opening checkout…" : "Return to payment page"}
+              </Button>
+            ) : null}
+            {gaveUp ? (
+              <Button
+                variant="outline"
+                className="w-full sm:w-auto"
+                disabled={checking}
+                onClick={() => void check()}
+              >
+                {checking ? "Checking…" : "Check again"}
+              </Button>
+            ) : null}
+          </div>
+          {message ? (
+            <p role="alert" className="text-sm text-destructive">
+              {message}
+            </p>
           ) : null}
         </div>
       </Notice>
@@ -157,10 +179,7 @@ export function PaymentPanel({
   if (payment.state === "review") {
     return (
       <Notice>
-        <p>
-          Your payment needs checking. No action needed; we’ll contact
-          you.
-        </p>
+        <p>Your payment needs checking. No action needed; we’ll contact you.</p>
       </Notice>
     );
   }
@@ -168,9 +187,7 @@ export function PaymentPanel({
   if (payment.unavailable) {
     return (
       <Notice>
-        <p>
-          Online payment is unavailable. Please try again later.
-        </p>
+        <p>Online payment is unavailable. Please try again later.</p>
       </Notice>
     );
   }

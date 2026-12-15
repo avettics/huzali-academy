@@ -40,7 +40,7 @@ export function ShellFrame({
         Skip to content
       </a>
       <AppSidebar sections={sections} user={user} onAccount={onAccount} onSignOut={onSignOut} />
-      <SidebarInset>
+      <SidebarInset className="min-w-0">
         <BreadcrumbTrailProvider>
           <SiteHeader actions={headerActions} />
           <div id="main" tabIndex={-1} className="flex flex-1 flex-col outline-none">

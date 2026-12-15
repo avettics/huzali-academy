@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 
 import { PageBody, textLinkClassName } from "@/components/layout/page-body";
 import { PageHeader } from "@/components/layout/page-header";
+import { onlineFeaturesEnabled } from "@/lib/api/client";
 import { contactEmail, contactPhone } from "@/lib/contact";
 
 /*
@@ -25,6 +27,8 @@ const headingClassName =
 const listClassName = "list-disc space-y-2 pl-6";
 
 export default function PrivacyNoticePage() {
+  // A draft: published only with the online features (see lib/api/client.ts).
+  if (!onlineFeaturesEnabled) notFound();
   return (
     <>
       <PageHeader

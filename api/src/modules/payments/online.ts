@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 
-import { and, asc, desc, eq, inArray, isNull, lte, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 
 import {
   applications,
@@ -44,6 +44,12 @@ const CHECKOUT_REUSE_MS = 30 * 60_000;
 const GIVE_UP_MS = 48 * 3_600_000;
 /* An attempt Paystack never heard of is abandoned after this long. */
 const NOT_FOUND_GRACE_MS = 30 * 60_000;
+/*
+ * A checkout Paystack reported as abandoned or failed may still be paid
+ * later: the payer can return to the same page or retry another card or
+ * phone. Such attempts stay watched until this long after creation.
+ */
+const WATCHED_ATTEMPT_STATUSES = ["abandoned", "failed"] as const;
 
 const nextCheck = (now: Date, checks: number) =>
   new Date(now.getTime() + Math.min(5 * 60_000 * 2 ** Math.min(checks, 10), 6 * 3_600_000));
@@ -341,6 +347,8 @@ export async function verifyAttempt(
   paystack: PaystackClient,
   attempt: Attempt,
   now = new Date(),
+  /* Rethrow when Paystack cannot be reached, instead of leaving the attempt as it was. */
+  { strict = false } = {},
 ): Promise<Attempt["status"]> {
   if (attempt.status === "succeeded") return attempt.status;
   if (attempt.mode !== paystack.mode) return attempt.status;
@@ -355,6 +363,7 @@ export async function verifyAttempt(
       checkCount: checks,
       nextCheckAt: nextCheck(now, checks),
     });
+    if (strict) throw error;
     return attempt.status;
   }
   const age = now.getTime() - attempt.createdAt.getTime();
@@ -381,15 +390,23 @@ export async function verifyAttempt(
   let status: Attempt["status"] = attempt.status;
   if (transaction.status === "failed" || transaction.status === "reversed") status = "failed";
   else if (open && age > GIVE_UP_MS) status = "abandoned";
-  else if (open) status = "pending";
+  // Paystack reports a checkout opened but never paid as "abandoned" (seen in
+  // test mode). Once its link is no longer reused, the applicant may start a
+  // fresh checkout; a late payment on the old link is still recorded once.
+  else if (open && transaction.status === "abandoned" && age > CHECKOUT_REUSE_MS) {
+    status = "abandoned";
+  } else if (open) status = "pending";
   const resolved = !(OPEN_ATTEMPT_STATUSES as readonly string[]).includes(status);
+  // A checkout that was handed out can still be paid after Paystack reported
+  // it abandoned or failed, so it is checked again until the give-up time.
+  const watched = resolved && attempt.checkoutUrl !== null && age <= GIVE_UP_MS;
   await markAttempt(db, attempt, {
     status,
     providerStatus: transaction.status,
     channel: transaction.channel,
     lastCheckedAt: now,
     checkCount: checks,
-    nextCheckAt: resolved ? null : nextCheck(now, checks),
+    nextCheckAt: !resolved || watched ? nextCheck(now, checks) : null,
     resolvedAt: resolved ? (attempt.resolvedAt ?? now) : null,
   });
   return status;
@@ -443,6 +460,32 @@ export async function startCheckout(
         reason: "payment_review",
       });
     }
+  }
+
+  // Earlier checkouts for this fee that may still be paid are confirmed with
+  // Paystack first. If Paystack cannot be reached, no new checkout is made.
+  const watched = await db
+    .select()
+    .from(paymentAttempts)
+    .where(
+      and(
+        eq(paymentAttempts.obligationId, obligation.id),
+        inArray(paymentAttempts.status, [...WATCHED_ATTEMPT_STATUSES]),
+        isNotNull(paymentAttempts.nextCheckAt),
+        eq(paymentAttempts.mode, paystack.mode),
+      ),
+    );
+  for (const earlier of watched) {
+    let status: Attempt["status"];
+    try {
+      status = await verifyAttempt(db, paystack, earlier, now, { strict: true });
+    } catch (error) {
+      if (!(error instanceof PaystackError)) throw error;
+      throw unavailable(
+        "We couldn't confirm your earlier payment attempt just now. Nothing new has been charged. Please try again shortly.",
+      );
+    }
+    if (status === "succeeded") return { status: "paid" };
   }
 
   const [review] = await db
@@ -568,9 +611,18 @@ export async function verifyDueAttempts(
     .from(paymentAttempts)
     .where(
       and(
-        inArray(paymentAttempts.status, [...OPEN_ATTEMPT_STATUSES]),
         eq(paymentAttempts.mode, paystack.mode),
-        or(isNull(paymentAttempts.nextCheckAt), lte(paymentAttempts.nextCheckAt, now)),
+        or(
+          and(
+            inArray(paymentAttempts.status, [...OPEN_ATTEMPT_STATUSES]),
+            or(isNull(paymentAttempts.nextCheckAt), lte(paymentAttempts.nextCheckAt, now)),
+          ),
+          // Abandoned or failed checkouts still watched for a late payment.
+          and(
+            inArray(paymentAttempts.status, [...WATCHED_ATTEMPT_STATUSES]),
+            lte(paymentAttempts.nextCheckAt, now),
+          ),
+        ),
       ),
     )
     .orderBy(asc(paymentAttempts.nextCheckAt))

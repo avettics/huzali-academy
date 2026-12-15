@@ -261,15 +261,18 @@ export async function submitApplication(ctx: PublicContext, input: unknown) {
     result = await attempt();
   } catch (error) {
     // A concurrent copy of this very submission may have committed first;
-    // the losing insert fails on a unique key. If the winner carries this
-    // submission key, answer as a resubmission; otherwise it was a genuine
-    // duplicate application.
-    if (!isAppError(error, "conflict") || error.details?.reason) throw error;
+    // the losing insert fails on a unique key, or, if the winner committed
+    // just after this copy looked up its key, the email check finds the
+    // winner. If the winner carries this submission key, answer as a
+    // resubmission; otherwise it was a genuine duplicate application.
+    if (!isAppError(error, "conflict")) throw error;
+    const reason = error.details?.reason;
+    if (reason && reason !== "duplicate") throw error;
     const [winner] = await ctx.db
       .select()
       .from(applications)
       .where(eq(applications.submissionKey, values.submissionKey));
-    if (!winner) throw duplicateApplication();
+    if (!winner) throw reason ? error : duplicateApplication();
     result = { application: winner, repeated: true, accessToken: null };
   }
 

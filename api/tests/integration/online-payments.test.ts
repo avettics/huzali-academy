@@ -17,7 +17,12 @@ import {
 import type { Database } from "@/database/types";
 import { listPublicIntakes } from "@/modules/academy/public-intakes";
 import { publishIntake, suspendIntake } from "@/modules/academy/intakes";
-import { getOwnApplication, startOwnPayment, submitApplication } from "@/modules/admissions/public";
+import {
+  checkOwnPayment,
+  getOwnApplication,
+  startOwnPayment,
+  submitApplication,
+} from "@/modules/admissions/public";
 import {
   lapseUnpaidApplications,
   startCheckout,
@@ -248,6 +253,81 @@ describe("online payments (mocked Paystack)", () => {
     expect(view.payment).toMatchObject({ state: "unsuccessful", canPay: true });
     const retry = await startCheckout(db, fake.client(), row, minutes(5));
     expect(retry.status).toBe("redirect");
+  });
+
+  it("lets an applicant pay again after abandoning checkout, but waits on a payment in progress", async () => {
+    const { row, token } = await apply();
+    const first = await startCheckout(db, fake.client(), row, minutes(1));
+    // Within the reuse window the same checkout is offered again (no second charge possible).
+    expect(await startCheckout(db, fake.client(), row, minutes(10))).toEqual(first);
+
+    // Paystack reports the unpaid checkout as abandoned: after the window a fresh one is allowed.
+    const view = await checkOwnPayment(
+      { db, clientId: "z", now: minutes(40), paystack: fake.client() },
+      token,
+    );
+    expect(view.payment).toMatchObject({ state: "unsuccessful", canPay: true });
+    const second = await startCheckout(db, fake.client(), row, minutes(41));
+    expect(second.status).toBe("redirect");
+    expect(second).not.toEqual(first);
+    expect((await attemptsOf(row.id)).map((a) => a.status).sort()).toEqual([
+      "abandoned",
+      "pending",
+    ]);
+
+    // A payment Paystack still reports as in progress (e.g. M-Pesa awaiting the PIN) keeps waiting.
+    const open = (await attemptsOf(row.id)).find((a) => a.status === "pending")!;
+    fake.settle(open.reference, { status: "ongoing" });
+    await expectCode(startCheckout(db, fake.client(), row, minutes(80)), "conflict");
+  });
+
+  it("confirms an abandoned checkout with Paystack before opening another, and records it if paid late", async () => {
+    const { row, token } = await apply();
+    const first = await startCheckout(db, fake.client(), row, minutes(1));
+    await checkOwnPayment({ db, clientId: "z", now: minutes(40), paystack: fake.client() }, token);
+    expect((await attemptsOf(row.id))[0].status).toBe("abandoned");
+
+    // Paystack unreachable: no new checkout is made on the strength of a timeout.
+    fake.failVerify = "network";
+    await expectCode(startCheckout(db, fake.client(), row, minutes(41)), "unavailable");
+    expect(await attemptsOf(row.id)).toHaveLength(1);
+
+    // The old link was paid after all: it is recorded, and no second checkout is opened.
+    fake.failVerify = null;
+    fake.settle((await attemptsOf(row.id))[0].reference, { channel: "mobile_money" });
+    expect(await startCheckout(db, fake.client(), row, minutes(42))).toEqual({ status: "paid" });
+    expect((await attemptsOf(row.id)).map((a) => a.status)).toEqual(["succeeded"]);
+    expect(first.status).toBe("redirect");
+    expect(await db.select().from(payments).where(eq(payments.applicationId, row.id))).toHaveLength(
+      1,
+    );
+  });
+
+  it("keeps checking abandoned checkouts on schedule, so a late payment is found without a webhook", async () => {
+    const { row, token } = await apply();
+    await startCheckout(db, fake.client(), row, minutes(1));
+    await checkOwnPayment({ db, clientId: "z", now: minutes(40), paystack: fake.client() }, token);
+    const [abandoned] = await attemptsOf(row.id);
+    expect(abandoned.status).toBe("abandoned");
+    expect(abandoned.nextCheckAt).not.toBeNull();
+
+    fake.settle(abandoned.reference);
+    await verifyDueAttempts(db, fake.client(), minutes(300));
+    expect((await attemptsOf(row.id))[0].status).toBe("succeeded");
+    const [obligation] = await db
+      .select()
+      .from(feeObligations)
+      .where(eq(feeObligations.applicationId, row.id));
+    expect(obligation.status).toBe("settled");
+
+    // Past the give-up time an unpaid abandoned checkout is no longer checked.
+    const other = await apply();
+    await startCheckout(db, fake.client(), other.row, minutes(1));
+    await verifyAttempt(db, fake.client(), (await attemptsOf(other.row.id))[0], minutes(49 * 60));
+    expect((await attemptsOf(other.row.id))[0]).toMatchObject({
+      status: "abandoned",
+      nextCheckAt: null,
+    });
   });
 
   it("refuses an unexpected checkout address and keeps the attempt for verification", async () => {

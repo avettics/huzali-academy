@@ -22,7 +22,7 @@ import { createTrainingClass } from "@/modules/academy/classes";
 import { ALL_PERMISSIONS, signInAdmin } from "../support/db";
 import { configureEastleigh } from "../support/eastleigh";
 import { FakeIdentity } from "../support/identity";
-import { FakePaystack } from "../support/paystack";
+import { FakePaystack, payRegistrationFee } from "../support/paystack";
 import { createTemporaryDatabase, testDatabaseUrl } from "../support/postgres";
 
 /*
@@ -59,14 +59,21 @@ describe.skipIf(!testDatabaseUrl)("real PostgreSQL concurrency", () => {
   });
   const publicCtx = () => ({ db, clientId: randomUUID(), now: during });
 
-  async function acceptedApplication() {
+  async function submittedApplication() {
     const { reference } = await submitApplication(publicCtx(), form());
     const [row] = await db
       .select()
       .from(schema.applications)
       .where(eq(schema.applications.reference, reference));
-    await acceptApplication(ctx, { applicationId: row.id });
     return row.id;
+  }
+
+  /* Acceptance needs the registration fee confirmed first (mocked Paystack). */
+  async function acceptedApplication() {
+    const applicationId = await submittedApplication();
+    await payRegistrationFee(db, applicationId);
+    await acceptApplication(ctx, { applicationId });
+    return applicationId;
   }
 
   beforeAll(async () => {
@@ -141,7 +148,7 @@ describe.skipIf(!testDatabaseUrl)("real PostgreSQL concurrency", () => {
   });
 
   it("records a verified payment once, however many verifications race (mocked Paystack)", async () => {
-    const applicationId = await acceptedApplication();
+    const applicationId = await submittedApplication();
     const fake = new FakePaystack();
     const paystack = fake.client();
     const [application] = await db
@@ -177,7 +184,7 @@ describe.skipIf(!testDatabaseUrl)("real PostgreSQL concurrency", () => {
   });
 
   it("opens one checkout when an applicant starts paying in several tabs at once", async () => {
-    const applicationId = await acceptedApplication();
+    const applicationId = await submittedApplication();
     const fake = new FakePaystack();
     const paystack = fake.client();
     const [application] = await db

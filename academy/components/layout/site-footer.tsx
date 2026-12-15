@@ -7,6 +7,7 @@ import {
   footerNavigation,
   socialNavigation,
 } from "@/components/layout/navigation";
+import { onlineFeaturesEnabled } from "@/lib/api/client";
 import { contactEmail, contactPhone } from "@/lib/contact";
 
 /*
@@ -131,13 +132,18 @@ export function Footer() {
         <div className="mt-5 border-t border-border/60 pt-3">
           <div className="flex flex-col items-center gap-1.5 text-center text-[12px] text-muted-foreground sm:flex-row sm:justify-between sm:text-left">
             <p>
-              © 2026 Huzali Beauty Academy. All rights reserved.{" "}
-              <Link
-                href="/privacy-notice"
-                className={`font-medium ${footerLinkClassName}`}
-              >
-                Privacy notice
-              </Link>
+              © 2026 Huzali Beauty Academy. All rights reserved.
+              {onlineFeaturesEnabled ? (
+                <>
+                  {" "}
+                  <Link
+                    href="/privacy-notice"
+                    className={`font-medium ${footerLinkClassName}`}
+                  >
+                    Privacy notice
+                  </Link>
+                </>
+              ) : null}
             </p>
 
             <p>

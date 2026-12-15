@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -19,6 +20,7 @@ import {
   getApplicationForm,
   type PublicIntake,
 } from "@/lib/admissions";
+import { onlineFeaturesEnabled } from "@/lib/api/client";
 import { coursesIndexHref } from "@/lib/courses";
 import { cn } from "@/lib/utils";
 
@@ -35,6 +37,8 @@ export const metadata: Metadata = {
 };
 
 export default function ApplyPage({ searchParams }: PageProps<"/apply">) {
+  // Online applications off (no API configured): the general admissions page.
+  if (!onlineFeaturesEnabled) redirect("/admissions");
   return (
     <>
       <PageHeader

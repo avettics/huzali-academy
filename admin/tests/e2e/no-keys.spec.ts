@@ -36,7 +36,7 @@ test.describe("without Clerk keys", () => {
   });
 
   test("unknown pages show a plain not-found page", async ({ page }) => {
-    const response = await page.goto("/admissions/applications");
+    const response = await page.goto("/this-page-does-not-exist");
     expect(response?.status()).toBe(404);
     await expect(page.getByText("Page not found")).toBeVisible();
     await expect(page.locator('[data-slot="sidebar"]')).toHaveCount(0);

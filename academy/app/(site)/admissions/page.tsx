@@ -130,7 +130,10 @@ function OpenIntakes({ intakes }: { intakes: PublicIntake[] }) {
         >
           {STEPS.map((step, index) => (
             <StaggerItem as="li" key={step.title}>
-              <Card size="sm" className="h-full rounded-xl bg-surface-alt ring-0">
+              <Card
+                size="sm"
+                className="h-full rounded-xl bg-surface-alt ring-0"
+              >
                 <CardContent className="lg:px-6 lg:py-2">
                   <p className="text-xs font-semibold tracking-[0.2em] text-primary-hover uppercase">
                     Step {index + 1}
