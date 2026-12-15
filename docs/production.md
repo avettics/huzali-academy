@@ -1,205 +1,377 @@
-# Production configuration
+# Production runbook
 
-What each part of Huzali needs in production. Secrets (keys, passwords,
-connection strings) go only into each platform's variable settings, never
-into this repository, a chat, a screenshot or a log.
+How Huzali's production platform is set up, in the order to do it. Secrets
+(keys, passwords, connection strings) go only into each platform's variable
+settings or a temporary file you delete afterwards. Never put them in this
+repository, a chat, a screenshot or a log.
 
 | Name | Serves | Platform |
 |---|---|---|
-| `huzali.academy` → `www.huzali.academy` | Academy website | Vercel project `huzali-academy` |
-| `admin.huzali.com` | Admin | Vercel project `huzali-admin-side` |
+| `huzali.academy` → `www.huzali.academy` | Academy website | Vercel `huzali-academy` |
+| `admin.huzali.com` | Admin | Vercel `huzali-admin-side` |
 | `api.huzali.com` | API (Fastify) | Railway |
-| `clerk.huzali.com` (and Clerk's other records) | Clerk production instance | Clerk |
+| `clerk.huzali.com` + Clerk records | Clerk production instance (primary domain `huzali.com`, verified) | Clerk |
 | `huzali.com` | Reserved for the Beauty World website | not yet |
+| Neon `huzali-production` / `huzali_db` (Frankfurt) | Production database | Neon |
+| Neon development project | Development only | Neon |
 
-The three applications deploy independently from one repository
-(`avettics/huzali-academy`, branch `main`). Each one builds only its own folder.
+The procedures marked **(rehearsed)** were run end to end on a throwaway
+PostgreSQL with a non-superuser owner, as on Neon, on 16 Dec 2026:
+
+- migration dry run and apply
+- roles script
+- migrator dry run
+- least-privilege tests (3/3)
+- production server start
+- maintenance job
+
+---
+
+## 0. Containment: take the current API off development data
+
+The API at `api.huzali.com` is connected to the development database. Nothing outside has written to it: a review of everything since 15 Dec 21:10 UTC found only local test activity. But it shows test records and would accept submissions.
+
+1. **Cut the data connection (guaranteed).** In the Neon **development** project, open Roles and reset the password of `neondb_owner`, the role in every development connection string.
+   - The running API immediately loses database access: `/ready` answers 503 and no data is served. Nothing is deleted.
+   - This is also rotation item R1 (section 8).
+2. **Take the service off the domain.** In Railway, on the API service:
+   - delete the `DATABASE_URL` variable, so a restart can't reconnect, and
+   - remove or stop the active deployment from its deployment menu.
+   - If your dashboard lacks a stop action, removing the custom domain `api.huzali.com` from the service has the same public effect. That changes Railway only, not DNS.
+3. **Verify:** `curl -s https://api.huzali.com/v1/public/academy/intakes` must no longer return the "Sample Intake (test data)" intake.
+4. **Locally:** put the new development password into `api/.env` (`DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `TEST_DATABASE_URL`).
+
+The API comes back in step 4.7, on the production database.
+
+---
 
 ## 1. Academy website (Vercel `huzali-academy`)
 
 - **Root Directory:** `academy`.
-- **Skip unrelated builds:** enable "skip deployments when there are no changes to the root directory", so API or admin commits don't rebuild the site.
-- **`NEXT_PUBLIC_API_URL`:**
-  - Leave it **unset** until admissions launch is approved. While unset, admissions, the application and enquiry forms, and the privacy notice stay off: visitors see the general admissions text and the contact email, and `/apply` redirects to `/admissions`.
-  - On launch, set it to `https://api.huzali.com` and redeploy. The value is built into the site, so a redeploy is required.
-- **Headers:** security headers and the Content-Security-Policy come from `academy/next.config.ts`. The browser may contact only the site itself and the API.
+- **`NEXT_PUBLIC_API_URL`:** **unset** in Production until launch is approved.
+  - While unset, admissions, the forms and the privacy notice stay off, and `/apply` redirects to `/admissions`.
+  - On launch, set it to `https://api.huzali.com` and redeploy. It is built into the site, so a redeploy is required.
+- **Independent builds:** Settings → Git → Ignored Build Step, command:
+
+  ```
+  git diff --quiet HEAD^ HEAD -- .
+  ```
+
+  It runs inside the root directory, and exit code 0 (no changes there) skips the build.
+- **Headers:** security headers and the CSP come from `academy/next.config.ts`.
 
 ## 2. Admin (Vercel `huzali-admin-side`)
 
-- **Root Directory:** `admin`. Enable "skip unchanged root directory" as above.
-- **Variables:**
+- **Root Directory:** `admin`. Use the same Ignored Build Step.
+- **Variables (Production):**
+  - `NEXT_PUBLIC_SITE_URL=https://admin.huzali.com`
+  - `NEXT_PUBLIC_API_URL=https://api.huzali.com`
+  - `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`: production `pk_live_…`, frontend API `clerk.huzali.com`
+  - `CLERK_SECRET_KEY`: production `sk_live_…`
+  - `NEXT_PUBLIC_CLERK_SIGN_IN_URL=/sign-in`, `NEXT_PUBLIC_CLERK_SIGN_UP_URL=/sign-up`
+  - both `…_FALLBACK_REDIRECT_URL=/`
+  - `NEXT_PUBLIC_CLERK_KEYLESS_DISABLED=true`
+- **CSP:** the Clerk host in the CSP is read from the publishable key at build time, so redeploy after changing keys.
 
-| Name | Value |
-|---|---|
-| `NEXT_PUBLIC_SITE_URL` | `https://admin.huzali.com` |
-| `NEXT_PUBLIC_API_URL` | `https://api.huzali.com` |
-| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Clerk production `pk_live_…` (frontend API `clerk.huzali.com`) |
-| `CLERK_SECRET_KEY` | Clerk production `sk_live_…` |
-| `NEXT_PUBLIC_CLERK_SIGN_IN_URL` / `NEXT_PUBLIC_CLERK_SIGN_UP_URL` | `/sign-in` / `/sign-up` |
-| `NEXT_PUBLIC_CLERK_SIGN_IN_FALLBACK_REDIRECT_URL` / `…SIGN_UP_FALLBACK_REDIRECT_URL` | `/` |
-| `NEXT_PUBLIC_CLERK_KEYLESS_DISABLED` | `true` |
+---
 
-- **CSP:** the Clerk host in the Content-Security-Policy is read from the publishable key at build time, so redeploy after changing keys.
+## 3. Shell safety for production commands
 
-## 3. API on Railway
+Production credentials are needed locally for three one-off commands (sections 4.4, 4.5 and 4.6). Keep them in a temporary file outside the repository, load them into a subshell only, and delete the file afterwards:
 
-### Service settings
+```bash
+umask 077
+nano ~/huzali-prod.env        # paste the values (format below), save
+( set -a; . ~/huzali-prod.env; set +a; cd ~/Projects/huzali/api; <command> )
+shred -u ~/huzali-prod.env    # when finished
+```
 
+Values already in the environment take precedence over `api/.env`, so these commands act on production while your development `.env` stays untouched. This was confirmed in the rehearsal.
+
+`~/huzali-prod.env` holds only what a step needs:
+
+```
+DATABASE_URL_UNPOOLED=postgresql://<role>:<password>@<endpoint>.<region>.aws.neon.tech/huzali_db?sslmode=require&channel_binding=require
+DATABASE_URL=postgresql://huzali_runtime:<password>@<endpoint>-pooler.<region>.aws.neon.tech/huzali_db?sslmode=require&channel_binding=require
+NODE_ENV=production
+CLERK_SECRET_KEY=sk_live_…
+CLERK_PUBLISHABLE_KEY=pk_live_…
+RATE_LIMIT_SECRET=<the production value>
+ACADEMY_URL=https://www.huzali.academy
+ADMIN_URL=https://admin.huzali.com
+API_URL=https://api.huzali.com
+```
+
+## 4. Production database (Neon `huzali-production`) **(rehearsed)**
+
+### 4.1 Create the project
+1. In Neon, create a project named `huzali-production`:
+   - region AWS Europe Central 1 (Frankfurt)
+   - database name `huzali_db`
+   - the same Postgres major version as the development project
+2. Don't import or branch from the development project. The database starts empty.
+3. From Connect, note the owner role (usually `neondb_owner`) and its **direct** connection string. That's the only time the owner role is used.
+
+### 4.2 Apply the migrations (as the owner)
+The roles script hands existing objects over to the migrator, so the schema must exist first.
+
+1. Put the **owner's direct** URL in `DATABASE_URL_UNPOOLED` in `~/huzali-prod.env`, then do a dry run:
+
+   ```bash
+   ( set -a; . ~/huzali-prod.env; set +a; cd ~/Projects/huzali/api; npm run db:migrate )
+   ```
+
+   Expect `Target: huzali_db@br-…  (role neondb_owner)`, with all 8 migrations (0000–0007) PENDING.
+
+2. Apply, using the target exactly as printed:
+
+   ```bash
+   ( set -a; . ~/huzali-prod.env; set +a; cd ~/Projects/huzali/api; npm run db:migrate -- --apply --confirm huzali_db@<branch-id> )
+   ```
+
+   Expect `Applied 8 migration(s) to huzali_db@<branch-id>.`
+
+### 4.3 Create the roles and their privileges
+1. Run the roles script as the owner, using the same direct URL:
+
+   ```bash
+   psql "<owner direct URL>" -v ON_ERROR_STOP=1 -f ~/Projects/huzali/api/docs/database/least-privilege-roles.sql
+   ```
+
+2. Set both passwords. `\password` asks for them, so they never reach a log or your shell history. Use long random values, e.g. from `openssl rand -base64 32` in another window.
+
+   ```bash
+   psql "<owner direct URL>" -c '\password huzali_migrator'
+   psql "<owner direct URL>" -c '\password huzali_runtime'
+   ```
+
+3. Check the result:
+
+   ```bash
+   psql "<owner direct URL>" -Atc "select tableowner, count(*) from pg_tables where schemaname in ('public','drizzle') group by 1"
+   psql "<owner direct URL>" -Atc "select rolname, rolsuper, rolcreaterole, rolcreatedb, rolconnlimit from pg_roles where rolname like 'huzali_%'"
+   ```
+
+   Expect:
+   - `huzali_migrator|26`
+   - `huzali_migrator|f|f|f|-1`
+   - `huzali_runtime|f|f|f|40`
+
+From now on:
+- `huzali_migrator` (direct URL) runs migrations.
+- `huzali_runtime` (pooled URL) is the API.
+- The owner role isn't used again.
+
+### 4.4 Verify the database identity and schema
+Set `DATABASE_URL_UNPOOLED` to the **migrator's direct** URL, then run:
+
+```bash
+( set -a; . ~/huzali-prod.env; set +a; cd ~/Projects/huzali/api; npm run db:migrate )
+```
+
+Expect `Target: huzali_db@<branch-id> (role huzali_migrator)`, all 8 listed as applied, and `Nothing to apply.`
+
+Future migrations use this same command, first without and then with `--apply --confirm`, before deploying code that needs them.
+
+### 4.5 Least-privilege tests
+The tests write rows, so they refuse any database not named `huzali_roles_test*`. Never point them at `huzali_db`.
+
+Run them in the **staging** Neon project (section 6), which uses the same scripts and roles, so no test database or test row ever exists in production.
+
+1. In `huzali-staging`, create a disposable database `huzali_roles_test` owned by the owner role.
+2. Repeat 4.2 and 4.3 on it, with URLs ending `/huzali_roles_test`.
+3. Run:
+
+   ```bash
+   ( export TEST_RUNTIME_DATABASE_URL='<runtime URL …/huzali_roles_test>' TEST_MIGRATOR_DATABASE_URL='<migrator URL …/huzali_roles_test>'
+     cd ~/Projects/huzali/api && npx vitest run tests/postgres/runtime-role.test.ts --test-timeout=300000 --hook-timeout=300000 )
+   ```
+
+   Expect `Tests 3 passed (3)`.
+4. Drop `huzali_roles_test` afterwards.
+
+The roles script and grants are identical in every project, so a pass in staging covers production.
+
+### 4.6 First production administrator
+Run this after the API is connected (4.7), so the invitation email can link to a working admin site. `~/huzali-prod.env` needs `DATABASE_URL` (runtime role, pooled), the production Clerk keys, `RATE_LIMIT_SECRET`, and the three https URLs.
+
+```bash
+( set -a; . ~/huzali-prod.env; set +a; cd ~/Projects/huzali/api; \
+  npm run admin:invite-first -- --email huzalibeauty@gmail.com --name "<full name>" \
+    --confirm-database huzali_db --production )
+```
+
+- **Safeguards:** it refuses to run if any administrator exists or has been invited, if `--confirm-database` doesn't match, or if live Clerk keys are given without `--production`.
+- **Result:** Clerk emails the invitation, which links to `https://admin.huzali.com/sign-up`. Signing up with that address creates the administrator with every permission.
+- **After that:** invite everyone else from the admin portal.
+
+### 4.7 Connect Railway (API service variables)
+Set the variables in section 5.2, with `DATABASE_URL` set to the **runtime role's pooled** URL. Redeploy, then check:
+
+```bash
+curl -s https://api.huzali.com/ready                          # {"data":{"status":"ok"}}
+curl -s https://api.huzali.com/v1/public/academy/intakes      # {"data":[]}: empty, no test data
+```
+
+---
+
+## 5. API on Railway **(rehearsed locally in production mode)**
+
+### 5.1 Service settings
 | Setting | Value |
 |---|---|
-| Source | GitHub `avettics/huzali-academy`, branch `main` |
+| Source | `avettics/huzali-academy`, branch `main` |
 | Root Directory | `/api` |
-| Watch Paths | `/api/**` (only API changes redeploy it) |
-| Build command | `npm run build` (esbuild bundles `dist/server.js` and `dist/maintenance.js`) |
+| Watch Paths | `/api/**` |
+| Build command | `npm run build` (bundles `dist/server.js` and `dist/maintenance.js`) |
 | Start command | `npm start` (`node --enable-source-maps dist/server.js`) |
-| Port | Railway injects `PORT`; the server listens on it. Don't set `PORT` yourself. |
-| Host | Leave `HOST` unset; it defaults to `0.0.0.0` |
-| Healthcheck path | `/ready` (answers 200 only when the database is reachable, so a deploy with a broken database never goes live) |
-| Node | Node 22.12 or later (`engines` in `api/package.json`); check the build log |
-| Custom domain | `api.huzali.com` (Railway's CNAME and TXT verification record are both required) |
+| Port | Railway injects `PORT`; don't set it |
+| Host | leave `HOST` unset (defaults to `0.0.0.0`) |
+| Healthcheck path | `/ready` (200 only when the database answers, so a deploy with a broken database never goes live) |
+| Domain | `api.huzali.com` |
 
-Railway checks health only while deploying. Monitor `/health` and `/ready` externally afterwards (section 8).
+### 5.2 Variables (validated at start-up; errors name the variable, never its value)
+| Name | Value | Rule |
+|---|---|---|
+| `NODE_ENV` | `production` | enables the rules below |
+| `LOG_LEVEL` | `info` | |
+| `TRUST_PROXY_HOPS` | `1` | Railway's edge proxy; rate limits use the real client address |
+| `DATABASE_URL` | runtime role, **pooled** (`-pooler`) URL to `huzali_db` | required |
+| `DATABASE_POOL_MAX` | `10` (default) | keep the API and cron total under the runtime role's 40 connections |
+| `CLERK_SECRET_KEY` | production `sk_live_…` | required in production |
+| `CLERK_PUBLISHABLE_KEY` | production `pk_live_…` | required in production; the token issuer `https://clerk.huzali.com` is derived from it |
+| `CLERK_JWT_KEY` | optional PEM from Clerk | verifies tokens without a network call |
+| `RATE_LIMIT_SECRET` | new random, 32+ characters | required; never a development value |
+| `ACADEMY_URL` | `https://www.huzali.academy` | https required; the only CORS origin for `/v1/public/academy`; Paystack returns applicants to `…/apply/application` |
+| `ADMIN_URL` | `https://admin.huzali.com` | https required; the only CORS origin for `/v1/admin`, and the only authorized party in Clerk tokens |
+| `API_URL` | `https://api.huzali.com` | https required |
+| `PAYSTACK_SECRET_KEY` | unset (payments off), or the **test** key | |
+| `PAYSTACK_MODE` | `test` | must match the key |
+| `PAYSTACK_ALLOW_TEST_MODE_IN_PRODUCTION` | `true` only while a test key is set | start-up refuses a test key in production without it |
+| `PAYSTACK_WEBHOOK_SECRET`, `PAYSTACK_API_URL`, `PAYSTACK_CHECKOUT_HOSTS`, `API_DOCS`, `HOST`, `PORT` | unset | defaults are correct |
 
-Migrations are not run on deploy. They are a separate, deliberate step (section 4).
+**Admin requests:** the API accepts a Clerk session token only when:
+- it verifies against the production keys,
+- its issuer is `https://clerk.huzali.com`, and
+- its authorized party is `https://admin.huzali.com`.
 
-### Variables and the start-up validation rules
+Then the Clerk user must be an active administrator in `huzali_db`.
 
-The server validates these at start-up and refuses to start with a message that names the variable, never its value.
+**CORS:** only `https://www.huzali.academy` may call the public Academy endpoints. The bare `huzali.academy` redirects to `www`, so it isn't needed.
 
-| Name | Production value / rule |
-|---|---|
-| `NODE_ENV` | `production` (turns on the production checks below) |
-| `LOG_LEVEL` | `info` |
-| `TRUST_PROXY_HOPS` | `1` (Railway's edge proxy, so rate limits see the real client) |
-| `DATABASE_URL` | **Required.** The production database's **pooled** URL, as `huzali_runtime` |
-| `DATABASE_POOL_MAX` | Optional, 1–100, default 10. Keep the total across services under the runtime role's 40-connection limit |
-| `CLERK_SECRET_KEY` | **Required in production.** `sk_live_…` |
-| `CLERK_PUBLISHABLE_KEY` | **Required in production.** `pk_live_…`. Session tokens must be issued by `https://clerk.huzali.com`, which is derived from this key |
-| `CLERK_JWT_KEY` | Optional PEM public key from Clerk; verifies tokens without a network call |
-| `RATE_LIMIT_SECRET` | **Required, 32+ characters.** New for production; never the development value |
-| `ACADEMY_URL` | **Must be https.** `https://www.huzali.academy`. This is the only origin allowed to call the public Academy endpoints (CORS), and Paystack returns applicants to `ACADEMY_URL/apply/application` |
-| `ADMIN_URL` | **Must be https.** `https://admin.huzali.com`. The only origin allowed for `/v1/admin`, and the only authorized party accepted in Clerk session tokens |
-| `API_URL` | **Must be https.** `https://api.huzali.com` |
-| `API_DOCS` | Leave unset (interactive docs are off in production) |
-| `PAYSTACK_SECRET_KEY` | Optional. Unset means online payment is off |
-| `PAYSTACK_MODE` | `test` or `live`, default `test`. Must match the key's mode: transactions verified in the other mode are never accepted |
-| `PAYSTACK_ALLOW_TEST_MODE_IN_PRODUCTION` | `true` only while testing with a test key. Production with a key in test mode refuses to start without it. Remove it when going live |
-| `PAYSTACK_WEBHOOK_SECRET` | Optional. When set, webhooks must use Paystack's timestamped `paystack-signature`; otherwise `x-paystack-signature` (HMAC-SHA512 keyed by the secret key) is checked |
-| `PAYSTACK_API_URL` | Leave unset (`https://api.paystack.co`; must be https) |
-| `PAYSTACK_CHECKOUT_HOSTS` | Leave unset (`checkout.paystack.com`) |
-
-Not used by the running server: `DATABASE_URL_UNPOOLED` (migrations only, section 4) and the `TEST_*` variables (tests only).
-
-### Clerk verification and CORS
-
-- **Admin requests:** they carry a Clerk session token. The API accepts it only if:
-  - Clerk's keys verify it (`CLERK_JWT_KEY` or the secret key),
-  - the issuer is `https://clerk.huzali.com`, and
-  - the authorized party is `https://admin.huzali.com`.
-- **Then the administrator check:** the Clerk user must also be an active Huzali administrator in the database.
-- **CORS:**
-  - `/v1/public/academy/*` accepts only `ACADEMY_URL`.
-  - `/v1/admin/*` accepts only `ADMIN_URL`.
-  - Nothing else accepts browser origins. Webhooks are server-to-server.
-
-## 4. Neon production database
-
-- **Isolation:** production must be its own Neon project, or at minimum a branch created **without** development data. The API must never point at the development database (`huzali_academy_db` on branch `br-wild-truth-bgomghjc`).
-- **Roles:**
-  - **What:** `api/docs/database/least-privilege-roles.sql` creates them.
-    - `huzali_migrator` owns the schema and runs migrations over the direct URL.
-    - `huzali_runtime` is what the API connects as, over the pooled URL. It can't change the schema, rewrite the audit log, or delete outside six named tables.
-  - **How:** run the script once as the owner role, then set each role's password with `\password` so it never appears in a log.
-- **Migrations** (`api/scripts/migrate.ts`, `npm run db:migrate`):
-  - **Dry run first:** `npm run db:migrate` shows the target database and branch, plus the pending migrations.
-  - **Apply:** `npm run db:migrate -- --apply --confirm <database>@<neon-branch-id>`. It applies only when `--confirm` matches what the server reports, and stops if any applied migration differs from the files.
-  - **Credential:** run it from a trusted machine, with the production `DATABASE_URL_UNPOOLED` (migrator) supplied in the environment for that one command only. A value already in the environment takes precedence over the local `.env`. Don't leave it in shell history.
-  - **Order:** apply before deploying API code that needs the new schema.
-- **First administrator** (`npm run admin:invite-first`):
-
-  ```
-  npm run admin:invite-first -- --email <owner> --name "<full name>" \
-    --confirm-database <database> --production
-  ```
-
-  - **Environment:** run it with the production `DATABASE_URL` and production Clerk keys in the environment.
-  - **Safeguards:** it refuses to run once any administrator exists. Production Clerk keys additionally need `--production`, and `--confirm-database` must name the target database.
-  - **After that:** invite everyone else from the admin portal.
-- **Least-privilege test:** before launch, run it against a disposable database with the roles script applied. Set `TEST_RUNTIME_DATABASE_URL` and `TEST_MIGRATOR_DATABASE_URL` locally, then run `npm run test:postgres`.
-
-## 5. Clerk production (done)
-
-- **Domain:** the primary domain is `huzali.com`. The frontend API (`clerk.huzali.com`), Account Portal, email, DKIM and DMARC records are verified, and the admin sign-in page works in production.
-- **Sign-up:** restricted, because administrators join by invitation only.
-- **Keys:** they go only into Vercel (admin) and Railway (API). A `pk_live_` key is refused on localhost by design. Local development uses the development instance only.
-
-## 6. Paystack
-
-- **Webhook URL** (Paystack dashboard → Settings → API Keys & Webhooks, **test** mode): `https://api.huzali.com/v1/webhooks/paystack`.
-- **Applicant return URL:** sent with each checkout (`ACADEMY_URL/apply/application`), so nothing needs setting for it in Paystack.
-- **Test mode in production:** `PAYSTACK_MODE=test`, the test secret key, and `PAYSTACK_ALLOW_TEST_MODE_IN_PRODUCTION=true`.
-- **Live mode is a separate, approved step:**
-  - set the live key with `PAYSTACK_MODE=live`
-  - remove `PAYSTACK_ALLOW_TEST_MODE_IN_PRODUCTION`
-  - set the live webhook URL in Paystack's live settings
-- **Operational settings** (admin → Settings, no redeploy):
-  - `payments.checkoutPaused` stops new checkouts
-  - `payments.checkoutChannels` chooses the channels offered
-
-### Genuine webhook test (test mode)
-
-1. **Preconditions:**
-   - the API runs with the test key, and `/ready` answers 200
-   - the webhook URL above is saved in Paystack's test settings
-   - an applicant can reach checkout (see the note below)
-2. **Pay** with a Paystack test card, e.g. 4084 0840 8408 4081, CVV 408, any future expiry.
-3. **Check what arrived:**
-   - Railway logs show `POST /v1/webhooks/paystack` answered 200.
-   - In admin, the application's fee shows Paid, the payment appears under Finance → Payments, and the attempt shows Succeeded.
-4. **Check repeats are harmless:** resend the event from Paystack's dashboard if available. It must not create a second payment.
-5. **Check unsigned calls are refused:** a POST without a valid signature answers 401.
-
-**Note:** applicants are returned to `ACADEMY_URL/apply/application`, which exists only when the Academy is built with `NEXT_PUBLIC_API_URL`. While the public forms stay off, run this test from a protected (non-public) Academy deployment, with `ACADEMY_URL` pointed at it for the test window, against a non-production database.
-
-## 7. Scheduled maintenance on Railway
-
-Create a second Railway service from the same repository:
-
+### 5.3 Scheduled reconciliation (second Railway service) **(rehearsed)**
 | Setting | Value |
 |---|---|
-| Root Directory / Watch Paths | `/api` / `/api/**` |
-| Build command | `npm run build` |
+| Source / Root / Watch Paths / Build | same as the API |
 | Start command | `node --enable-source-maps dist/maintenance.js` |
 | Cron Schedule | `*/10 * * * *` (UTC; Railway's minimum is 5 minutes) |
-| Variables | The same as the API service. It loads the same configuration and validation rules. `DATABASE_POOL_MAX` isn't needed (it uses 2 connections) |
-| Public domain | None |
+| Variables | same as the API (it loads the same validated configuration); uses 2 connections |
+| Domain / healthcheck | none |
 
-Each run, in this order:
-
-1. retries stored webhooks
-2. verifies payments still in progress (abandoned or failed checkouts stay watched for 48 hours for a late payment)
-3. lapses applications whose payment window ended unpaid
+Each run:
+1. processes stored Paystack webhooks
+2. verifies payments still in progress, including abandoned or failed checkouts that stay watched for 48 hours for a late payment
+3. lapses unpaid applications past their window
 4. prunes rate-limit counters
-5. redacts closed applications, but only once an administrator sets the retention setting
+5. redacts closed applications, only once a retention setting exists
 
-Each run exits when finished. Railway skips a run if the previous one is still going, and every step is idempotent. A failed run exits with code 1; alert on it.
+Then it closes its connections and **exits** (0 on success, 1 on failure; rehearsed run: 2.7 s, exit 0). Railway skips a run if the previous one is still going. Every step is idempotent.
 
-## 8. Backups, monitoring, credential rotation
+---
 
-- **Backups:** confirm the Neon plan's point-in-time restore window. Rehearse a restore to a new branch before launch.
-- **Monitoring:**
-  - uptime checks on `https://api.huzali.com/health` and `/ready`
-  - Railway alerts for failed deploys and failed cron runs
-  - review open reconciliation issues in admin → Payments daily
-  - logs are JSON with personal data redacted
-- **Rotate before launch (never reuse development values):**
-  - the development database password that was previously exposed
-  - the Paystack test secret key
-  - `RATE_LIMIT_SECRET`: a new random production value
-  - production Clerk keys only if they were ever pasted into a local file or chat
-- **Rotation procedure:**
-  1. Create the new credential.
-  2. Update Railway (both services) or Vercel.
-  3. Redeploy.
-  4. Confirm `/ready` and admin sign-in.
-  5. Revoke the old credential.
+## 6. Staging (isolated, for Paystack and end-to-end testing)
+
+No production resource is involved. Paystack stays in test mode.
+
+| Part | Where | Cost |
+|---|---|---|
+| Database | new Neon project `huzali-staging`, Frankfurt (Free plan allows 100 projects) | none on Free |
+| API + cron | Railway environment `staging` in the same project (New Environment → Duplicate), deploying from branch `staging` | usage only, see below |
+| Academy | Vercel preview of branch `staging`, protected by Vercel Authentication (Standard Protection covers every non-production URL; default for new projects) | none |
+| Admin | Vercel preview of branch `staging` (same protection) | none |
+| Sign-in | Clerk **development** instance (existing) | none |
+
+**Railway cost:** Hobby is $5/month and includes $5 of usage. Usage is billed per second: memory at $0.00000386 per GB-second, CPU at $0.00000772 per vCPU-second. A mostly idle Node API using about 0.15 GB is roughly $1.50/month in memory, plus little CPU. The cron service bills only while it runs (seconds per run). This is an estimate from the published rates; Railway's Usage page shows the real figure. Delete the `staging` environment after testing to stop its usage.
+
+**Staging variables:**
+- **API:** as in 5.2, except:
+  - `DATABASE_URL`: the staging runtime role
+  - Clerk **development** keys
+  - `ACADEMY_URL`: the Academy preview's branch URL (`https://huzali-academy-git-staging-<scope>.vercel.app`, as shown in Vercel)
+  - `ADMIN_URL`: the admin preview's branch URL
+  - `API_URL`: the staging Railway domain
+  - the Paystack test key, plus `PAYSTACK_ALLOW_TEST_MODE_IN_PRODUCTION=true`
+- **Vercel Preview variables, scoped to branch `staging`:**
+  - Academy: `NEXT_PUBLIC_API_URL`
+  - Admin: `NEXT_PUBLIC_API_URL`, the Clerk development keys, `NEXT_PUBLIC_SITE_URL`
+
+  Production variables stay untouched.
+- **Paystack test-mode webhook URL:** `https://<staging API domain>/v1/webhooks/paystack` for the test window. Paystack has one webhook URL per mode. Live mode is separate and untouched.
+
+**Set-up order:**
+1. Create the Neon `huzali-staging` project and run 4.2–4.4 against it.
+2. Create the `staging` git branch from `main` and push it.
+3. Create the Railway `staging` environment, set its variables, and deploy.
+4. Set the Vercel preview variables, then redeploy both previews.
+5. Invite the staging administrator with `admin:invite-first`, using the staging URLs and development Clerk keys, without `--production`.
+6. Publish a test intake with a test fee from the staging admin.
+
+### Test plan (staging, Paystack test mode)
+| Case | How | Expected |
+|---|---|---|
+| Successful card | 4084 0840 8408 4081 / 408 / any future date | Fee Paid; payment recorded once; webhook event stored and processed |
+| Declined | 4084 0800 0000 5408 / 001 | stays unpaid, "Return to payment page" offered |
+| Insufficient funds | 4084 0800 0067 0037 / 787 | as declined |
+| Simulated M-Pesa | +254 710 000 000 | recorded as mobile money (Paystack's simulation, not real M-Pesa) |
+| Abandoned | open checkout, close it, wait more than 30 minutes, check again | "Return to payment page" opens a **new** checkout |
+| Delayed or late | abandon one checkout, start a second, then pay on the **first** link | the late payment is recorded (by webhook or the 10-minute job); the fee is settled once |
+| Duplicate | pay both the first and second checkout | second payment recorded, not allocated; reconciliation issue "duplicate success" for staff |
+| Webhook delivery | any success | Railway logs show `POST /v1/webhooks/paystack` 200; Paystack's resend changes nothing |
+| Unsigned webhook | `curl -X POST …/v1/webhooks/paystack -d '{}'` | 401 |
+| Acceptance | accept unpaid, then paid | refused until paid or waived, then allowed |
+| Enrolment | enrol accepted and paid, into a full class | enrolled; full class refused |
+
+---
+
+## 7. Paystack production
+- **Until live approval:** either no key (payments off) or the test key with `PAYSTACK_ALLOW_TEST_MODE_IN_PRODUCTION=true`.
+- **Live mode is a separate, approved step:**
+  - live key with `PAYSTACK_MODE=live`
+  - remove the allow flag
+  - live webhook URL `https://api.huzali.com/v1/webhooks/paystack` in Paystack's **live** settings
+- **Operational switches** (admin → Settings, no redeploy):
+  - `payments.checkoutPaused`
+  - `payments.checkoutChannels`
+
+## 8. Credential rotation checklist
+Rotate each credential in this order:
+1. Create the new credential.
+2. Update every place it's used.
+3. Redeploy.
+4. Verify.
+5. Revoke the old one.
+
+Never paste values into chat. Generate random values with `openssl rand -base64 32` straight into the destination.
+
+| # | Credential | Why | Where to rotate | Update | Verify |
+|---|---|---|---|---|---|
+| R1 | Neon **development** `neondb_owner` password | previously exposed; also the containment step | Neon dev project → Roles → reset | `api/.env`: `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `TEST_DATABASE_URL` | local `/ready` 200; live API no longer serves dev data |
+| R2 | Clerk **development** secret key | routine rotation requested; held in local env files | Clerk dev instance → API keys → new secret key, then delete the old | `api/.env` `CLERK_SECRET_KEY`, `admin/.env.local` `CLERK_SECRET_KEY` (publishable key unchanged) | local admin sign-in |
+| R3 | Clerk **production** secret key | a production secret was pasted into a local file | Clerk production → API keys → new secret key, then delete the old | Vercel `huzali-admin-side` `CLERK_SECRET_KEY`; Railway API and cron `CLERK_SECRET_KEY`; redeploy both | `admin.huzali.com` sign-in; API `/v1/admin/me` works when signed in |
+| R4 | Paystack **test** secret key | used throughout testing | Paystack (test mode) → Settings → API Keys & Webhooks → regenerate | `api/.env`; Railway staging (and production while in test mode) | a test checkout starts; webhook signature accepted (it's keyed by the secret) |
+| R5 | `RATE_LIMIT_SECRET` (production) | must differ from development | `openssl rand -hex 32` straight into Railway | Railway API **and** cron (same value) | API starts; `/ready` 200 |
+| R6 | Production database role passwords | set once in 4.3 | `\password` as owner | Railway `DATABASE_URL` | `/ready` 200 |
+
+Development and e2e Clerk test-account passwords (`admin/.env.e2e.local`) are development-only. Rotate them if they're ever shared.
+
+## 9. Backups and monitoring
+- **Neon history window:** defaults to 6 hours on Free and 1 day on paid plans; up to 7 days on Launch. Choose it for `huzali-production`, and rehearse a restore to a new branch before launch.
+- **Uptime checks:** `https://api.huzali.com/health` and `/ready`.
+- **Railway alerts:** failed deploys and failed cron runs.
+- **Daily:** review open reconciliation issues in admin → Payments.
+
+## 10. Launch (later, separately approved)
+1. Complete the staging test plan.
+2. Switch Paystack to live (section 7).
+3. Set the Academy's Production `NEXT_PUBLIC_API_URL=https://api.huzali.com` and redeploy.
+4. Check the forms, the privacy notice and one real low-value payment.
