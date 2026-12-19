@@ -429,67 +429,177 @@ Railway alerts: enable notifications for failed cron runs.
 
 ---
 
-## 6. Staging (isolated, for Paystack and end-to-end testing)
+## 6. Staging (isolated, for Paystack and end-to-end testing) **(plan; not yet created)**
 
-No production resource is involved. Paystack stays in test mode.
+Staging shares no data, credentials, payments or administrators with production. Paystack stays in **test mode**. The live merchant keys are never used here, and production keeps no Paystack key until live payments are approved (§7).
 
-| Part | Where | Cost |
-|---|---|---|
-| Database | new Neon project `huzali-staging`, Frankfurt (Free plan allows 100 projects) | none on Free |
-| API + cron | Railway environment `staging` in the same project (New Environment → Duplicate), deploying from branch `staging` | usage only, see below |
-| Academy | Vercel preview of branch `staging`, protected by Vercel Authentication (Standard Protection covers every non-production URL; default for new projects) | none |
-| Admin | Vercel preview of branch `staging` (same protection) | none |
-| Sign-in | Clerk **development** instance (existing) | none |
+| Part | Where | Isolation from production | Cost (estimate) |
+|---|---|---|---|
+| Database | new Neon **project** `huzali-staging` (database `huzali_staging_db`, Frankfurt, PostgreSQL 18), with its own `huzali_migrator` / `huzali_runtime` roles | different project, endpoint and passwords; never seeded from production | $0 on the Free plan (compute suspends when idle; maintenance every 10 minutes keeps it awake about half the time during the test window) |
+| API + maintenance | Railway environment `staging` in the existing project, created **empty** (not duplicated), deploying from git branch `staging` | separate variables; its own `*.up.railway.app` domain | about $1.50–2/month while it exists |
+| Academy | Vercel `huzali-academy` preview of branch `staging`, behind Vercel Authentication | Preview-scoped variables; production stays without `NEXT_PUBLIC_API_URL` | $0 |
+| Admin | Vercel `huzali-admin-side` preview of branch `staging`, same protection | Preview-scoped variables; development Clerk keys | $0 |
+| Sign-in | Clerk **development** instance | separate users and keys from production Clerk | $0 |
+| Payments | Paystack **test mode**, test secret key, test webhook URL pointing at staging | test and live modes are separate in Paystack | $0 (no real money) |
 
-**Railway cost:** Hobby is $5/month and includes $5 of usage. Usage is billed per second: memory at $0.00000386 per GB-second, CPU at $0.00000772 per vCPU-second. A mostly idle Node API using about 0.15 GB is roughly $1.50/month in memory, plus little CPU. The cron service bills only while it runs (seconds per run). This is an estimate from the published rates; Railway's Usage page shows the real figure. Delete the `staging` environment after testing to stop its usage.
+**Never "Duplicate" the production Railway environment.** Duplicating copies the production variables: the production `DATABASE_URL`, live Clerk key and rate-limit secret. A staging deploy would then run against production data. Create an **empty** environment and add both services by hand.
 
-**Staging variables:**
-- **API:** as in 5.2, except:
-  - `DATABASE_URL`: the staging runtime role
-  - Clerk **development** keys
-  - `ACADEMY_URL`: the Academy preview's branch URL (`https://huzali-academy-git-staging-<scope>.vercel.app`, as shown in Vercel)
-  - `ADMIN_URL`: the admin preview's branch URL
-  - `API_URL`: the staging Railway domain
-  - the Paystack test key, plus `PAYSTACK_ALLOW_TEST_MODE_IN_PRODUCTION=true`
-- **Vercel Preview variables, scoped to branch `staging`:**
-  - Academy: `NEXT_PUBLIC_API_URL`
-  - Admin: `NEXT_PUBLIC_API_URL`, the Clerk development keys, `NEXT_PUBLIC_SITE_URL`
+**Staging backups and recovery.** Staging holds only test data, so it needs no backup routine.
+- **Neon's history window:** the Free plan keeps about 6 hours of point-in-time restore. It's enough to undo a mistake during a test session.
+- **Full recovery:** rebuild from scratch. Create the database, run `db:migrate`, the roles script and the staging helpers, then re-create the test intake from the staging admin.
+- **Never restore production into staging, or staging into production.**
 
-  Production variables stay untouched.
-- **Paystack test-mode webhook URL:** `https://<staging API domain>/v1/webhooks/paystack` for the test window. Paystack has one webhook URL per mode. Live mode is separate and untouched.
+### Before staging: rotations
+- **R2, Clerk development secret key.** Staging will use it, so rotate first and put only the new key into staging. Then update `api/.env` and `admin/.env.local` locally.
+- **R4, Paystack test secret key.** It was used throughout development; regenerate it in Paystack test mode so staging gets a fresh key. Then update `api/.env`.
+- **Production Clerk: old secret key deleted** (R3 completion). Confirm in the Clerk dashboard that only the new key remains.
+- **R1, R3 (new key), R5, R6:** done or not needed.
 
-**Rules that keep staging working without weakening anything:**
-- **Branch URLs:** always open the previews by their **branch URLs**:
-  - `https://huzali-academy-git-staging-<scope>.vercel.app`
-  - `https://huzali-admin-side-git-staging-<scope>.vercel.app` (exact names as Vercel shows them)
+### Staging variables
+**Railway `staging` → API service** (production-mode code, test-mode payments):
 
-  The staging API allows exactly these as CORS origins and as the Clerk authorized party. A per-deployment URL is refused, by design.
-- **Sign-in:** Clerk development keys on `*.vercel.app` previews are Clerk's documented approach. Production keys don't work on preview domains, and the admin allows development keys anywhere except that it refuses production keys on localhost.
-- **Vercel protection stays on:** testers sign in to Vercel once, and the browser then reaches both previews. Paystack returns the tester's own browser to the Academy preview, so the protection doesn't block it.
-- **Webhooks:** they go to the staging API's public Railway domain, which isn't behind Vercel. They're still accepted only with a valid Paystack signature.
+| Name | Value |
+|---|---|
+| `NODE_ENV` | `production` (same rules as production: https URLs, Clerk required) |
+| `LOG_LEVEL` | `info` |
+| `TRUST_PROXY_HOPS` | `2` (re-verify on staging: one key per client) |
+| `DATABASE_URL` | staging **runtime** role, **pooled** URL, `sslmode=verify-full&channel_binding=require` |
+| `DATABASE_POOL_MAX` | `10` |
+| `CLERK_SECRET_KEY` / `CLERK_PUBLISHABLE_KEY` | Clerk **development** `sk_test_…` / `pk_test_…` (after R2) |
+| `RATE_LIMIT_SECRET` | new random value for staging only (`openssl rand -hex 32`), never the production one |
+| `ACADEMY_URL` | `https://huzali-academy-git-staging-<scope>.vercel.app` (exact branch URL from Vercel) |
+| `ADMIN_URL` | `https://huzali-admin-side-git-staging-<scope>.vercel.app` |
+| `API_URL` | `https://<staging API>.up.railway.app` |
+| `PAYSTACK_SECRET_KEY` | Paystack **test** secret key `sk_test_…` (after R4) |
+| `PAYSTACK_MODE` | `test` |
+| `PAYSTACK_ALLOW_TEST_MODE_IN_PRODUCTION` | `true` (staging only) |
+| unset | `PAYSTACK_WEBHOOK_SECRET`, `PAYSTACK_API_URL`, `PAYSTACK_CHECKOUT_HOSTS`, `API_DOCS`, `HOST`, `PORT` |
 
-**Set-up order:**
-1. Create the Neon `huzali-staging` project and run 4.2–4.4 against it.
-2. Create the `staging` git branch from `main` and push it.
-3. Create the Railway `staging` environment, set its variables, and deploy.
-4. Set the Vercel preview variables, then redeploy both previews.
-5. Invite the staging administrator with `admin:invite-first`, using the staging URLs and development Clerk keys, without `--production`.
-6. Publish a test intake with a test fee from the staging admin.
+**Railway `staging` → `huzali-maintenance`:** settings as in §5.3, but with Cron `*/10 * * * *` during the test window, because late-payment recovery is part of the tests.
 
-### Test plan (staging, Paystack test mode)
-| Case | How | Expected |
-|---|---|---|
-| Successful card | 4084 0840 8408 4081 / 408 / any future date | Fee Paid; payment recorded once; webhook event stored and processed |
-| Declined | 4084 0800 0000 5408 / 001 | stays unpaid, "Return to payment page" offered |
-| Insufficient funds | 4084 0800 0067 0037 / 787 | as declined |
-| Simulated M-Pesa | +254 710 000 000 | recorded as mobile money (Paystack's simulation, not real M-Pesa) |
-| Abandoned | open checkout, close it, wait more than 30 minutes, check again | "Return to payment page" opens a **new** checkout |
-| Delayed or late | abandon one checkout, start a second, then pay on the **first** link | the late payment is recorded (by webhook or the 10-minute job); the fee is settled once |
-| Duplicate | pay both the first and second checkout | second payment recorded, not allocated; reconciliation issue "duplicate success" for staff |
-| Webhook delivery | any success | Railway logs show `POST /v1/webhooks/paystack` 200; Paystack's resend changes nothing |
-| Unsigned webhook | `curl -X POST …/v1/webhooks/paystack -d '{}'` | 401 |
-| Acceptance | accept unpaid, then paid | refused until paid or waived, then allowed |
-| Enrolment | enrol accepted and paid, into a full class | enrolled; full class refused |
+| Name | Value |
+|---|---|
+| `NODE_ENV` | `production` |
+| `DATABASE_URL` | staging runtime role, **direct** URL |
+| `PAYSTACK_SECRET_KEY`, `PAYSTACK_MODE`, `PAYSTACK_ALLOW_TEST_MODE_IN_PRODUCTION` | same as the staging API |
+| `ACADEMY_URL` | the Academy branch URL |
+
+`ACADEMY_URL` is required here only because the shared Paystack settings include the checkout return address. The job never starts a checkout; only an applicant's payment start uses that address. A follow-up code change can drop this requirement. Until then, set it to the same value as the API.
+
+**Vercel → Preview environment, scoped to branch `staging` only:**
+- Academy: `NEXT_PUBLIC_API_URL=https://<staging API>.up.railway.app`
+- Admin:
+  - `NEXT_PUBLIC_API_URL` (as above)
+  - `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` (development `pk_test_…`)
+  - `CLERK_SECRET_KEY` (development `sk_test_…`)
+  - `NEXT_PUBLIC_SITE_URL` (the admin branch URL)
+- Production-scoped variables stay untouched.
+- **Clerk on the admin preview:**
+  - Keyless mode is disabled in code (`NEXT_PUBLIC_CLERK_KEYLESS_DISABLED`), so missing keys show "sign-in isn't available" instead of creating a temporary Clerk app.
+  - Sign-in and sign-up are path-routed at `/sign-in` and `/sign-up`.
+  - The CSP takes the Clerk frontend host from the publishable key at build time, so the preview allows the development host automatically.
+  - Production keys are refused only on a localhost site URL.
+- **Academy preview:** the CSP `connect-src` adds `NEXT_PUBLIC_API_URL` at build time, so the staging API is allowed only on the staging build.
+
+**Paystack (test mode only):** Settings → API Keys & Webhooks → **Test** Webhook URL = `https://<staging API>.up.railway.app/v1/webhooks/paystack`. Leave the **Live** webhook URL empty, or production's (production answers 404 without a key). Never point it at staging.
+
+### Rules that keep staging working without weakening anything
+- **Branch URLs.** Always open the previews by their **branch URLs**. The staging API allows exactly those as CORS origins and as the Clerk authorized party; a per-deployment URL is refused, by design.
+- **Clerk.** Development keys on `*.vercel.app` previews are Clerk's documented approach.
+- **Vercel protection stays on.** Testers sign in to Vercel once. Paystack returns the tester's own browser to the Academy preview, so protection doesn't block it.
+- **Webhooks.** They go to the staging API's Railway domain, which isn't behind Vercel, and are accepted only with a valid Paystack signature.
+- **Administrator.** The staging administrator is a separate identity in the **development** Clerk instance, never the production account. `huzalibeauty+staging@gmail.com` works with **email and password** sign-up. Checked 2026-12-19:
+  - both Clerk instances leave the instance-wide "Block email subaddresses" restriction **off**
+  - both instances **block** plus-addressed emails for **Google** sign-in
+  - so the staging admin must not use "Continue with Google". To use Google in staging, use a separate real mailbox without `+`
+- **Applicants.** Test people using `+test` email aliases with email codes; no real applicant data and no production copy.
+- **Cross-environment isolation:**
+  - **Tokens:** each API accepts only tokens signed by its own Clerk instance (issuer and signing keys come from its publishable key), with its own admin site as the authorized party. Each API also reads administrators only from its own database.
+  - **Verified 2026-12-19:** a genuine development-instance session token gets 401 from the production `/v1/admin/me` and `/v1/admin/overview`.
+  - **Still to verify on staging:** a production session token must get 401 from the staging API.
+
+### Set-up order (each resource needs approval)
+1. **Rotations:** R2 and R4 above; confirm the old production Clerk key is deleted.
+2. **Neon:**
+   - create project `huzali-staging` with database `huzali_staging_db` (PostgreSQL 18, Frankfurt), and note its branch id
+   - run 4.2 to migrate and 4.3 for roles and passwords, using the staging helpers (`~/huzali-staging.env`, target guard `huzali_staging_db@<staging branch>`)
+   - verify as in 4.4 and 4.5 (least-privilege tests)
+3. **Git:** the `staging` branch already tracks `main`; keep it in sync before each test round.
+4. **Railway:**
+   - New Environment → **Empty** → `staging`
+   - add the API service (§5.1 settings, branch `staging`), generate its Railway domain, set the variables above, and deploy
+   - add `huzali-maintenance` with the §5.3 settings (branch `staging`, Cron `*/10`), and deploy
+5. **Verify the staging API:**
+   - `/ready` 200, and intakes `[]`
+   - CORS allows only the Academy branch URL
+   - the rate-limit key test from §5.2
+   - unsigned webhook → 401
+6. **Vercel:** add the branch-scoped Preview variables, then redeploy both `staging` previews.
+7. **Paystack:** set the test webhook URL.
+8. **Administrator:** invite `huzalibeauty+staging@gmail.com` with the staging invite helper (development Clerk, no `--production`). Sign up on the admin branch URL.
+9. **Test setup from the staging admin:**
+   - a test edition, location, programme and intake with a small registration fee (e.g. KES 100)
+   - privacy notice settings
+   - publish the intake
+10. **Run the test plan below and record the results.**
+
+### Test plan (staging, Paystack test mode): 33 cases
+Test cards are from [Paystack's test payments page](https://paystack.com/docs/payments/test-payments/). Expiry: any future date. M-Pesa here is Paystack's **simulation**, not real M-Pesa.
+
+| # | Case | How | Expected |
+|---|---|---|---|
+| 1 | Card, no validation | 4084 0840 8408 4081 / CVV 408 | fee Paid; one payment and one allocation; webhook stored and processed; `payment.*` audit events |
+| 2 | Card with PIN | 5078 5078 5078 5078 12 / 081 / PIN 1111 | as case 1 |
+| 3 | Card with PIN + OTP | 5060 6666 6666 6666 666 / 123 / PIN 1234 / OTP 123456 | as case 1 |
+| 4 | Bank authentication | 5192 6027 2058 4796 / 123 | as case 1 |
+| 5 | Declined | 4084 0800 0000 5408 / 001 | stays unpaid; "Return to payment page" offered; nothing recorded as paid |
+| 6 | Insufficient funds | 4084 0800 0067 0037 / 787 | as case 5 |
+| 7 | Token not generated | 5078 5078 5078 5078 53 / 082 / PIN 0000 | as case 5 |
+| 8 | Simulated M-Pesa | +254 710 000 000 | the page doesn't state an outcome: record what happens. A success must be recorded once as mobile money; anything else stays unpaid |
+| 9 | Abandoned checkout | open checkout, close it, wait more than 30 min, check again | "Return to payment page" opens a **new** checkout |
+| 10 | Late payment | abandon checkout A, start B, then pay on **A** | late payment recorded (webhook, or the maintenance job within 10 min); fee settled once |
+| 11 | Duplicate payment | pay both A and B | second payment recorded but not allocated; "duplicate success" reconciliation issue for staff |
+| 12 | Missed webhook | temporarily clear the test webhook URL, pay, restore it | the maintenance job's payment check records it within 10 min |
+| 13 | Webhook resend | resend a delivered event from Paystack | 200; nothing changes (idempotent) |
+| 14 | Unsigned or forged webhook | `curl -X POST …/v1/webhooks/paystack -d '{}'`, and one with a wrong `x-paystack-signature` | 401; nothing stored as processed |
+| 15 | Checkout paused | admin → Settings → `payments.checkoutPaused` on | payment start refused (503); turning it off restores it |
+| 16 | Channels | `payments.checkoutChannels` limited to card | checkout offers card only |
+| 17 | Rate limit | 11 payment starts from one client within an hour | the 11th returns 429 |
+| 18 | Lapse | set a short `applications.paymentWindowHours`, leave an application unpaid | lapsed by the maintenance job; never lapsed while a checkout is unresolved |
+| 19 | Acceptance gate | accept unpaid, then paid | refused until paid (or waived), then allowed |
+| 20 | Enrolment | enrol accepted and paid, then into a full class | enrolled; full class refused |
+| 21 | Refund outcome (Paystack side) | pay with 4084 0800 0067 1803 / 180 (refund fails) or 4084 0800 0067 1902 / 190 (needs attention), then refund in the Paystack test dashboard | Paystack shows the stated refund outcome; our records change only when staff reverse the payment (case 31); see the refund gap below |
+| 22 | Logs and audit | review Railway logs and the admin audit log | no card data, no secret keys, no applicant details in logs; every money change audited |
+| 23 | Isolation | throughout | production `https://api.huzali.com/v1/webhooks/paystack` still 404; production tables unchanged; no staging admin in production |
+
+| 24 | Paid after close | let an application lapse (case 18) with checkout A still open, then pay on A | money recorded and kept, **not** allocated; "paid after close" issue for staff; application stays lapsed |
+| 25 | One checkout per fee | press Pay twice quickly, or in two tabs | one open checkout (the same link is reused); never two open attempts for one fee |
+| 26 | Applicant link | call payment start or check with a missing, wrong or expired applicant link | 401; nothing revealed about any application |
+| 27 | Unknown reference | send a correctly signed test webhook (HMAC-SHA512 with the test secret) for a reference staging never created | 200; stored; verification finds no matching attempt; nothing recorded or allocated |
+| 28 | Staff re-check | admin → payment attempt → Check with Paystack | status refreshed from Paystack; no duplicate payment |
+| 29 | Resolve an issue | resolve the case 11 / 24 issues with a note | issue resolved; resolution audited; money records unchanged |
+| 30 | Waiver | waive an unpaid registration fee (`academy.fees.manage`) | fee waived; acceptance then allowed; audited |
+| 31 | Staff reversal | reverse a confirmed test payment (`academy.payments.manage`) | allocation removed, balance owed again, audited; a second reversal is refused |
+| 32 | Permissions | as a second staging admin **without** `academy.payments.manage` / `academy.fees.manage` | payment attempts, issues, re-check, reversal and waiver all refused (403); with only `academy.applications.read`, no money actions |
+| 33 | Balance | after each case, open the application balance | owed, paid and waived totals match the payments and allocations |
+
+**Not reproducible with Paystack's hosted test checkout:** amount, currency and mode mismatches. The amount is fixed by our server and the mode by the key. These are covered by the automated suites:
+- `tests/integration/online-payments.test.ts` (mocked Paystack)
+- the integrity triggers that make payments immutable and stop over-allocation (`tests/integration/integrity.test.ts`)
+- the runtime role's inability to delete or rewrite financial records (`tests/postgres/runtime-role.test.ts`)
+
+**Known gap: Paystack refunds.** The `provider_reversed` issue type exists, but nothing raises it yet, so a refund made in Paystack's dashboard is **not** picked up automatically. Until that's built:
+- refund only in the Paystack dashboard
+- then record it with the admin reversal (case 31)
+- check both sides match
+
+Case 21 confirms how Paystack's refund test cards behave on Paystack's side only.
+
+Pass criteria:
+- every case behaves as expected
+- every payment reconciles with Paystack's test dashboard: same reference, amount and status
+
+Record the results before any live-payment approval.
 
 ### Removing staging after testing
 Nothing here touches production: different Neon project, Railway environment, git branch and Vercel scope.
@@ -549,9 +659,9 @@ Never paste values into chat. Generate random values with `openssl rand -base64 
 | # | Credential | Why | Where to rotate | Update | Verify |
 |---|---|---|---|---|---|
 | R1 | Neon **development** `neondb_owner` password | previously exposed; also the containment step | Neon dev project → Roles → reset | `bash ~/huzali-dev-db-rotate.sh` (hidden prompt; verifies sign-in before rewriting `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `TEST_DATABASE_URL` in `api/.env`, then ends old sessions) | local `/ready` 200; live API no longer serves dev data |
-| R2 | Clerk **development** secret key | routine rotation requested; held in local env files | Clerk dev instance → API keys → new secret key, then delete the old | `api/.env` `CLERK_SECRET_KEY`, `admin/.env.local` `CLERK_SECRET_KEY` (publishable key unchanged) | local admin sign-in |
+| R2 | Clerk **development** secret key | routine rotation requested; held in local env files | Clerk dev instance → API keys → new secret key, then delete the old | `bash ~/huzali-dev-rotate-key.sh clerk` (hidden prompt; checks the key is a development-instance key, then updates `CLERK_SECRET_KEY` in `api/.env` and `admin/.env.local`; publishable key unchanged); later the staging Railway API and admin preview | local admin sign-in |
 | R3 | Clerk **production** secret key | a production secret was pasted into a local file | Clerk production → API keys → new secret key, then delete the old | Vercel `huzali-admin-side` `CLERK_SECRET_KEY`; Railway API `CLERK_SECRET_KEY` (the maintenance service has no Clerk key); redeploy both | `admin.huzali.com` sign-in; API `/v1/admin/me` works when signed in |
-| R4 | Paystack **test** secret key | used throughout testing | Paystack (test mode) → Settings → API Keys & Webhooks → regenerate | `api/.env`; Railway staging (and production while in test mode) | a test checkout starts; webhook signature accepted (it's keyed by the secret) |
+| R4 | Paystack **test** secret key | used throughout testing | Paystack (test mode) → Settings → API Keys & Webhooks → regenerate | `bash ~/huzali-dev-rotate-key.sh paystack` (hidden prompt; checks the key works in test mode, then updates `api/.env`); later the staging API and maintenance services. Production stays without a key | a test checkout starts; webhook signature accepted (it's keyed by the secret) |
 | R5 | `RATE_LIMIT_SECRET` (production) | must differ from development | `bash ~/huzali-railway-copy.sh RATE_LIMIT_SECRET` (generates it and keeps a copy in `~/huzali-prod.env` for verification) | Railway API only (maintenance doesn't use it) | API starts; `/ready` 200 |
 | R6 | Production database role passwords | set once in 4.3 | delete the role's line from `~/huzali-prod.env`, rerun `~/huzali-prod-roles.sh` (plaintext `ALTER ROLE` over TLS; `\password` is rejected by Neon) | Railway `DATABASE_URL` | `/ready` 200 |
 
