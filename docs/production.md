@@ -279,7 +279,7 @@ curl -s -o /dev/null -D - -X OPTIONS -H 'Origin: https://www.huzali.academy' \
 |---|---|---|
 | `NODE_ENV` | `production` | enables the rules below |
 | `LOG_LEVEL` | `info` | |
-| `TRUST_PROXY_HOPS` | `1` | Railway's edge proxy; rate limits use the real client address |
+| `TRUST_PROXY_HOPS` | `1` today; **under review** | Verified on 2026-12-19: with `1`, identical requests from one client produced different rate-limit keys. Railway's edge sends `X-Forwarded-For` as *client, proxy hop*, so the API keys limits on Railway's rotating proxy address, not the client. Fix (likely `2`) and verify, including a forged-header test, before public admissions open |
 | `DATABASE_URL` | runtime role, **pooled** (`-pooler`) URL to `huzali_db` | required |
 | `DATABASE_POOL_MAX` | `10` (default) | keep the API and cron total under the runtime role's 40 connections |
 | `CLERK_SECRET_KEY` | production `sk_live_…` | required in production |
@@ -442,11 +442,11 @@ Never paste values into chat. Generate random values with `openssl rand -base64 
 
 | # | Credential | Why | Where to rotate | Update | Verify |
 |---|---|---|---|---|---|
-| R1 | Neon **development** `neondb_owner` password | previously exposed; also the containment step | Neon dev project → Roles → reset | `api/.env`: `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `TEST_DATABASE_URL` | local `/ready` 200; live API no longer serves dev data |
+| R1 | Neon **development** `neondb_owner` password | previously exposed; also the containment step | Neon dev project → Roles → reset | `bash ~/huzali-dev-db-rotate.sh` (hidden prompt; verifies sign-in before rewriting `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `TEST_DATABASE_URL` in `api/.env`, then ends old sessions) | local `/ready` 200; live API no longer serves dev data |
 | R2 | Clerk **development** secret key | routine rotation requested; held in local env files | Clerk dev instance → API keys → new secret key, then delete the old | `api/.env` `CLERK_SECRET_KEY`, `admin/.env.local` `CLERK_SECRET_KEY` (publishable key unchanged) | local admin sign-in |
 | R3 | Clerk **production** secret key | a production secret was pasted into a local file | Clerk production → API keys → new secret key, then delete the old | Vercel `huzali-admin-side` `CLERK_SECRET_KEY`; Railway API and cron `CLERK_SECRET_KEY`; redeploy both | `admin.huzali.com` sign-in; API `/v1/admin/me` works when signed in |
 | R4 | Paystack **test** secret key | used throughout testing | Paystack (test mode) → Settings → API Keys & Webhooks → regenerate | `api/.env`; Railway staging (and production while in test mode) | a test checkout starts; webhook signature accepted (it's keyed by the secret) |
-| R5 | `RATE_LIMIT_SECRET` (production) | must differ from development | `openssl rand -hex 32` straight into Railway | Railway API **and** cron (same value) | API starts; `/ready` 200 |
+| R5 | `RATE_LIMIT_SECRET` (production) | must differ from development | `bash ~/huzali-railway-copy.sh RATE_LIMIT_SECRET` (generates and keeps it in `~/huzali-prod.env` for the cron service) | Railway API **and** cron (same value) | API starts; `/ready` 200 |
 | R6 | Production database role passwords | set once in 4.3 | delete the role's line from `~/huzali-prod.env`, rerun `~/huzali-prod-roles.sh` (plaintext `ALTER ROLE` over TLS; `\password` is rejected by Neon) | Railway `DATABASE_URL` | `/ready` 200 |
 
 Development and e2e Clerk test-account passwords (`admin/.env.e2e.local`) are development-only. Rotate them if they're ever shared.
