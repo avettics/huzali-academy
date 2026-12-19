@@ -210,15 +210,24 @@ Run them in the **staging** Neon project (section 6), which uses the same script
 The roles script and grants are identical in every project, so a pass in staging covers production.
 
 ### 4.6 First production administrator
-Run this after the API is connected (4.7), so the invitation email can link to a working admin site. `~/huzali-prod.env` needs `DATABASE_URL` (runtime role, pooled), the production Clerk keys, `RATE_LIMIT_SECRET`, and the three https URLs.
+Run this after the API is connected (4.7) and `https://api.huzali.com/ready` returns 200, so the invitation email can link to a working admin site. Use the wrapper `~/huzali-invite-first-admin.sh` (kept outside the repository) in your own terminal:
 
 ```bash
-( set -a; . ~/huzali-prod.env; set +a; cd ~/Projects/huzali/api; \
-  npm run admin:invite-first -- --email huzalibeauty@gmail.com --name "<full name>" \
-    --confirm-database huzali_db --production )
+bash ~/huzali-invite-first-admin.sh
 ```
 
-- **Safeguards:** it refuses to run if any administrator exists or has been invited, if `--confirm-database` doesn't match, or if live Clerk keys are given without `--production`.
+**Don't use `npm run admin:invite-first` for production.** That script loads `api/.env` with `tsx --env-file`, so any variable missing from your shell silently takes its **development** value. For example, a production invitation could be recorded in `huzali_db` but sent through the development Clerk instance.
+
+The wrapper:
+- runs the script with `tsx` directly, so `api/.env` is never read
+- uses `RUNTIME_DATABASE_URL` from `~/huzali-prod.env`, and only if it is the runtime role's pooled `verify-full` URL to `huzali_db`
+- refuses unless `/ready` returns 200
+- reads the production publishable key from the live admin site and checks that it resolves to `clerk.huzali.com`
+- asks for the production Clerk secret key at a hidden prompt, uses it for this run only, and never saves it
+- asks for the administrator's full name, then waits for you to type `INVITE`
+- passes `--confirm-database huzali_db --production`
+
+- **Safeguards:** the script refuses to run if any administrator exists or has been invited, if `--confirm-database` doesn't match, or if live Clerk keys are given without `--production`.
 - **Result:** Clerk emails the invitation, which links to `https://admin.huzali.com/sign-up`. Signing up with that address creates the administrator with every permission.
 - **After that:** invite everyone else from the admin portal.
 
@@ -241,7 +250,12 @@ Redeploy, then check:
 ```bash
 curl -s https://api.huzali.com/ready                          # {"data":{"status":"ok"}}
 curl -s https://api.huzali.com/v1/public/academy/intakes      # {"data":[]}: empty, no test data
+curl -s -o /dev/null -D - -X OPTIONS -H 'Origin: https://www.huzali.academy' \
+  -H 'Access-Control-Request-Method: POST' https://api.huzali.com/v1/public/academy/applications \
+  | grep -i access-control-allow-origin                       # https://www.huzali.academy
 ```
+
+`/ready` 200 alone doesn't prove the right database: a development URL answers too. Seeing "Sample Intake", or an allowed origin other than `https://www.huzali.academy`, means the deployment is still running old variables. Railway stages variable edits until you apply and deploy them. Check the variables on the **production** environment of the service that owns `api.huzali.com`, apply the staged changes, and redeploy.
 
 ---
 
