@@ -10,6 +10,67 @@ const flag = z
   .enum(["true", "false", "1", "0"])
   .transform((value) => value === "true" || value === "1");
 
+/*
+ * Paystack settings, shared by the API and the maintenance job so both apply
+ * exactly the same rules to a key.
+ */
+const paystackFields = {
+  /*
+   * Paystack (hosted checkout). Online payment is off until a secret key
+   * is set. PAYSTACK_MODE says which Paystack mode the key belongs to;
+   * verified transactions from the other mode are never accepted.
+   * PAYSTACK_WEBHOOK_SECRET, when set, selects Paystack's timestamped
+   * "paystack-signature" scheme; otherwise webhooks are checked with the
+   * "x-paystack-signature" scheme keyed by the secret key.
+   */
+  PAYSTACK_SECRET_KEY: z.string().min(1).optional(),
+  PAYSTACK_MODE: z.enum(["test", "live"]).default("test"),
+  PAYSTACK_WEBHOOK_SECRET: z.string().min(1).optional(),
+  PAYSTACK_API_URL: url.default("https://api.paystack.co"),
+  /* Hosts a returned checkout address may point at (comma-separated). */
+  PAYSTACK_CHECKOUT_HOSTS: z
+    .string()
+    .default("checkout.paystack.com")
+    .transform((value) =>
+      value
+        .split(",")
+        .map((host) => host.trim().toLowerCase())
+        .filter(Boolean),
+    ),
+  /* A production build may use test mode only when this says so (staging). */
+  PAYSTACK_ALLOW_TEST_MODE_IN_PRODUCTION: flag.optional(),
+};
+
+type PaystackEnv = {
+  NODE_ENV: "development" | "test" | "production";
+  PAYSTACK_SECRET_KEY?: string;
+  PAYSTACK_MODE: "test" | "live";
+  PAYSTACK_API_URL: string;
+  PAYSTACK_CHECKOUT_HOSTS: string[];
+  PAYSTACK_ALLOW_TEST_MODE_IN_PRODUCTION?: boolean;
+};
+
+function checkPaystack(env: PaystackEnv, ctx: z.RefinementCtx) {
+  if (
+    env.NODE_ENV === "production" &&
+    env.PAYSTACK_SECRET_KEY &&
+    env.PAYSTACK_MODE === "test" &&
+    !env.PAYSTACK_ALLOW_TEST_MODE_IN_PRODUCTION
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["PAYSTACK_MODE"],
+      message: "Test mode in production needs PAYSTACK_ALLOW_TEST_MODE_IN_PRODUCTION=true.",
+    });
+  }
+  if (!env.PAYSTACK_API_URL.startsWith("https://")) {
+    ctx.addIssue({ code: "custom", path: ["PAYSTACK_API_URL"], message: "Must use https." });
+  }
+  if (env.PAYSTACK_CHECKOUT_HOSTS.length === 0) {
+    ctx.addIssue({ code: "custom", path: ["PAYSTACK_CHECKOUT_HOSTS"], message: "Required." });
+  }
+}
+
 const schema = z
   .object({
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -40,30 +101,7 @@ const schema = z
     /* Interactive API docs at /docs. Defaults to off in production. */
     API_DOCS: flag.optional(),
 
-    /*
-     * Paystack (hosted checkout). Online payment is off until a secret key
-     * is set. PAYSTACK_MODE says which Paystack mode the key belongs to;
-     * verified transactions from the other mode are never accepted.
-     * PAYSTACK_WEBHOOK_SECRET, when set, selects Paystack's timestamped
-     * "paystack-signature" scheme; otherwise webhooks are checked with the
-     * "x-paystack-signature" scheme keyed by the secret key.
-     */
-    PAYSTACK_SECRET_KEY: z.string().min(1).optional(),
-    PAYSTACK_MODE: z.enum(["test", "live"]).default("test"),
-    PAYSTACK_WEBHOOK_SECRET: z.string().min(1).optional(),
-    PAYSTACK_API_URL: url.default("https://api.paystack.co"),
-    /* Hosts a returned checkout address may point at (comma-separated). */
-    PAYSTACK_CHECKOUT_HOSTS: z
-      .string()
-      .default("checkout.paystack.com")
-      .transform((value) =>
-        value
-          .split(",")
-          .map((host) => host.trim().toLowerCase())
-          .filter(Boolean),
-      ),
-    /* A production build may use test mode only when this says so (staging). */
-    PAYSTACK_ALLOW_TEST_MODE_IN_PRODUCTION: flag.optional(),
+    ...paystackFields,
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV !== "production") return;
@@ -76,26 +114,8 @@ const schema = z
         ctx.addIssue({ code: "custom", path: [key], message: "Must use https in production." });
       }
     }
-    if (
-      env.PAYSTACK_SECRET_KEY &&
-      env.PAYSTACK_MODE === "test" &&
-      !env.PAYSTACK_ALLOW_TEST_MODE_IN_PRODUCTION
-    ) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["PAYSTACK_MODE"],
-        message: "Test mode in production needs PAYSTACK_ALLOW_TEST_MODE_IN_PRODUCTION=true.",
-      });
-    }
   })
-  .superRefine((env, ctx) => {
-    if (!env.PAYSTACK_API_URL.startsWith("https://")) {
-      ctx.addIssue({ code: "custom", path: ["PAYSTACK_API_URL"], message: "Must use https." });
-    }
-    if (env.PAYSTACK_CHECKOUT_HOSTS.length === 0) {
-      ctx.addIssue({ code: "custom", path: ["PAYSTACK_CHECKOUT_HOSTS"], message: "Required." });
-    }
-  });
+  .superRefine((env, ctx) => checkPaystack(env, ctx));
 
 export type PaystackConfig = {
   secretKey: string;
@@ -166,6 +186,97 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
     adminUrl: env.ADMIN_URL,
     apiUrl: env.API_URL,
     apiDocs: env.API_DOCS ?? env.NODE_ENV !== "production",
+    paystack: env.PAYSTACK_SECRET_KEY
+      ? {
+          secretKey: env.PAYSTACK_SECRET_KEY,
+          mode: env.PAYSTACK_MODE,
+          webhookSecret: env.PAYSTACK_WEBHOOK_SECRET ?? null,
+          apiUrl: env.PAYSTACK_API_URL,
+          checkoutHosts: env.PAYSTACK_CHECKOUT_HOSTS,
+          callbackUrl: `${env.ACADEMY_URL}/apply/application`,
+        }
+      : null,
+  };
+}
+
+/*
+ * The scheduled maintenance job's settings: only what it uses. It never
+ * serves HTTP or verifies administrators, so Clerk, the rate-limit secret
+ * (pruning goes by age) and the site addresses are not required. The
+ * Paystack rules are the API's own (checkPaystack), so a key the API
+ * would refuse is refused here too.
+ */
+const maintenanceSchema = z
+  .object({
+    NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+    /* The DIRECT (non-pooled) connection: the run lock is a session lock,
+       which a transaction-mode pooler would not hold. DATABASE_URL_UNPOOLED
+       wins when both are set (local development). */
+    DATABASE_URL: z.string().min(1).optional(),
+    DATABASE_URL_UNPOOLED: z.string().min(1).optional(),
+    /* Watchdog. Leave unset in production: 480 s, inside a 10-minute schedule. */
+    MAINTENANCE_TIMEOUT_SECONDS: z.coerce.number().int().min(1).max(540).default(480),
+    /* Only needed once a Paystack key is set (the checkout return address). */
+    ACADEMY_URL: url.optional(),
+    ...paystackFields,
+  })
+  .superRefine((env, ctx) => {
+    checkPaystack(env, ctx);
+    const databaseUrl = env.DATABASE_URL_UNPOOLED ?? env.DATABASE_URL;
+    if (!databaseUrl) {
+      ctx.addIssue({ code: "custom", path: ["DATABASE_URL"], message: "Required." });
+    } else {
+      let host = "";
+      try {
+        host = new URL(databaseUrl).hostname;
+      } catch {
+        ctx.addIssue({ code: "custom", path: ["DATABASE_URL"], message: "Not a valid URL." });
+      }
+      if (host.includes("-pooler.")) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["DATABASE_URL"],
+          message: "Use the direct (non-pooled) connection; the run lock needs a session.",
+        });
+      }
+    }
+    if (env.PAYSTACK_SECRET_KEY) {
+      if (!env.ACADEMY_URL) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["ACADEMY_URL"],
+          message: "Required when a Paystack key is set.",
+        });
+      } else if (env.NODE_ENV === "production" && !env.ACADEMY_URL.startsWith("https://")) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["ACADEMY_URL"],
+          message: "Must use https in production.",
+        });
+      }
+    }
+  });
+
+export type MaintenanceConfig = {
+  env: "development" | "test" | "production";
+  databaseUrl: string;
+  timeoutMs: number;
+  /* Null until a Paystack key is configured: the payment steps are skipped. */
+  paystack: PaystackConfig | null;
+};
+
+/* Parses the maintenance job's environment. Errors name variables, never values. */
+export function loadMaintenanceConfig(source: NodeJS.ProcessEnv = process.env): MaintenanceConfig {
+  const parsed = maintenanceSchema.safeParse(source);
+  if (!parsed.success) {
+    const problems = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
+    throw new Error(`Invalid maintenance configuration:\n  ${problems.join("\n  ")}`);
+  }
+  const env = parsed.data;
+  return {
+    env: env.NODE_ENV,
+    databaseUrl: (env.DATABASE_URL_UNPOOLED ?? env.DATABASE_URL)!,
+    timeoutMs: env.MAINTENANCE_TIMEOUT_SECONDS * 1000,
     paystack: env.PAYSTACK_SECRET_KEY
       ? {
           secretKey: env.PAYSTACK_SECRET_KEY,

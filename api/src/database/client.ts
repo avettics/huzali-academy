@@ -22,10 +22,16 @@ export type DatabaseHandle = {
   close(): Promise<void>;
 };
 
-export function createDatabase(options: { url: string; maxConnections?: number }): DatabaseHandle {
+export function createDatabase(options: {
+  url: string;
+  maxConnections?: number;
+  /* Server-side limit per statement (scheduled jobs); unset: no limit. */
+  statementTimeoutMs?: number;
+}): DatabaseHandle {
   const pool = new Pool({
     connectionString: options.url,
     max: options.maxConnections ?? 10,
+    ...(options.statementTimeoutMs ? { statement_timeout: options.statementTimeoutMs } : {}),
     idleTimeoutMillis: 10_000,
     connectionTimeoutMillis: 10_000,
     // TCP keep-alive, so a connection silently dropped on the network path

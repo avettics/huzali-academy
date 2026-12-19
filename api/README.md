@@ -17,18 +17,18 @@ npm install
 npm run dev             # http://localhost:4000, docs at /docs
 ```
 
-| Command                                                                 | What it does                                                                                                                 |
-| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `npm run dev`                                                           | Watch mode with `.env`                                                                                                       |
-| `npm run build` / `npm start`                                           | Bundle to `dist/` and run it                                                                                                 |
-| `npm test`                                                              | All tests in an in-process PostgreSQL (PGlite); nothing external                                                             |
-| `npm run test:postgres`                                                 | Concurrency and workflow tests on a real server (`TEST_DATABASE_URL`): each run creates and drops its own temporary database |
-| `npm run typecheck` / `lint` / `format`                                 | TypeScript, ESLint, Prettier                                                                                                 |
-| `npm run openapi`                                                       | Regenerate `openapi.json` (no database or credentials needed)                                                                |
-| `npm run db:generate` / `db:check` / `db:migrate`                       | Drizzle migrations                                                                                                           |
-| `npm run maintenance`                                                   | Every ~10 minutes: retry stored Paystack webhooks, verify payments in progress, lapse unpaid applications, prune rate limits |
-| `npm run admin:invite-first -- --email … --name … --confirm-database …` | Invite the first administrator                                                                                               |
-| `npm run admin:grant-permission -- --permission … --confirm-database …` | Grant a newly added permission to every active administrator who manages administrators (audited)                            |
+| Command                                                                 | What it does                                                                                                                                                                                                                                                  |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`                                                           | Watch mode with `.env`                                                                                                                                                                                                                                        |
+| `npm run build` / `npm start`                                           | Bundle to `dist/` and run it                                                                                                                                                                                                                                  |
+| `npm test`                                                              | All tests in an in-process PostgreSQL (PGlite); nothing external                                                                                                                                                                                              |
+| `npm run test:postgres`                                                 | Concurrency and workflow tests on a real server (`TEST_DATABASE_URL`): each run creates and drops its own temporary database                                                                                                                                  |
+| `npm run typecheck` / `lint` / `format`                                 | TypeScript, ESLint, Prettier                                                                                                                                                                                                                                  |
+| `npm run openapi`                                                       | Regenerate `openapi.json` (no database or credentials needed)                                                                                                                                                                                                 |
+| `npm run db:generate` / `db:check` / `db:migrate`                       | Drizzle migrations                                                                                                                                                                                                                                            |
+| `npm run maintenance`                                                   | Scheduled job (hourly; every 10 minutes once payments are live): retry stored Paystack webhooks, verify payments in progress, lapse unpaid applications, prune rate limits. One run at a time (advisory lock, direct connection); see docs/production.md §5.3 |
+| `npm run admin:invite-first -- --email … --name … --confirm-database …` | Invite the first administrator                                                                                                                                                                                                                                |
+| `npm run admin:grant-permission -- --permission … --confirm-database …` | Grant a newly added permission to every active administrator who manages administrators (audited)                                                                                                                                                             |
 
 Environment variables are validated at start-up (`src/config/env.ts`); errors
 name the variable, never its value. Locally, use the Clerk **development**
@@ -140,8 +140,8 @@ migration matches no local file. Take a Neon branch snapshot (or rely on
 point-in-time restore) before applying to production; never apply
 automatically on deploy.
 
-**Roles.** `docs/database/least-privilege-roles.sql` (reviewed, not yet
-applied anywhere) creates `huzali_migrator` (owns the schema, used only for
+**Roles.** `docs/database/least-privilege-roles.sql` (applied to production
+`huzali_db` on 2026-12-19) creates `huzali_migrator` (owns the schema, used only for
 migrations) and `huzali_runtime` (what the API connects as: rows only, no
 DDL, no audit rewrites, DELETE on six tables only). Verified by
 `tests/postgres/runtime-role.test.ts` on a disposable database.
@@ -154,6 +154,17 @@ node-postgres ignores the `channel_binding` URL parameter).
 **Tests never touch operational data**: `npm test` runs in-process
 (PGlite); `test:postgres` creates and drops its own `huzali_test_*`
 databases and refuses a `TEST_DATABASE_URL` naming an operational database.
+
+**PostgreSQL version.** Production runs PostgreSQL 18 (Neon), which is the
+compatibility target; run `test:postgres` against PostgreSQL 18. On
+PostgreSQL 15 the concurrency and workflow suites fail while creating their
+temporary database: the test helper applies all migrations in one
+transaction, and PostgreSQL 15 refuses to use an enum value added earlier in
+that same transaction (`55P04`, "New enum values must be committed before
+they can be used"). This affects the test helper only. `npm run db:migrate`
+applies each migration in its own transaction, and works on 15 and 18.
+The runtime-role and maintenance suites, which use pre-migrated databases,
+pass on both.
 
 Operational choices (intake dates, fees, capacities, privacy notice version,
 rate limits, retention) are data, managed through the admin API, never code.

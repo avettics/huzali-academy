@@ -5,11 +5,12 @@
 -- owner role (neondb_owner) to the target database:
 --
 --   psql "$OWNER_DIRECT_URL" -v ON_ERROR_STOP=1 -f docs/database/least-privilege-roles.sql
---   psql "$OWNER_DIRECT_URL" -c '\password huzali_migrator'
---   psql "$OWNER_DIRECT_URL" -c '\password huzali_runtime'
 --
--- \password hashes the password in psql, so it never appears in logs or in
--- this file. Roles are created here in SQL, not in the Neon console: roles
+-- Then set both passwords. On Neon, NOT with psql \password: Neon accepts
+-- only plaintext passwords and rejects the SCRAM hash \password sends. Use
+-- ~/huzali-prod-roles.sh (docs/production.md §4.3), which sends a random
+-- password in ALTER ROLE ... PASSWORD over TLS verify-full, on stdin, never
+-- printed. Roles are created here in SQL, not in the Neon console: roles
 -- made in the console join neon_superuser, which would defeat the purpose.
 -- Roles belong to the whole Neon branch, so run this on the intended branch.
 --

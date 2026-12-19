@@ -288,7 +288,7 @@ curl -s -o /dev/null -D - -X OPTIONS -H 'Origin: https://www.huzali.academy' \
 | `LOG_LEVEL` | `info` | |
 | `TRUST_PROXY_HOPS` | `2` | **Verified 2026-12-20** (see *Client address and rate limiting* below). Railway's edge replaces any client-supplied `X-Forwarded-For` with *client, proxy hop*; `2` takes the client. Don't change this without re-running the verification |
 | `DATABASE_URL` | runtime role, **pooled** (`-pooler`) URL to `huzali_db` | required |
-| `DATABASE_POOL_MAX` | `10` (default) | keep the API and cron total under the runtime role's 40 connections |
+| `DATABASE_POOL_MAX` | `10` (default) | keep the API (10) plus maintenance (3) under the runtime role's 40 connections |
 | `CLERK_SECRET_KEY` | production `sk_live_…` | required in production |
 | `CLERK_PUBLISHABLE_KEY` | production `pk_live_…` | required in production; the token issuer `https://clerk.huzali.com` is derived from it |
 | `CLERK_JWT_KEY` | optional PEM from Clerk | verifies tokens without a network call |
@@ -331,23 +331,101 @@ Then the Clerk user must be an active administrator in `huzali_db`.
 
 **CORS:** only `https://www.huzali.academy` may call the public Academy endpoints. The bare `huzali.academy` redirects to `www`, so it isn't needed.
 
-### 5.3 Scheduled reconciliation (second Railway service) **(rehearsed)**
+### 5.3 Scheduled maintenance (Railway service `huzali-maintenance`) **(tested; not yet deployed)**
+The same build as the API, started as a cron job: `dist/maintenance.js` (`api/scripts/maintenance.ts`, logic in `api/src/modules/maintenance/run.ts`).
+
+**What each run does:**
+
+| Step | With no Paystack key (now) | Writes |
+|---|---|---|
+| `paystackEvents`: retry stored Paystack webhooks | skipped | nothing |
+| `paymentChecks`: re-check payments in progress with Paystack | skipped | nothing |
+| `lapseUnpaid`: lapse applications whose payment window ended unpaid | runs; **never** lapses one with an unresolved payment attempt | `applications`, `fee_obligations`, an `application.lapsed` audit event |
+| `pruneRateLimits`: delete rate-limit counters older than 24 h (approved 2026-12-20) | runs | deletes old `rate_limit_buckets` rows |
+| `redactClosed`: redact closed applications past the retention period | does nothing until an administrator sets `dataRetention.closedApplicationMonths` | nothing |
+
+Every step keeps its own transactions, row locks and idempotency, so repeating a run changes nothing twice.
+
+**Safeguards:**
+- **One run at a time.** The job takes a PostgreSQL session advisory lock (key `4812031501`) on its own **direct** connection and holds it for the whole run.
+  - A second run finds the lock taken, logs `maintenance skipped: another run holds the lock`, and exits 0.
+  - If a run dies, its connection closes and PostgreSQL releases the lock, so a crash never blocks later runs (tested with `SIGKILL`).
+  - Railway's own overlap skip is documented but [reported unreliable](https://station.railway.com/questions/cron-job-run-overlaps-but-next-is-not-757fa4fd), so this lock is the real guard.
+  - The job refuses a pooled (`-pooler`) URL, because a transaction-mode pooler can't hold a session lock.
+- **Independent steps.** A failed step is logged and the others still run. The run then exits 1. If the lock's connection is lost, the remaining steps are skipped (`not_run`) and the run exits 1.
+- **Time limits:**
+  - each statement is limited to 2 minutes, so a blocked query fails its own step
+  - an 8-minute watchdog (`MAINTENANCE_TIMEOUT_SECONDS`, default 480; leave it unset) logs `maintenance timed out` with the step name, closes connections within 5 s, and exits 1
+  - a statement already running on the server when the watchdog fires may still finish; every step is idempotent, so that is safe
+- **Logs.** One JSON line per run, plus one per failed step. They contain step names, counts and error codes (SQLSTATE, table and constraint names) only. Connection strings, query parameters, database error messages and details, email addresses and phone numbers are never logged (tested).
+- **Configuration** (`loadMaintenanceConfig`):
+  - Only `NODE_ENV` and `DATABASE_URL` are needed. No Clerk keys, no `RATE_LIMIT_SECRET` (pruning goes by age), no site addresses.
+  - Paystack keys get exactly the API's rules (shared code). A test key in production still needs `PAYSTACK_ALLOW_TEST_MODE_IN_PRODUCTION=true`, and `ACADEMY_URL` (https) becomes required once a key is set.
+  - The API's own production requirements are unchanged (tested).
+- **Privileges.** It runs as `huzali_runtime` with the existing grants: its only delete is on `rate_limit_buckets`, one of the six allowed tables. No migration or grant change is needed. It uses 3 connections (the lock plus a pool of 2).
+
+**Railway service settings:**
+
 | Setting | Value |
 |---|---|
-| Source / Root / Watch Paths / Build | same as the API |
+| Service name | `huzali-maintenance`, in the production project and environment |
+| Source | `avettics/huzali-academy`, branch `main` |
+| Root Directory / Watch Paths | `/api` / `/api/**` |
+| Build command | `npm run build` |
 | Start command | `node --enable-source-maps dist/maintenance.js` |
-| Cron Schedule | `*/10 * * * *` (UTC; Railway's minimum is 5 minutes) |
-| Variables | same as the API (it loads the same validated configuration); uses 2 connections |
-| Domain / healthcheck | none |
+| Cron Schedule | `0 * * * *` (hourly, UTC) **while payments are disabled**; `*/10 * * * *` once live payments are approved |
+| Restart policy | **Never**: a failed run waits for its next slot |
+| Healthcheck | none |
+| Networking | no public or custom domain (remove any generated domain) |
+| Replicas | 1, in the API's region |
 
-Each run:
-1. processes stored Paystack webhooks
-2. verifies payments still in progress, including abandoned or failed checkouts that stay watched for 48 hours for a late payment
-3. lapses unpaid applications past their window
-4. prunes rate-limit counters
-5. redacts closed applications, only once a retention setting exists
+**Variables (only these):**
 
-Then it closes its connections and **exits** (0 on success, 1 on failure; rehearsed run: 2.7 s, exit 0). Railway skips a run if the previous one is still going. Every step is idempotent.
+| Name | Value |
+|---|---|
+| `NODE_ENV` | `production` |
+| `DATABASE_URL` | the runtime role's **direct** URL: `bash ~/huzali-railway-copy.sh MAINTENANCE_DATABASE_URL`. The helper builds it from the saved pooled URL, signs in once to confirm `huzali_runtime` on `huzali_db@br-jolly-pine-bhqtsc3g`, then copies it without displaying it. Add `--check` to verify without copying |
+
+When live payments are approved, add the API's Paystack variables (`PAYSTACK_SECRET_KEY`, `PAYSTACK_MODE`, and `PAYSTACK_WEBHOOK_SECRET` if used) plus `ACADEMY_URL=https://www.huzali.academy` to this service too.
+
+**Deploy:**
+1. In the production project, select New → GitHub Repo → `avettics/huzali-academy`, and rename the service `huzali-maintenance`.
+2. Apply the settings above. Remove any generated domain, and set no healthcheck.
+3. Add the two variables.
+4. Deploy. A cron service doesn't run on deploy; it runs at the next scheduled slot.
+
+**Verify after the first scheduled run:**
+- The run in Railway shows Completed (exit 0).
+- Its log is a single line:
+
+  ```
+  {"level":"info","msg":"maintenance complete","steps":{"paystackEvents":"skipped","paymentChecks":"skipped","lapseUnpaid":0,"pruneRateLimits":"done","redactClosed":0}}
+  ```
+
+- In the database:
+  - no new audit events
+  - `rate_limit_buckets` rows older than 24 h are gone and newer ones remain
+  - all other tables are unchanged
+  - no advisory lock `4812031501` is held between runs
+- The next run is also clean.
+
+**Failure recovery:**
+
+| Symptom | Meaning | Action |
+|---|---|---|
+| `maintenance not started: invalid configuration` | a variable is missing or wrong (the log names it) | fix the variable; the next slot runs |
+| `maintenance failed` with `28P01` / `ECONNREFUSED` | sign-in or network failure | check `DATABASE_URL` (re-copy with the helper) and Neon status |
+| `maintenance step failed` | one step failed (SQLSTATE in the log); the others ran | `42501` means a grant is missing: re-check the roles script; anything else, investigate before the next slot |
+| `maintenance skipped: another run holds the lock` on every run | a run is stuck holding the lock | look for a long-running `huzali_runtime` session (`pg_stat_activity`); ending it releases the lock |
+| `maintenance timed out` | a step blocked for 8 minutes (step named) | look for long-held row or table locks; the lock is already released |
+
+Railway alerts: enable notifications for failed cron runs.
+
+**Schedule transition:** when live payments are approved, change the Cron Schedule to `*/10 * * * *` and add the Paystack variables in the same change. Lapsing and payment re-checks then run every 10 minutes. The 8-minute watchdog keeps each run inside its slot.
+
+**Cost (estimates):**
+- **Railway:** about 5 s per run. Hourly, that's about 1 compute-hour a month, well under $0.05; every 10 minutes, about 6, under $0.10. Both fit inside the Hobby plan's included usage.
+- **Neon:** each run wakes the database, which then stays up until its idle suspend (about 5 minutes by default). Hourly adds about 2–3 active hours a day. Every 10 minutes keeps it awake about half the time, roughly 90 CU-hours a month at 0.25 CU, so check the plan before switching.
 
 ---
 
@@ -472,9 +550,9 @@ Never paste values into chat. Generate random values with `openssl rand -base64 
 |---|---|---|---|---|---|
 | R1 | Neon **development** `neondb_owner` password | previously exposed; also the containment step | Neon dev project → Roles → reset | `bash ~/huzali-dev-db-rotate.sh` (hidden prompt; verifies sign-in before rewriting `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `TEST_DATABASE_URL` in `api/.env`, then ends old sessions) | local `/ready` 200; live API no longer serves dev data |
 | R2 | Clerk **development** secret key | routine rotation requested; held in local env files | Clerk dev instance → API keys → new secret key, then delete the old | `api/.env` `CLERK_SECRET_KEY`, `admin/.env.local` `CLERK_SECRET_KEY` (publishable key unchanged) | local admin sign-in |
-| R3 | Clerk **production** secret key | a production secret was pasted into a local file | Clerk production → API keys → new secret key, then delete the old | Vercel `huzali-admin-side` `CLERK_SECRET_KEY`; Railway API and cron `CLERK_SECRET_KEY`; redeploy both | `admin.huzali.com` sign-in; API `/v1/admin/me` works when signed in |
+| R3 | Clerk **production** secret key | a production secret was pasted into a local file | Clerk production → API keys → new secret key, then delete the old | Vercel `huzali-admin-side` `CLERK_SECRET_KEY`; Railway API `CLERK_SECRET_KEY` (the maintenance service has no Clerk key); redeploy both | `admin.huzali.com` sign-in; API `/v1/admin/me` works when signed in |
 | R4 | Paystack **test** secret key | used throughout testing | Paystack (test mode) → Settings → API Keys & Webhooks → regenerate | `api/.env`; Railway staging (and production while in test mode) | a test checkout starts; webhook signature accepted (it's keyed by the secret) |
-| R5 | `RATE_LIMIT_SECRET` (production) | must differ from development | `bash ~/huzali-railway-copy.sh RATE_LIMIT_SECRET` (generates and keeps it in `~/huzali-prod.env` for the cron service) | Railway API **and** cron (same value) | API starts; `/ready` 200 |
+| R5 | `RATE_LIMIT_SECRET` (production) | must differ from development | `bash ~/huzali-railway-copy.sh RATE_LIMIT_SECRET` (generates it and keeps a copy in `~/huzali-prod.env` for verification) | Railway API only (maintenance doesn't use it) | API starts; `/ready` 200 |
 | R6 | Production database role passwords | set once in 4.3 | delete the role's line from `~/huzali-prod.env`, rerun `~/huzali-prod-roles.sh` (plaintext `ALTER ROLE` over TLS; `\password` is rejected by Neon) | Railway `DATABASE_URL` | `/ready` 200 |
 
 Development and e2e Clerk test-account passwords (`admin/.env.e2e.local`) are development-only. Rotate them if they're ever shared.
