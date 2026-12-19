@@ -229,6 +229,13 @@ The wrapper:
 
 - **Safeguards:** the script refuses to run if any administrator exists or has been invited, if `--confirm-database` doesn't match, or if live Clerk keys are given without `--production`.
 - **Result:** Clerk emails the invitation, which links to `https://admin.huzali.com/sign-up`. Signing up with that address creates the administrator with every permission.
+- **Expected state afterwards** (verified 2026-12-20):
+  - 1 active `admin_users` row, linked to a production Clerk `user_…` id, with all 14 catalogue permissions
+  - 1 `admin_invitations` row, `accepted`, with no inviter (the bootstrap)
+  - 2 audit events: `admin_invitation.created` (system) and `admin_invitation.accepted` (the admin)
+  - no other business records
+
+  Ordinary sign-ins and reads aren't audited.
 - **After that:** invite everyone else from the admin portal.
 
 ### 4.7 Connect Railway (API service variables)
@@ -279,7 +286,7 @@ curl -s -o /dev/null -D - -X OPTIONS -H 'Origin: https://www.huzali.academy' \
 |---|---|---|
 | `NODE_ENV` | `production` | enables the rules below |
 | `LOG_LEVEL` | `info` | |
-| `TRUST_PROXY_HOPS` | `1` today; **under review** | Verified on 2026-12-19: with `1`, identical requests from one client produced different rate-limit keys. Railway's edge sends `X-Forwarded-For` as *client, proxy hop*, so the API keys limits on Railway's rotating proxy address, not the client. Fix (likely `2`) and verify, including a forged-header test, before public admissions open |
+| `TRUST_PROXY_HOPS` | `2` | **Verified 2026-12-20** (see *Client address and rate limiting* below). Railway's edge replaces any client-supplied `X-Forwarded-For` with *client, proxy hop*; `2` takes the client. Don't change this without re-running the verification |
 | `DATABASE_URL` | runtime role, **pooled** (`-pooler`) URL to `huzali_db` | required |
 | `DATABASE_POOL_MAX` | `10` (default) | keep the API and cron total under the runtime role's 40 connections |
 | `CLERK_SECRET_KEY` | production `sk_live_…` | required in production |
@@ -293,6 +300,27 @@ curl -s -o /dev/null -D - -X OPTIONS -H 'Origin: https://www.huzali.academy' \
 | `PAYSTACK_MODE` | `test` | must match the key |
 | `PAYSTACK_ALLOW_TEST_MODE_IN_PRODUCTION` | `true` only while a test key is set | start-up refuses a test key in production without it |
 | `PAYSTACK_WEBHOOK_SECRET`, `PAYSTACK_API_URL`, `PAYSTACK_CHECKOUT_HOSTS`, `API_DOCS`, `HOST`, `PORT` | unset | defaults are correct |
+
+**Client address and rate limiting (verified 2026-12-20).** Rate limits are keyed on `HMAC-SHA256(RATE_LIMIT_SECRET, scope + client address)`. Railway's edge overwrites `X-Forwarded-For` (and `X-Real-IP`) with *client, proxy hop*, and the proxy hop rotates. So:
+- with `TRUST_PROXY_HOPS=1`, the API saw Railway's proxy as the client: 5 identical requests produced 4 keys
+- with `TRUST_PROXY_HOPS=2`, it sees the real client
+
+Results with `2`, against the production API:
+
+| Test | Result |
+|---|---|
+| 3 identical requests from one client | one key, count 3 |
+| Key equals `HMAC(new secret, "paymentSubmissions\0" + the client's public IP)` | yes. This proves both the client address and the secret rotation |
+| Forged `X-Forwarded-For` (single, two entries, duplicated header) and forged `X-Real-IP` | all counted against the real client; no forged-address keys created |
+| Request 11 against `paymentSubmissions` (10 per 60 min) | `429 rate_limited`, `Retry-After` set, CORS header present |
+| Forged headers after the limit | still `429` |
+
+**Re-verify** after any change to Railway networking, a CDN or proxy in front of the API, or `TRUST_PROXY_HOPS`:
+1. Make the same requests from one machine.
+2. Compare the rate-limit key with `HMAC(RATE_LIMIT_SECRET, scope + public IP)`, using the copy kept in `~/huzali-prod.env`.
+3. Repeat with forged headers.
+
+A proxy in front of Railway, such as Cloudflare, adds a hop and needs this re-checked; Railway's `X-Real-IP` would then show that proxy. Each test spends that client's allowance for an hour.
 
 **Admin requests:** the API accepts a Clerk session token only when:
 - it verifies against the production keys,
