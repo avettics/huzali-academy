@@ -147,12 +147,20 @@ The roles script hands existing objects over to the migrator, so the schema must
    psql "<owner direct URL>" -v ON_ERROR_STOP=1 -f ~/Projects/huzali/api/docs/database/least-privilege-roles.sql
    ```
 
-2. Set both passwords. `\password` asks for them, so they never reach a log or your shell history. Use long random values, e.g. from `openssl rand -base64 32` in another window.
+2. Set both passwords with the helper `~/huzali-prod-roles.sh`, which is kept outside the repository. Run it in your own terminal:
 
    ```bash
-   psql "<owner direct URL>" -c '\password huzali_migrator'
-   psql "<owner direct URL>" -c '\password huzali_runtime'
+   bash ~/huzali-prod-roles.sh --check   # read-only: which roles have a password, which saved URLs work
+   bash ~/huzali-prod-roles.sh           # sets any missing password, then signs in as each role
    ```
+
+   **Don't use psql `\password` on Neon.** It hashes the password on your machine (SCRAM) and sends the hash. Neon's control plane rejects that with "Neon only supports being given plaintext passwords". Neon has to receive the plaintext password in `ALTER ROLE … WITH PASSWORD`, so the helper sends it that way:
+   - **Generation and storage.** Each password comes from `openssl rand -hex 32`. It is never printed and is saved only in `~/huzali-prod.env` (mode 600) as `MIGRATOR_DATABASE_URL` (direct host) and `RUNTIME_DATABASE_URL` (pooler host). Both use `sslmode=verify-full&channel_binding=require`.
+   - **Transport.** The statement reaches psql on stdin as a psql variable, never as a command-line argument. Connection details are passed as `PG*` environment variables in a subshell, so no password appears in process listings or shell history. The session is TLS `verify-full` against the system CA bundle. Errors print in terse form, so a failed statement isn't echoed.
+   - **Target guard.** The helper refuses to run unless the connection is `huzali_db` on branch `br-jolly-pine-bhqtsc3g`.
+   - **Sign-in check.** After setting a password, it signs in as that role, retrying for up to 30 s while Neon propagates the change. It records the URL only once sign-in works.
+   - **Resuming.** It is safe to rerun after a failure. A role whose saved URL already works is skipped. Any other role gets a new password, which replaces the old one. It never creates roles or changes privileges.
+   - **Residual risk.** Neon (the server side) receives the plaintext password, by design. Statement logging on Neon's side is outside our control. Keep `log_statement` at its default, and rotate under R6 if a password is ever suspected exposed.
 
 3. Check the result:
 
@@ -215,7 +223,20 @@ Run this after the API is connected (4.7), so the invitation email can link to a
 - **After that:** invite everyone else from the admin portal.
 
 ### 4.7 Connect Railway (API service variables)
-Set the variables in section 5.2, with `DATABASE_URL` set to the **runtime role's pooled** URL. Redeploy, then check:
+Set the variables in section 5.2, with `DATABASE_URL` set to the **runtime role's pooled** URL. Copy secret values with `~/huzali-railway-copy.sh` (kept outside the repository), never by opening the file:
+
+```bash
+bash ~/huzali-railway-copy.sh RUNTIME_DATABASE_URL   # paste into Railway as DATABASE_URL
+bash ~/huzali-railway-copy.sh RATE_LIMIT_SECRET      # generated and saved on first use
+```
+
+The helper:
+- passes the value to `xclip` on stdin and never displays it
+- refuses to copy a URL that isn't the runtime role's pooled `verify-full` URL
+- refuses while a clipboard-history manager such as `xfce4-clipman` is running (quit it first, restart it afterwards)
+- clears the clipboard after 60 s, or as soon as you press Enter
+
+Redeploy, then check:
 
 ```bash
 curl -s https://api.huzali.com/ready                          # {"data":{"status":"ok"}}
@@ -412,7 +433,7 @@ Never paste values into chat. Generate random values with `openssl rand -base64 
 | R3 | Clerk **production** secret key | a production secret was pasted into a local file | Clerk production → API keys → new secret key, then delete the old | Vercel `huzali-admin-side` `CLERK_SECRET_KEY`; Railway API and cron `CLERK_SECRET_KEY`; redeploy both | `admin.huzali.com` sign-in; API `/v1/admin/me` works when signed in |
 | R4 | Paystack **test** secret key | used throughout testing | Paystack (test mode) → Settings → API Keys & Webhooks → regenerate | `api/.env`; Railway staging (and production while in test mode) | a test checkout starts; webhook signature accepted (it's keyed by the secret) |
 | R5 | `RATE_LIMIT_SECRET` (production) | must differ from development | `openssl rand -hex 32` straight into Railway | Railway API **and** cron (same value) | API starts; `/ready` 200 |
-| R6 | Production database role passwords | set once in 4.3 | `\password` as owner | Railway `DATABASE_URL` | `/ready` 200 |
+| R6 | Production database role passwords | set once in 4.3 | delete the role's line from `~/huzali-prod.env`, rerun `~/huzali-prod-roles.sh` (plaintext `ALTER ROLE` over TLS; `\password` is rejected by Neon) | Railway `DATABASE_URL` | `/ready` 200 |
 
 Development and e2e Clerk test-account passwords (`admin/.env.e2e.local`) are development-only. Rotate them if they're ever shared.
 
