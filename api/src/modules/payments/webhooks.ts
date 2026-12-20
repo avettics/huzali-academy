@@ -130,10 +130,27 @@ async function act(db: Database, paystack: PaystackVerifier, event: Event, now: 
     return;
   }
   if (type.startsWith("refund.")) {
-    const payment = await findProviderPayment(db, paystack, {
+    let payment = await findProviderPayment(db, paystack, {
       transactionId: event.providerTransactionId,
       reference: event.reference,
     });
+    if (!payment) {
+      // Paystack's live refund events carry the refund's id, and a reference
+      // that is not the transaction's, but no transaction id. Ask Paystack
+      // which transaction the refund belongs to (never trusting the body).
+      const refundId = (event.payload.data as { id?: unknown } | undefined)?.id;
+      if (
+        typeof refundId === "number" ||
+        (typeof refundId === "string" && /^\d+$/.test(refundId))
+      ) {
+        const refund = await paystack.fetchRefund(String(refundId));
+        if (refund?.transactionId && (!refund.domain || refund.domain === paystack.mode)) {
+          payment = await findProviderPayment(db, paystack, {
+            transactionId: refund.transactionId,
+          });
+        }
+      }
+    }
     if (payment) await syncPaymentRefunds(db, paystack, payment, now);
     return;
   }

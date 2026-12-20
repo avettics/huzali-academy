@@ -126,6 +126,34 @@ describe("refunds and disputes (mocked Paystack)", () => {
     fake = new FakePaystack();
   });
 
+  it("matches refund webhooks in Paystack's live shape (refund id only) and in the documented shape", async () => {
+    // Live shape, as staging received it: no transaction id or reference;
+    // the payment is found by looking the refund up with Paystack.
+    const live = await paidApplication();
+    const pending = fake.refund(live.reference, { amount: 400_000 });
+    await deliver(fake.refundWebhook(pending.id, "refund.pending", "live"));
+    expect((await refundsOf(live.payment.id)).map((r) => [r.status, r.amountMinor])).toEqual([
+      ["pending", 400_000],
+    ]);
+    fake.setRefundStatus(pending.id, "processed");
+    await deliver(fake.refundWebhook(pending.id, "refund.processed", "live"));
+    const [applied] = await refundsOf(live.payment.id);
+    expect(applied.appliedAt).not.toBeNull();
+
+    // Documented shape: matched by transaction reference.
+    const documented = await paidApplication();
+    const other = fake.refund(documented.reference, { amount: 1_000 });
+    await deliver(fake.refundWebhook(other.id, "refund.pending", "documented"));
+    expect(await refundsOf(documented.payment.id)).toHaveLength(1);
+
+    // A refund id Paystack doesn't know records nothing and doesn't fail.
+    const unknown = JSON.parse(fake.refundWebhook(other.id, "refund.pending", "live").body);
+    unknown.data.id = 999_999_999;
+    const event = await storeEvent(db, unknown, Buffer.from(JSON.stringify(unknown)));
+    if (event) await processEvent(db, fake.client(), event);
+    expect(await refundsOf(documented.payment.id)).toHaveLength(1);
+  });
+
   it("follows a full refund from pending to processed, applying it once and flagging it for staff", async () => {
     const { row, reference, payment } = await paidApplication();
     expect((await feeOf(row.id)).status).toBe("settled");

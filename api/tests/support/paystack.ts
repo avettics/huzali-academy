@@ -171,23 +171,42 @@ export class FakePaystack {
   }
 
   /* A refund.* webhook, shaped like Paystack's documented example (no refund id). */
-  refundWebhook(refundId: number, event = `refund.${this.refunds.get(refundId)!.status}`) {
+  refundWebhook(
+    refundId: number,
+    event = `refund.${this.refunds.get(refundId)!.status}`,
+    shape: "live" | "documented" = "live",
+  ) {
     const refund = this.refunds.get(refundId)!;
     const transaction = [...this.transactions.values()].find((t) => t.id === refund.transaction)!;
     return this.sign(
       JSON.stringify({
         event,
-        data: {
-          status: event.slice("refund.".length),
-          transaction_reference: transaction.reference,
-          refund_reference: null,
-          amount: String(refund.amount),
-          currency: refund.currency,
-          processor: "instant-transfer",
-          customer: { first_name: "Amina", last_name: "Hassan", email: "amina@example.test" },
-          integration: 412829,
-          domain: refund.domain,
-        },
+        // The shape Paystack actually sends (seen on staging, 2026-12-20):
+        // the refund's id, a reference that is NOT the transaction's, and no
+        // transaction id or reference. The documented transaction_reference
+        // shape is still accepted (shape: "documented").
+        data:
+          shape === "documented"
+            ? {
+                status: event.slice("refund.".length),
+                transaction_reference: transaction.reference,
+                refund_reference: null,
+                amount: String(refund.amount),
+                currency: refund.currency,
+                domain: refund.domain,
+              }
+            : {
+                id: refund.id,
+                reference: `01a291c8-0000-7000-8000-${String(refund.id).padStart(12, "0")}`,
+                amount: refund.amount,
+                currency: refund.currency,
+                domain: refund.domain,
+                status: event.slice("refund.".length),
+                channel: null,
+                paid_at: null,
+                resolution: null,
+                refund_reference: null,
+              },
       }),
     );
   }
