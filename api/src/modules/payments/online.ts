@@ -13,7 +13,7 @@ import {
 } from "@/database/schema";
 import type { Database } from "@/database/types";
 import { recordAudit, type AuditActor } from "@/modules/audit/record";
-import { allocatePayment } from "@/modules/finance/obligations";
+import { allocatePayment, amountDue } from "@/modules/finance/obligations";
 import { getSetting } from "@/modules/settings/settings";
 import { AppError, conflict, isAppError, translateDbErrors } from "@/shared/errors";
 
@@ -444,8 +444,8 @@ export type CheckoutResult = { status: "redirect"; checkoutUrl: string } | { sta
 
 /*
  * Starts (or resumes) hosted checkout for an application's registration
- * fee. The amount comes from the fee charged at application, never from
- * the browser. At most one attempt is open per fee: an open attempt is
+ * fee. The amount is what is still owed on the fee charged at application
+ * (all of it, unless part was paid and refunded), never from the browser. At most one attempt is open per fee: an open attempt is
  * reused while fresh, otherwise verified with Paystack before a new one is
  * made, so an applicant cannot be charged twice by retrying.
  */
@@ -458,6 +458,13 @@ export async function startCheckout(
   const obligation = await registrationObligation(db, application.id);
   if (obligation?.status === "settled") return { status: "paid" };
   if (!obligation || obligation.status !== "outstanding") {
+    throw conflict("There is no registration fee to pay for this application.", {
+      reason: "nothing_to_pay",
+    });
+  }
+  // Only what is still owed is charged: after a partial refund, the refunded part.
+  const dueMinor = await amountDue(db, obligation);
+  if (dueMinor <= 0) {
     throw conflict("There is no registration fee to pay for this application.", {
       reason: "nothing_to_pay",
     });
@@ -555,7 +562,7 @@ export async function startCheckout(
           provider: "paystack",
           mode: paystack.mode,
           reference: newPaymentReference(application.reference),
-          amountMinor: obligation.amountMinor,
+          amountMinor: dueMinor,
           currency: obligation.currency,
           nextCheckAt: new Date(now.getTime() + 5 * 60_000),
           createdAt: now,

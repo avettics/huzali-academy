@@ -170,6 +170,9 @@ export function ApplicationStatus() {
         {fee ? (
           <Detail label="Registration fee">
             {formatFee(fee)} · {FEE_STATE[fee.state]}
+            {fee.state === "unpaid" && fee.dueMinor < fee.amountMinor
+              ? ` · ${formatFee({ ...fee, amountMinor: fee.dueMinor })} to pay`
+              : null}
           </Detail>
         ) : null}
       </dl>

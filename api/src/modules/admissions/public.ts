@@ -22,7 +22,7 @@ import {
   validationFailed,
 } from "@/shared/errors";
 import { normalisePhone } from "@/shared/phone";
-import { chargeFee } from "@/modules/finance/obligations";
+import { amountDue, chargeFee } from "@/modules/finance/obligations";
 import { consumeRateLimit } from "@/shared/rate-limit";
 import { getSetting } from "@/modules/settings/settings";
 
@@ -97,6 +97,8 @@ export async function applicantView(
     registrationFee: registration
       ? {
           amountMinor: registration.amountMinor,
+          /* What is still owed; less than amountMinor after a partial refund. */
+          dueMinor: await amountDue(db, registration),
           currency: registration.currency,
           state: feeState[registration.status],
         }

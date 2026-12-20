@@ -52,6 +52,19 @@ async function allocatedByObligation(tx: Database, obligationIds: string[]) {
   return totals;
 }
 
+/*
+ * What is still owed on a fee: its amount less live allocations. A fee paid
+ * and then partly refunded owes only the refunded part.
+ */
+export async function amountDue(
+  tx: Database,
+  obligation: { id: string; amountMinor: number; status: string },
+) {
+  if (obligation.status !== "outstanding") return 0;
+  const paid = (await allocatedByObligation(tx, [obligation.id])).get(obligation.id) ?? 0;
+  return Math.max(0, obligation.amountMinor - paid);
+}
+
 /* Refunds applied to each payment (processed by the provider and reconciled). */
 async function refundedByPayment(tx: Database, paymentIds: string[]) {
   const totals = new Map<string, number>();

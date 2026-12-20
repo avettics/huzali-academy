@@ -1016,6 +1016,11 @@
                                   "minimum": -9007199254740991,
                                   "maximum": 9007199254740991
                                 },
+                                "dueMinor": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
                                 "currency": {
                                   "type": "string"
                                 },
@@ -1031,6 +1036,7 @@
                               },
                               "required": [
                                 "amountMinor",
+                                "dueMinor",
                                 "currency",
                                 "state"
                               ],
@@ -1463,6 +1469,11 @@
                                   "minimum": -9007199254740991,
                                   "maximum": 9007199254740991
                                 },
+                                "dueMinor": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
                                 "currency": {
                                   "type": "string"
                                 },
@@ -1478,6 +1489,7 @@
                               },
                               "required": [
                                 "amountMinor",
+                                "dueMinor",
                                 "currency",
                                 "state"
                               ],
@@ -1850,6 +1862,11 @@
                                   "minimum": -9007199254740991,
                                   "maximum": 9007199254740991
                                 },
+                                "dueMinor": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
                                 "currency": {
                                   "type": "string"
                                 },
@@ -1865,6 +1882,7 @@
                               },
                               "required": [
                                 "amountMinor",
+                                "dueMinor",
                                 "currency",
                                 "state"
                               ],

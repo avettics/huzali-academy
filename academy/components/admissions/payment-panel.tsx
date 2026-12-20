@@ -204,6 +204,9 @@ export function PaymentPanel({
           {payment.state === "unsuccessful"
             ? "Your last payment didn’t go through. "
             : null}
+          {fee.dueMinor < fee.amountMinor
+            ? `${formatFee({ ...fee, amountMinor: fee.dueMinor })} of the ${formatFee(fee)} fee is still to pay. `
+            : null}
           {payment.dueAt
             ? `Pay by ${dueFormat.format(new Date(payment.dueAt))}.`
             : "Pay to complete your application."}
@@ -223,7 +226,7 @@ export function PaymentPanel({
             </>
           ) : (
             <>
-              Pay {formatFee(fee)}
+              Pay {formatFee({ ...fee, amountMinor: fee.dueMinor })}
               <ArrowRight aria-hidden="true" />
             </>
           )}

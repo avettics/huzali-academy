@@ -509,6 +509,7 @@ export interface paths {
                                 edition: string;
                                 registrationFee: {
                                     amountMinor: number;
+                                    dueMinor: number;
                                     currency: string;
                                     /** @enum {string} */
                                     state: "unpaid" | "paid" | "waived" | "cancelled";
@@ -699,6 +700,7 @@ export interface paths {
                                 edition: string;
                                 registrationFee: {
                                     amountMinor: number;
+                                    dueMinor: number;
                                     currency: string;
                                     /** @enum {string} */
                                     state: "unpaid" | "paid" | "waived" | "cancelled";
@@ -880,6 +882,7 @@ export interface paths {
                                 edition: string;
                                 registrationFee: {
                                     amountMinor: number;
+                                    dueMinor: number;
                                     currency: string;
                                     /** @enum {string} */
                                     state: "unpaid" | "paid" | "waived" | "cancelled";

@@ -58,6 +58,8 @@ const applicantView = z.strictObject({
   registrationFee: z
     .strictObject({
       amountMinor: z.int(),
+      /* What is still owed now: less than amountMinor after a partial refund. */
+      dueMinor: z.int(),
       currency: z.string(),
       state: z.enum(["unpaid", "paid", "waived", "cancelled"]),
     })

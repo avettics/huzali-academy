@@ -142,7 +142,12 @@ describe("applications, payments and enrolment", () => {
         status: "submitted",
         programme: "Beauty Training Programme",
         intake: "Eastleigh Intake",
-        registrationFee: { amountMinor: 999_900, currency: "KES", state: "unpaid" },
+        registrationFee: {
+          amountMinor: 999_900,
+          dueMinor: 999_900,
+          currency: "KES",
+          state: "unpaid",
+        },
       });
       expect(result.accessToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
 

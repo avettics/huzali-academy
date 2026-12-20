@@ -21,7 +21,7 @@ import {
 import type { Database } from "@/database/types";
 import { setFee } from "@/modules/academy/fees";
 import { publishIntake } from "@/modules/academy/intakes";
-import { submitApplication } from "@/modules/admissions/public";
+import { applicantView, submitApplication } from "@/modules/admissions/public";
 import { acceptApplication, getApplication } from "@/modules/admissions/review";
 import { enrollApplicant } from "@/modules/enrollment/enrollments";
 import { allocatePayment } from "@/modules/finance/obligations";
@@ -941,6 +941,49 @@ describe("refund and dispute review (mocked Paystack)", () => {
       }),
     ).resolves.toMatchObject({ outcome: "acknowledged" });
     expect(await db.select().from(paymentDisputes)).toHaveLength(3);
+  });
+
+  it("12. after a partial refund and reopening, charges only the refunded part and settles the fee exactly", async () => {
+    const { row, reference, payment } = await paidApplication();
+    await deliver(
+      fake.refundWebhook(fake.refund(reference, { amount: 400_000, status: "processed" }).id),
+    );
+    await resolveReconciliationIssue(admin, {
+      issueId: (await openIssue(row.id, "provider_reversed")).id,
+      outcome: "payment_reopened",
+      note: "Applicant pays the refunded part.",
+    });
+
+    // The applicant sees, and is charged, only what is still owed.
+    const view = await applicantView(db, await reload(row.id));
+    expect(view.registrationFee).toMatchObject({
+      amountMinor: FEE,
+      dueMinor: 400_000,
+      state: "unpaid",
+    });
+    const second = (await payRegistrationFee(db, row.id, fake, {}, new Date()))!;
+    const [attempt] = await db
+      .select()
+      .from(paymentAttempts)
+      .where(eq(paymentAttempts.reference, second));
+    expect(attempt).toMatchObject({ amountMinor: 400_000, status: "succeeded" });
+
+    // Settled at exactly the fee: 5,999 + 4,000, nothing left unallocated, no new issue.
+    const [registration] = (await fees(row.id)).filter((f) => f.kind === "registration");
+    expect(registration.status).toBe("settled");
+    const all = await db.select().from(payments).where(eq(payments.applicationId, row.id));
+    expect(all).toHaveLength(2);
+    const topUp = all.find((p) => p.id !== payment.id)!;
+    expect(topUp.amountMinor).toBe(400_000);
+    const sum = async (id: string) =>
+      (await liveAllocations(id)).reduce((s, a) => s + a.amountMinor, 0);
+    expect(await sum(payment.id)).toBe(FEE - 400_000);
+    expect(await sum(topUp.id)).toBe(400_000);
+    expect((await issuesOf(row.id)).filter((i) => i.status === "open")).toHaveLength(0);
+    expect((await applicantView(db, await reload(row.id))).registrationFee).toMatchObject({
+      dueMinor: 0,
+      state: "paid",
+    });
   });
 
   it("refuses the emergency 0008 rollback once staff allocations exist", async () => {
