@@ -1,6 +1,7 @@
 import { buildApp } from "@/app";
 import { loadConfig } from "@/config/env";
 import { createDatabase } from "@/database/client";
+import { loggableError } from "@/shared/safe-error";
 
 const SHUTDOWN_GRACE_MS = 10_000;
 
@@ -26,7 +27,7 @@ async function main() {
     app.close().then(
       () => process.exit(0),
       (error) => {
-        app.log.error({ err: error }, "shutdown failed");
+        app.log.error({ error: loggableError(error) }, "shutdown failed");
         process.exit(1);
       },
     );

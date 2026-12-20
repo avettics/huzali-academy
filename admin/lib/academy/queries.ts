@@ -146,6 +146,21 @@ export function useApplicationPaymentAttempts(applicationId: string, options: { 
   });
 }
 
+/* An application's refunds and disputes, as Paystack reports them. */
+export function useApplicationRefunds(applicationId: string) {
+  const { api, keys } = useKeys();
+  return useQuery({
+    queryKey: keys.list(RESOURCES.paymentRefunds, { applicationId }),
+    queryFn: ({ signal }) =>
+      unwrap(
+        api.GET("/v1/admin/academy/applications/{applicationId}/refunds", {
+          params: { path: { applicationId } },
+          signal,
+        }),
+      ),
+  });
+}
+
 export type EnrollmentFilter = { status?: EnrollmentStatusKey[]; search?: string; intakeId?: string };
 
 /* Most recently enrolled first, up to 200 (filtering and search run on the API). */

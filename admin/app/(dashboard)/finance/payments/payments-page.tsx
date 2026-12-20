@@ -15,7 +15,15 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { usePaymentAttempts, usePaymentIssues } from "@/lib/academy/queries";
-import { FEE_KIND, PAYMENT_ATTEMPT_STATUS, PAYMENT_ISSUE_KIND, paymentChannelLabel } from "@/lib/academy/status";
+import {
+  APPLICATION_STATUS,
+  ENROLLMENT_STATUS,
+  FEE_KIND,
+  PAYMENT_ATTEMPT_STATUS,
+  PAYMENT_ISSUE_KIND,
+  paymentChannelLabel,
+  RESOLUTION_OUTCOME,
+} from "@/lib/academy/status";
 import { unwrap } from "@/lib/api/client";
 import type { PaymentAttempt, PaymentIssue } from "@/lib/api/types";
 import { formatDateTime, formatMinorUnits } from "@/lib/format";
@@ -153,10 +161,12 @@ export function PaymentsPage() {
           enableSorting: false,
           cell: ({ row }) => {
             const kind = PAYMENT_ISSUE_KIND[row.original.kind];
+            const facts = issueFacts(row.original);
             return (
-              <div className="flex max-w-md flex-col gap-0.5">
+              <div className="flex max-w-md min-w-64 flex-col gap-0.5 whitespace-normal">
                 <span className="font-medium">{kind.label}</span>
                 <span className="text-xs text-muted-foreground">{kind.description}</span>
+                {facts && <span className="text-xs">{facts}</span>}
               </div>
             );
           },
@@ -167,6 +177,9 @@ export function PaymentsPage() {
           cell: ({ row }) =>
             row.original.status === "resolved" ? (
               <div className="flex max-w-sm flex-col gap-0.5">
+                {row.original.resolutionOutcome && (
+                  <span className="font-medium">{RESOLUTION_OUTCOME[row.original.resolutionOutcome].label}</span>
+                )}
                 <span>{row.original.resolutionNote}</span>
                 <span className="text-xs text-muted-foreground">{formatDateTime(row.original.resolvedAt)}</span>
               </div>
@@ -249,7 +262,10 @@ export function PaymentsPage() {
             onRetry={() => issues.refetch()}
             empty={
               issueStatus === "open"
-                ? { title: "No open issues", description: "Mismatched or duplicate payments would appear here." }
+                ? {
+                    title: "No open issues",
+                    description: "Mismatched or duplicate payments, refunds and disputes would appear here.",
+                  }
                 : { title: "No resolved issues yet", description: "Resolved issues are kept here for the record." }
             }
             toolbar={() => (
@@ -280,4 +296,48 @@ function ApplicationLink({ id, reference }: { id: string; reference: string }) {
   ) : (
     <Reference>{reference}</Reference>
   );
+}
+
+/*
+ * The facts staff need about a refund or dispute issue: how much, by when,
+ * and what it may affect (the application's status and any enrolment).
+ */
+function issueFacts(issue: PaymentIssue): string | null {
+  const d = issue.details;
+  const parts: string[] = [];
+  const refund = d.refund as { amountMinor?: number; currency?: string } | undefined;
+  if (refund?.amountMinor !== undefined && refund.currency) {
+    const amount = formatMinorUnits(refund.amountMinor, refund.currency);
+    parts.push(issue.kind === "provider_reversed" ? `${amount} refunded${d.full ? " (all of it)" : ""}` : amount);
+  }
+  if (issue.kind === "dispute_opened" && typeof d.dueAt === "string") {
+    parts.push(`respond by ${formatDateTime(d.dueAt)}`);
+  }
+  if (issue.kind === "dispute_resolved" && typeof d.resolution === "string") {
+    parts.push(`outcome: ${d.resolution.replace(/[-_]/g, " ")}`);
+  }
+  if (issue.kind === "dispute_resolved" && d.awaitingRefund === true) {
+    parts.push("refund not yet received: if it never arrives, reverse the payment");
+  }
+  // Which fees a refund came out of (unallocated money first).
+  const changes = (d.allocationChanges as { kind?: string; fromMinor?: number; toMinor?: number }[] | undefined) ?? [];
+  const currency = refund?.currency;
+  if (issue.kind === "provider_reversed" && currency) {
+    if (typeof d.creditUsedMinor === "number" && d.creditUsedMinor > 0)
+      parts.push(`${formatMinorUnits(d.creditUsedMinor, currency)} from unallocated money`);
+    for (const c of changes) {
+      if (c.kind && c.fromMinor !== undefined && c.toMinor !== undefined)
+        parts.push(
+          `${FEE_KIND[c.kind as keyof typeof FEE_KIND]?.toLowerCase() ?? c.kind} ${formatMinorUnits(c.fromMinor, currency)} → ${formatMinorUnits(c.toMinor, currency)}`,
+        );
+    }
+  }
+  const status = d.applicationStatus as keyof typeof APPLICATION_STATUS | undefined;
+  if (status && APPLICATION_STATUS[status]) parts.push(`application ${APPLICATION_STATUS[status].label.toLowerCase()}`);
+  const enrollments = (d.enrollments as { status?: keyof typeof ENROLLMENT_STATUS }[] | undefined) ?? [];
+  for (const e of enrollments) {
+    if (e.status && ENROLLMENT_STATUS[e.status])
+      parts.push(`enrolment ${ENROLLMENT_STATUS[e.status].label.toLowerCase()}`);
+  }
+  return parts.length ? parts.join(" · ") : null;
 }

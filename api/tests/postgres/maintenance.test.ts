@@ -62,6 +62,18 @@ function start(env: Record<string, string>) {
   return { child, done };
 }
 const run = (env: Record<string, string> = {}) => start({ DATABASE_URL: runtimeUrl!, ...env }).done;
+const SUMMARIES = ["maintenance complete", "maintenance finished with failures"];
+const summaryOf = (r: Run) => r.logs.find((l) => SUMMARIES.includes(String(l.msg)));
+const lineOf = (r: Run, msg: string) => r.logs.find((l) => l.msg === msg);
+/* Every line names the same run; the first says it started, the last gives the exit code. */
+function expectRunFraming(r: Run, exitCode: number) {
+  const ids = new Set(r.logs.map((l) => l.run));
+  expect(ids.size, r.out).toBe(1);
+  expect(String([...ids][0])).toMatch(/^[0-9a-f-]{36}$/);
+  expect(r.logs[0]).toMatchObject({ level: "info", msg: "maintenance started" });
+  expect(typeof r.logs[0].startedAt).toBe("string");
+  expect(r.logs.at(-1)).toMatchObject({ msg: "maintenance exiting", exitCode });
+}
 
 describe.skipIf(!runtimeUrl || !migratorUrl)(
   "maintenance job as a process (huzali_runtime)",
@@ -177,16 +189,41 @@ describe.skipIf(!runtimeUrl || !migratorUrl)(
       const r = await run();
 
       expect(r.code, r.out).toBe(0);
-      expect(r.logs.at(-1)).toEqual({
+      expectRunFraming(r, 0);
+      expect(summaryOf(r)).toMatchObject({
         level: "info",
         msg: "maintenance complete",
         steps: {
           paystackEvents: "skipped",
           paymentChecks: "skipped",
+          refundChecks: "skipped",
+          disputeChecks: "skipped",
           lapseUnpaid: 1,
           pruneRateLimits: "done",
           redactClosed: 0,
         },
+      });
+      const summary = summaryOf(r)!;
+      expect(Date.parse(String(summary.finishedAt))).toBeGreaterThanOrEqual(
+        Date.parse(String(summary.startedAt)),
+      );
+      expect(typeof summary.durationMs).toBe("number");
+      // One line per step, each with its outcome.
+      expect(
+        r.logs.filter((l) => String(l.msg).startsWith("maintenance step")).map((l) => l.step),
+      ).toEqual([
+        "paystackEvents",
+        "paymentChecks",
+        "refundChecks",
+        "disputeChecks",
+        "lapseUnpaid",
+        "pruneRateLimits",
+        "redactClosed",
+      ]);
+      expect(lineOf(r, "maintenance step done")).toMatchObject({
+        step: "lapseUnpaid",
+        count: 1,
+        durationMs: expect.any(Number),
       });
       expect(await statusOf(overdue)).toBe("lapsed");
       expect(await statusOf(recent)).toBe("submitted");
@@ -200,11 +237,19 @@ describe.skipIf(!runtimeUrl || !migratorUrl)(
       const unblock = await blockPrune();
       const first = start({ DATABASE_URL: runtimeUrl! });
       await until(async () => (await lockHolders()) === 1);
+      // The running job's connections are named, so it can be seen.
+      const named = await migrator.query(
+        "select count(*)::int n from pg_stat_activity where application_name = 'huzali-maintenance'",
+      );
+      expect(named.rows[0].n).toBeGreaterThanOrEqual(1);
 
       const second = await run();
       expect(second.code, second.out).toBe(0);
-      expect(second.logs).toEqual([
-        { level: "info", msg: "maintenance skipped: another run holds the lock" },
+      expectRunFraming(second, 0);
+      expect(second.logs.map((l) => l.msg)).toEqual([
+        "maintenance started",
+        "maintenance skipped: another run holds the lock",
+        "maintenance exiting",
       ]);
 
       await unblock();
@@ -226,7 +271,7 @@ describe.skipIf(!runtimeUrl || !migratorUrl)(
 
       const next = await run();
       expect(next.code, next.out).toBe(0);
-      expect(next.logs.at(-1)).toMatchObject({ msg: "maintenance complete" });
+      expect(summaryOf(next)).toMatchObject({ msg: "maintenance complete" });
     });
 
     it("times out: logs the stuck step, exits 1 and releases the lock", async () => {
@@ -236,12 +281,15 @@ describe.skipIf(!runtimeUrl || !migratorUrl)(
         const r = await run({ MAINTENANCE_TIMEOUT_SECONDS: "2" });
         expect(r.code, r.out).toBe(1);
         expect(Date.now() - started).toBeLessThan(15_000);
-        expect(r.logs).toContainEqual({
-          level: "error",
-          msg: "maintenance timed out",
-          timeoutSeconds: 2,
-          step: "pruneRateLimits",
-        });
+        expect(r.logs).toContainEqual(
+          expect.objectContaining({
+            level: "error",
+            msg: "maintenance timed out",
+            timeoutSeconds: 2,
+            step: "pruneRateLimits",
+          }),
+        );
+        expectRunFraming(r, 1);
         await until(async () => (await lockHolders()) === 0);
         expectNoSecrets(r);
       } finally {
@@ -256,13 +304,17 @@ describe.skipIf(!runtimeUrl || !migratorUrl)(
       try {
         const r = await run();
         expect(r.code, r.out).toBe(1);
-        expect(r.logs).toContainEqual({
-          level: "error",
-          msg: "maintenance step failed",
-          step: "pruneRateLimits",
-          error: { type: "DrizzleQueryError", code: "42501" },
-        });
-        expect(r.logs.at(-1)).toMatchObject({
+        expect(r.logs).toContainEqual(
+          expect.objectContaining({
+            level: "error",
+            msg: "maintenance step failed",
+            step: "pruneRateLimits",
+            durationMs: expect.any(Number),
+            error: { type: "DrizzleQueryError", code: "42501" },
+          }),
+        );
+        expectRunFraming(r, 1);
+        expect(summaryOf(r)).toMatchObject({
           level: "error",
           msg: "maintenance finished with failures",
           steps: { lapseUnpaid: 1, pruneRateLimits: "failed", redactClosed: 0 },
@@ -281,11 +333,10 @@ describe.skipIf(!runtimeUrl || !migratorUrl)(
       pooled.hostname = "ep-example-pooler.c-1.eu-central-1.aws.neon.tech";
       const r = await run({ DATABASE_URL: pooled.toString() });
       expect(r.code).toBe(1);
-      expect(r.logs[0]).toMatchObject({
-        level: "error",
-        msg: "maintenance not started: invalid configuration",
-      });
-      expect(String(r.logs[0].problems)).toContain("DATABASE_URL");
+      expectRunFraming(r, 1);
+      const refused = lineOf(r, "maintenance not started: invalid configuration");
+      expect(refused).toMatchObject({ level: "error" });
+      expect(String(refused!.problems)).toContain("DATABASE_URL");
       expectNoSecrets(r);
     });
 
@@ -294,9 +345,9 @@ describe.skipIf(!runtimeUrl || !migratorUrl)(
       wrong.password = "not-the-password";
       const r = await run({ DATABASE_URL: wrong.toString() });
       expect(r.code).toBe(1);
-      expect(r.logs.at(-1)).toMatchObject({
+      expectRunFraming(r, 1);
+      expect(lineOf(r, "maintenance failed")).toMatchObject({
         level: "error",
-        msg: "maintenance failed",
         error: { code: "28P01" },
       });
       expect(r.out).not.toContain("not-the-password");

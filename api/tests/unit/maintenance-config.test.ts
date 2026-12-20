@@ -54,7 +54,6 @@ describe("maintenance configuration", () => {
     const base = {
       NODE_ENV: "production",
       DATABASE_URL: DIRECT,
-      ACADEMY_URL: "https://www.huzali.academy",
       PAYSTACK_SECRET_KEY: "sk_test_x",
     };
     expect(errorOf(() => loadMaintenanceConfig(base))).toContain("PAYSTACK_MODE");
@@ -62,28 +61,54 @@ describe("maintenance configuration", () => {
       ...base,
       PAYSTACK_ALLOW_TEST_MODE_IN_PRODUCTION: "true",
     });
-    expect(allowed.paystack).toMatchObject({
+    // Verification settings only: no checkout return address or hosts.
+    expect(allowed.paystack).toEqual({
+      secretKey: "sk_test_x",
       mode: "test",
-      callbackUrl: "https://www.huzali.academy/apply/application",
+      apiUrl: "https://api.paystack.co",
     });
     expect(
       errorOf(() => loadMaintenanceConfig({ ...base, PAYSTACK_API_URL: "http://api.paystack.co" })),
     ).toContain("PAYSTACK_API_URL");
   });
 
-  it("needs an https ACADEMY_URL only once a Paystack key is set", () => {
+  it("never needs ACADEMY_URL, even with a live key, while the API still does", () => {
     const keyed = {
       NODE_ENV: "production",
       DATABASE_URL: DIRECT,
       PAYSTACK_SECRET_KEY: "sk_live_x",
       PAYSTACK_MODE: "live",
     };
-    expect(errorOf(() => loadMaintenanceConfig(keyed))).toContain(
-      "ACADEMY_URL: Required when a Paystack key is set.",
-    );
+    const config = loadMaintenanceConfig(keyed);
+    expect(config.paystack).toEqual({
+      secretKey: "sk_live_x",
+      mode: "live",
+      apiUrl: "https://api.paystack.co",
+    });
+    // An ACADEMY_URL left over in the service's variables is simply ignored.
     expect(
-      errorOf(() => loadMaintenanceConfig({ ...keyed, ACADEMY_URL: "http://www.huzali.academy" })),
-    ).toContain("ACADEMY_URL: Must use https in production.");
+      loadMaintenanceConfig({ ...keyed, ACADEMY_URL: "http://www.huzali.academy" }).paystack,
+    ).not.toHaveProperty("callbackUrl");
+
+    // The API's own validation is unchanged: production needs https site
+    // addresses, and its Paystack client gets the checkout return address.
+    const api = {
+      NODE_ENV: "production",
+      DATABASE_URL: DIRECT,
+      RATE_LIMIT_SECRET: "r".repeat(32),
+      CLERK_SECRET_KEY: "sk_live_c",
+      CLERK_PUBLISHABLE_KEY: `pk_live_${Buffer.from("clerk.huzali.com$").toString("base64")}`,
+      ADMIN_URL: "https://admin.huzali.com",
+      API_URL: "https://api.huzali.com",
+      PAYSTACK_SECRET_KEY: "sk_live_x",
+      PAYSTACK_MODE: "live",
+    };
+    expect(
+      errorOf(() => loadConfig({ ...api, ACADEMY_URL: "http://www.huzali.academy" })),
+    ).toContain("ACADEMY_URL");
+    expect(
+      loadConfig({ ...api, ACADEMY_URL: "https://www.huzali.academy" }).paystack?.callbackUrl,
+    ).toBe("https://www.huzali.academy/apply/application");
   });
 
   it("bounds the watchdog", () => {

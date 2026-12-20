@@ -1,8 +1,9 @@
 import { randomBytes } from "node:crypto";
 
 import { drizzle } from "drizzle-orm/node-postgres";
-import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { Client, Pool } from "pg";
+
+import { applyMigrations } from "@/database/apply-migrations";
 
 import * as schema from "@/database/schema";
 import type { Database } from "@/database/types";
@@ -39,7 +40,18 @@ export function assertSafeTestServer(url: string, operationalUrls: (string | und
   }
 }
 
-export async function createTemporaryDatabase(poolSize = 12) {
+/*
+ * The direct (unpooled) endpoint for a Neon URL. Session advisory locks, which
+ * the migration runner takes, need one session for the whole run; through
+ * the transaction-mode pooler each statement may use a different session.
+ */
+export function directUrl(url: string) {
+  const parsed = new URL(url);
+  parsed.hostname = parsed.hostname.replace("-pooler", "");
+  return parsed.toString();
+}
+
+export async function createTemporaryDatabase(poolSize = 12, options: { migrate?: boolean } = {}) {
   if (!testDatabaseUrl) throw new Error("TEST_DATABASE_URL is not set.");
   assertSafeTestServer(testDatabaseUrl, [
     process.env.DATABASE_URL,
@@ -54,11 +66,23 @@ export async function createTemporaryDatabase(poolSize = 12) {
   const pool = new Pool({ connectionString: url.toString(), max: poolSize });
   pool.on("error", () => {}); // idle clients closed by DROP DATABASE at the end
   const db = drizzle(pool, { schema }) as unknown as Database;
-  await migrate(drizzle(pool), { migrationsFolder: "drizzle" });
+  // The same migration runner as production, one transaction per migration,
+  // on a direct connection as in production.
+  const direct = directUrl(url.toString());
+  if (options.migrate !== false) {
+    const migrator = new Client({ connectionString: direct });
+    await migrator.connect();
+    try {
+      await applyMigrations(migrator);
+    } finally {
+      await migrator.end();
+    }
+  }
   return {
     name,
     db,
     pool,
+    directUrl: direct,
     async drop() {
       await pool.end().catch(() => {});
       await admin.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);

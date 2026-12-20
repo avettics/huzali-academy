@@ -27,11 +27,17 @@ export function createDatabase(options: {
   maxConnections?: number;
   /* Server-side limit per statement (scheduled jobs); unset: no limit. */
   statementTimeoutMs?: number;
+  /*
+   * Shown as application_name in pg_stat_activity (scheduled jobs on direct
+   * connections; a transaction pooler may not pass it on).
+   */
+  applicationName?: string;
 }): DatabaseHandle {
   const pool = new Pool({
     connectionString: options.url,
     max: options.maxConnections ?? 10,
     ...(options.statementTimeoutMs ? { statement_timeout: options.statementTimeoutMs } : {}),
+    ...(options.applicationName ? { application_name: options.applicationName } : {}),
     idleTimeoutMillis: 10_000,
     connectionTimeoutMillis: 10_000,
     // TCP keep-alive, so a connection silently dropped on the network path

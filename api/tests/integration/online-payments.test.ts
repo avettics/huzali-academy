@@ -420,15 +420,29 @@ describe("online payments (mocked Paystack)", () => {
 
     // Staff record what they did; the issue cannot be resolved twice or changed.
     await expectCode(
-      resolveReconciliationIssue(admin, { issueId: issue.id, note: "" }),
+      resolveReconciliationIssue(admin, { issueId: issue.id, outcome: "acknowledged", note: "" }),
+      "validation_failed",
+    );
+    // Only the outcomes that apply to the kind are accepted.
+    await expectCode(
+      resolveReconciliationIssue(admin, {
+        issueId: issue.id,
+        outcome: "payment_reopened",
+        note: "Wrong outcome for this kind",
+      }),
       "validation_failed",
     );
     await resolveReconciliationIssue(admin, {
       issueId: issue.id,
+      outcome: "acknowledged",
       note: "Applicant contacted; refund to be decided.",
     });
     await expectCode(
-      resolveReconciliationIssue(admin, { issueId: issue.id, note: "Again" }),
+      resolveReconciliationIssue(admin, {
+        issueId: issue.id,
+        outcome: "acknowledged",
+        note: "Again",
+      }),
       "invalid_transition",
     );
   });

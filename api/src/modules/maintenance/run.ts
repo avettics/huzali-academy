@@ -3,9 +3,13 @@ import pg from "pg";
 import type { Database } from "@/database/types";
 import { redactClosedApplications } from "@/modules/admissions/retention";
 import { lapseUnpaidApplications, verifyDueAttempts } from "@/modules/payments/online";
-import type { PaystackClient } from "@/modules/payments/paystack";
+import type { PaystackVerifier } from "@/modules/payments/paystack";
+import { reconcileDisputes, reconcileRefunds } from "@/modules/payments/refunds";
 import { processPendingEvents } from "@/modules/payments/webhooks";
 import { pruneRateLimitBuckets } from "@/shared/rate-limit";
+import { safeError, type SafeError } from "@/shared/safe-error";
+
+export { safeError, type SafeError };
 
 /*
  * Scheduled maintenance: the run lock, the steps, and how failures are
@@ -18,12 +22,18 @@ import { pruneRateLimitBuckets } from "@/shared/rate-limit";
  * - Steps are independent: each runs even if an earlier one failed, and the
  *   run reports failure if any did. Every step keeps its own transactions,
  *   row locks and idempotency, unchanged.
- * - Logs carry step names, counts and error codes only: never a connection
- *   string, query parameters or applicant data.
+ * - Logs carry a run id, times, step names, counts, durations and error
+ *   codes only: never a connection string, query parameters or applicant
+ *   data. One line per step, then one summary line, so a log viewer that
+ *   truncates long lines still shows each step.
+ * - Its database connections are named (application_name) so a run can be
+ *   seen in pg_stat_activity.
  */
 
 /* Arbitrary constant naming "the Huzali maintenance run" in pg_locks. */
 export const MAINTENANCE_LOCK_KEY = "4812031501";
+/* application_name of the run's connections (the lock's and the pool's). */
+export const MAINTENANCE_APPLICATION_NAME = "huzali-maintenance";
 
 export type LogEntry = { level: "info" | "warn" | "error"; msg: string } & Record<string, unknown>;
 export type Logger = (entry: LogEntry) => void;
@@ -45,11 +55,15 @@ export type RunLock = {
  * connection must be direct: through a transaction-mode pooler the lock
  * would attach to whichever server connection the pooler picked.
  */
-export async function acquireRunLock(url: string): Promise<RunLock | null> {
+export async function acquireRunLock(
+  url: string,
+  applicationName = MAINTENANCE_APPLICATION_NAME,
+): Promise<RunLock | null> {
   let alive = true;
   let released = false;
   const client = new pg.Client({
     connectionString: url,
+    application_name: applicationName,
     connectionTimeoutMillis: 10_000,
     keepAlive: true,
     enableChannelBinding: true,
@@ -102,7 +116,10 @@ export async function acquireRunLock(url: string): Promise<RunLock | null> {
 export type MaintenanceStep =
   { name: string; run: () => Promise<number | null> } | { name: string; skip: string };
 
-export function maintenanceSteps(db: Database, paystack: PaystackClient | null): MaintenanceStep[] {
+export function maintenanceSteps(
+  db: Database,
+  paystack: PaystackVerifier | null,
+): MaintenanceStep[] {
   const paymentsOff = "online payment is not configured";
   return [
     paystack
@@ -111,6 +128,12 @@ export function maintenanceSteps(db: Database, paystack: PaystackClient | null):
     paystack
       ? { name: "paymentChecks", run: () => verifyDueAttempts(db, paystack) }
       : { name: "paymentChecks", skip: paymentsOff },
+    paystack
+      ? { name: "refundChecks", run: () => reconcileRefunds(db, paystack) }
+      : { name: "refundChecks", skip: paymentsOff },
+    paystack
+      ? { name: "disputeChecks", run: () => reconcileDisputes(db, paystack) }
+      : { name: "disputeChecks", skip: paymentsOff },
     // Runs without Paystack too: it never lapses an application whose
     // payment is unresolved, and cannot ask Paystack about one meanwhile.
     { name: "lapseUnpaid", run: () => lapseUnpaidApplications(db, paystack) },
@@ -125,24 +148,73 @@ export function maintenanceSteps(db: Database, paystack: PaystackClient | null):
   ];
 }
 
-export type StepResult =
-  | { step: string; status: "ok"; count: number | null }
-  | { step: string; status: "skipped"; reason: string }
-  | { step: string; status: "failed"; error: SafeError }
-  | { step: string; status: "not_run" };
+export type StepResult = { step: string; durationMs?: number } & (
+  | { status: "ok"; count: number | null }
+  | { status: "skipped"; reason: string }
+  | { status: "failed"; error: SafeError }
+  | { status: "not_run" }
+);
 
+export type RunSummary = {
+  ok: boolean;
+  results: StepResult[];
+  startedAt: Date;
+  finishedAt: Date;
+  durationMs: number;
+};
+
+/*
+ * Runs the steps in order under the run lock. Logs one line per step and a
+ * summary; `run` (a run id) is on every line so one run's lines can be
+ * found together.
+ */
 export async function runMaintenance(options: {
   steps: MaintenanceStep[];
   lock: RunLock;
   log: Logger;
+  runId: string;
   onStep?: (name: string) => void;
-}): Promise<{ ok: boolean; results: StepResult[] }> {
+  now?: () => Date;
+}): Promise<RunSummary> {
+  const now = options.now ?? (() => new Date());
+  const run = options.runId;
+  const startedAt = now();
   const results: StepResult[] = [];
   let ok = true;
   let lockLost = false;
+  const record = (result: StepResult) => {
+    results.push(result);
+    const base = { run, step: result.step };
+    if (result.status === "ok") {
+      options.log({
+        level: "info",
+        msg: "maintenance step done",
+        ...base,
+        count: result.count,
+        durationMs: result.durationMs,
+      });
+    } else if (result.status === "skipped") {
+      options.log({
+        level: "info",
+        msg: "maintenance step skipped",
+        ...base,
+        reason: result.reason,
+      });
+    } else if (result.status === "failed") {
+      options.log({
+        level: "error",
+        msg: "maintenance step failed",
+        ...base,
+        durationMs: result.durationMs,
+        error: result.error,
+      });
+    } else {
+      options.log({ level: "warn", msg: "maintenance step not run", ...base });
+    }
+  };
   for (const step of options.steps) {
     if (lockLost) {
-      results.push({ step: step.name, status: "not_run" });
+      record({ step: step.name, status: "not_run" });
       continue;
     }
     if (!(await options.lock.check())) {
@@ -151,28 +223,40 @@ export async function runMaintenance(options: {
       options.log({
         level: "error",
         msg: "run lock lost; remaining steps not run",
+        run,
         step: step.name,
       });
-      results.push({ step: step.name, status: "not_run" });
+      record({ step: step.name, status: "not_run" });
       continue;
     }
     if ("skip" in step) {
-      results.push({ step: step.name, status: "skipped", reason: step.skip });
+      record({ step: step.name, status: "skipped", reason: step.skip });
       continue;
     }
     options.onStep?.(step.name);
+    const began = now().getTime();
     try {
-      results.push({ step: step.name, status: "ok", count: await step.run() });
+      const count = await step.run();
+      record({ step: step.name, status: "ok", count, durationMs: now().getTime() - began });
     } catch (error) {
       ok = false;
-      const safe = safeError(error);
-      options.log({ level: "error", msg: "maintenance step failed", step: step.name, error: safe });
-      results.push({ step: step.name, status: "failed", error: safe });
+      record({
+        step: step.name,
+        status: "failed",
+        error: safeError(error),
+        durationMs: now().getTime() - began,
+      });
     }
   }
+  const finishedAt = now();
+  const durationMs = finishedAt.getTime() - startedAt.getTime();
   options.log({
     level: ok ? "info" : "error",
     msg: ok ? "maintenance complete" : "maintenance finished with failures",
+    run,
+    startedAt: startedAt.toISOString(),
+    finishedAt: finishedAt.toISOString(),
+    durationMs,
     steps: Object.fromEntries(
       results.map((r) => [
         r.step,
@@ -180,7 +264,7 @@ export async function runMaintenance(options: {
       ]),
     ),
   });
-  return { ok, results };
+  return { ok, results, startedAt, finishedAt, durationMs };
 }
 
 /*
@@ -191,70 +275,4 @@ export function startWatchdog(timeoutMs: number, onTimeout: () => void) {
   const timer = setTimeout(onTimeout, timeoutMs);
   timer.unref();
   return { cancel: () => clearTimeout(timer) };
-}
-
-export type SafeError = {
-  type: string;
-  code?: string;
-  constraint?: string;
-  table?: string;
-  message?: string;
-};
-
-const SQLSTATE = /^[0-9A-Z]{5}$/;
-
-/*
- * What may be logged about an error. Database errors: the SQLSTATE and the
- * names of the table and constraint, never the message or detail (they can
- * quote row values), and never a Drizzle "Failed query" message (it lists
- * the query parameters). Other errors: the message with connection
- * strings, email addresses and long numbers removed.
- */
-export function safeError(error: unknown): SafeError {
-  const chain: unknown[] = [];
-  for (let e: unknown = error; e && chain.length < 5; e = (e as { cause?: unknown }).cause) {
-    chain.push(e);
-  }
-  const top = chain[0];
-  const type =
-    top instanceof Error
-      ? top.constructor?.name && top.constructor.name !== "Error"
-        ? top.constructor.name
-        : top.name || "Error"
-      : typeof top;
-  const database = chain.find(
-    (e) =>
-      typeof (e as { code?: unknown })?.code === "string" &&
-      SQLSTATE.test((e as { code: string }).code),
-  ) as { code: string; constraint?: string; table?: string } | undefined;
-  if (database) {
-    return {
-      type,
-      code: database.code,
-      ...(database.constraint ? { constraint: database.constraint } : {}),
-      ...(database.table ? { table: database.table } : {}),
-    };
-  }
-  // A failed query (Drizzle's error does not set its name): its message lists
-  // the parameters, so nothing from it is logged.
-  if (
-    chain.some(
-      (e) =>
-        (typeof e === "object" && e !== null && ("params" in e || "query" in e)) ||
-        (e instanceof Error && /failed query|params:/i.test(e.message)),
-    )
-  ) {
-    return { type };
-  }
-  const code = (top as { code?: unknown })?.code;
-  const message = top instanceof Error ? redact(top.message) : undefined;
-  return { type, ...(typeof code === "string" ? { code } : {}), ...(message ? { message } : {}) };
-}
-
-function redact(text: string) {
-  return text
-    .replace(/[a-z][a-z0-9+.-]*:\/\/[^\s"']+/gi, "<url>")
-    .replace(/[^\s@"'<>()]+@[^\s@"'<>()]+\.[a-z]{2,}/gi, "<email>")
-    .replace(/\+?\d[\d\s-]{6,}\d/g, "<number>")
-    .slice(0, 200);
 }

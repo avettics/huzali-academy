@@ -190,6 +190,59 @@ Expect `Target: huzali_db@<branch-id> (role huzali_migrator)`, all 8 listed as a
 
 Future migrations use this same command, first without and then with `--apply --confirm`, before deploying code that needs them.
 
+**No database-level grant is needed (finding F16, resolved in code).** drizzle's own migrator always runs `CREATE SCHEMA IF NOT EXISTS "drizzle"`, which PostgreSQL checks against CREATE on the *database* even when the schema exists, so `--apply` as `huzali_migrator` would fail with `42501`. (The `Nothing to apply.` check above passed only because nothing was pending.) `npm run db:migrate` now uses `src/database/apply-migrations.ts` instead:
+- it creates the `drizzle` schema and table only when missing (a new database is set up by the owner, as in §4.2)
+- it records exactly what drizzle records (same hash and timestamp; tested against drizzle's migrator in both directions)
+- it commits one migration per transaction
+
+So `huzali_migrator` keeps only CONNECT (and PUBLIC's TEMP) on the database, and the roles script is unchanged.
+
+Rehearsed on a disposable PostgreSQL database, following production's exact history:
+1. Migrations 0000–0007 with drizzle's own migrator, as owner.
+2. The roles script, as in §4.3.
+3. A dry run as `huzali_migrator` (0008 PENDING).
+4. `--apply --confirm` as `huzali_migrator`, with no extra grant.
+
+Results:
+- **Privileges:** compared before and after 0008, the only changes are the two new tables. Both are owned by `huzali_migrator`; `huzali_runtime` gets SELECT/INSERT/UPDATE and no DELETE on them. The migrator's role attributes, memberships and database privileges are unchanged, and the runtime role gained nothing on existing tables.
+- **Tests:** a second run applies nothing, and the runtime-role and maintenance-process suites pass on the upgraded database.
+- **Previous build:** the build running now (`4977c9e`) passes its own 146 integration and unit tests on the 0008 schema.
+
+**Migration 0008 (refunds and disputes), pending approval.** It creates new objects only and leaves existing rows untouched:
+- the `refunded` payment status
+- `payment_refunds` and `payment_disputes` (no deletes; amounts, references and final statuses are immutable, enforced by triggers)
+- five reconciliation issue kinds, plus a recorded resolution outcome
+- allocation caps that subtract applied refunds
+- an issue's refund or dispute can no longer be changed
+- `payment_reopenings` (staff reopening payment after a referral to admissions; insert only)
+- staff allocation columns on `payment_allocations` (`allocated_by_admin_id`, `reason`, `request_key`, unique key; immutable once written)
+
+Its enum additions are `IF NOT EXISTS`, so it can be applied again after an emergency rollback.
+
+**Migration runner safeguards** (`src/database/apply-migrations.ts`, tested on PGlite and real PostgreSQL):
+- **One run at a time.** Each run holds a session advisory lock (key `4812031508`) on its direct connection. A concurrent run waits, then sees what the first applied (four concurrent runs on an empty database: every migration applied and recorded exactly once). `npm run db:migrate` refuses a pooled (`-pooler`) host, where a session lock would not hold.
+- **History integrity.** Before anything runs, it refuses if an applied migration matches no local file, if a file was edited after it was applied (hash), or if an older migration is missing below the newest applied one. Nothing is changed when it refuses.
+- **Failure recovery.** Each migration is one transaction with its bookkeeping row. A failing migration leaves no objects and no row, and the lock is released; fixing the file and running again applies it once.
+
+The staging rehearsal (below) is still required before production approval.
+
+**Upgrade sequence** (staging first, then production; each step only with approval):
+1. In Neon, create a branch of the database named `pre-0008-<date>` as the restore point. Neon branches are copy-on-write; confirm the plan has a branch to spare. Note the time; the Free plan's 6-hour point-in-time window is a second fallback.
+2. Dry run as `huzali_migrator` (`DATABASE_URL_UNPOOLED` = the migrator's direct URL). Expect 0000–0007 applied and 0008 PENDING.
+3. `npm run db:migrate -- --apply --confirm <database>@<branch-id>`. Expect `Applied 1 migration(s)`.
+4. Dry run again. Expect `Nothing to apply.`
+5. Deploy the API and maintenance builds that use 0008.
+6. Check `/ready`, the admin Finance → Payments page, and one maintenance run (`refundChecks` and `disputeChecks` are skipped while there is no Paystack key).
+
+**Rollback and recovery:**
+
+| Situation | Action |
+|---|---|
+| The new build misbehaves | Redeploy the previous build. It runs unchanged on the 0008 schema (tested), so the schema stays. This is the normal rollback. |
+| Step 3 fails | Nothing to undo: each migration is one transaction, so a failure leaves 0007 exactly as it was (tested). Fix and repeat. |
+| The 0008 schema itself must go, before any refund or dispute data exists | As `huzali_migrator`: `psql "$MIGRATOR_DIRECT_URL" -v ON_ERROR_STOP=1 -f api/docs/database/rollback-0008.sql`. One transaction. It refuses once 0008 holds any data. It leaves the unused enum labels, which PostgreSQL can't drop; everything else matches 0007 (tested), and 0008 can be applied again. |
+| Data damaged, or 0008 holds data and must be undone | Restore from the `pre-0008` branch, or Neon's point-in-time restore within 6 hours. Financial history is never deleted by hand. |
+
 ### 4.5 Least-privilege tests
 The tests write rows, so they refuse any database not named `huzali_roles_test*`. Never point them at `huzali_db`.
 
@@ -331,7 +384,7 @@ Then the Clerk user must be an active administrator in `huzali_db`.
 
 **CORS:** only `https://www.huzali.academy` may call the public Academy endpoints. The bare `huzali.academy` redirects to `www`, so it isn't needed.
 
-### 5.3 Scheduled maintenance (Railway service `huzali-maintenance`) **(tested; not yet deployed)**
+### 5.3 Scheduled maintenance (Railway service `huzali-maintenance`) **(deployed 2026-12-19; refund and dispute steps local only, not deployed)**
 The same build as the API, started as a cron job: `dist/maintenance.js` (`api/scripts/maintenance.ts`, logic in `api/src/modules/maintenance/run.ts`).
 
 **What each run does:**
@@ -340,6 +393,8 @@ The same build as the API, started as a cron job: `dist/maintenance.js` (`api/sc
 |---|---|---|
 | `paystackEvents`: retry stored Paystack webhooks | skipped | nothing |
 | `paymentChecks`: re-check payments in progress with Paystack | skipped | nothing |
+| `refundChecks`: re-check open refunds, and look up the last 7 days of refunds, with Paystack (read only) | skipped | `payment_refunds`; applies a processed refund once; opens reconciliation issues for staff |
+| `disputeChecks`: the same for disputes and chargebacks | skipped | `payment_disputes`, reconciliation issues |
 | `lapseUnpaid`: lapse applications whose payment window ended unpaid | runs; **never** lapses one with an unresolved payment attempt | `applications`, `fee_obligations`, an `application.lapsed` audit event |
 | `pruneRateLimits`: delete rate-limit counters older than 24 h (approved 2026-12-20) | runs | deletes old `rate_limit_buckets` rows |
 | `redactClosed`: redact closed applications past the retention period | does nothing until an administrator sets `dataRetention.closedApplicationMonths` | nothing |
@@ -357,12 +412,18 @@ Every step keeps its own transactions, row locks and idempotency, so repeating a
   - each statement is limited to 2 minutes, so a blocked query fails its own step
   - an 8-minute watchdog (`MAINTENANCE_TIMEOUT_SECONDS`, default 480; leave it unset) logs `maintenance timed out` with the step name, closes connections within 5 s, and exits 1
   - a statement already running on the server when the watchdog fires may still finish; every step is idempotent, so that is safe
-- **Logs.** One JSON line per run, plus one per failed step. They contain step names, counts and error codes (SQLSTATE, table and constraint names) only. Connection strings, query parameters, database error messages and details, email addresses and phone numbers are never logged (tested).
+- **Logs.** JSON lines, all carrying the same run id (`run`, a random UUID):
+  - `maintenance started` (with `startedAt`, and Railway's deployment id when set)
+  - one line per step: `maintenance step done` (`count`, `durationMs`), `maintenance step skipped` (`reason`), `maintenance step failed` (`durationMs`, error code) or `maintenance step not run`
+  - the summary, `maintenance complete` or `maintenance finished with failures` (`startedAt`, `finishedAt`, `durationMs`, `steps`)
+  - `maintenance exiting` with the `exitCode` the process is about to return (0 success or skipped for overlap; 1 failure, timeout or bad configuration)
+- **Database connections** are named `application_name = huzali-maintenance`, so a run shows up as such in `pg_stat_activity` (tested).
+- **Log content.** The lines contain step names, counts and error codes (SQLSTATE, table and constraint names) only. Connection strings, query parameters, database error messages and details, email addresses and phone numbers are never logged (tested).
 - **Configuration** (`loadMaintenanceConfig`):
   - Only `NODE_ENV` and `DATABASE_URL` are needed. No Clerk keys, no `RATE_LIMIT_SECRET` (pruning goes by age), no site addresses.
-  - Paystack keys get exactly the API's rules (shared code). A test key in production still needs `PAYSTACK_ALLOW_TEST_MODE_IN_PRODUCTION=true`, and `ACADEMY_URL` (https) becomes required once a key is set.
+  - Paystack keys get exactly the API's rules (shared code). A test key in production still needs `PAYSTACK_ALLOW_TEST_MODE_IN_PRODUCTION=true`. `ACADEMY_URL` is **not** needed: the job gets a read-only Paystack client (verify a transaction, list and fetch refunds and disputes) and can't start a checkout or a refund.
   - The API's own production requirements are unchanged (tested).
-- **Privileges.** It runs as `huzali_runtime` with the existing grants: its only delete is on `rate_limit_buckets`, one of the six allowed tables. No migration or grant change is needed. It uses 3 connections (the lock plus a pool of 2).
+- **Privileges.** It runs as `huzali_runtime` with the existing grants (migration 0008 gives the two new tables the same default grants, with no delete): its only delete is on `rate_limit_buckets`, one of the six allowed tables. No migration or grant change is needed. It uses 3 connections (the lock plus a pool of 2).
 
 **Railway service settings:**
 
@@ -386,7 +447,7 @@ Every step keeps its own transactions, row locks and idempotency, so repeating a
 | `NODE_ENV` | `production` |
 | `DATABASE_URL` | the runtime role's **direct** URL: `bash ~/huzali-railway-copy.sh MAINTENANCE_DATABASE_URL`. The helper builds it from the saved pooled URL, signs in once to confirm `huzali_runtime` on `huzali_db@br-jolly-pine-bhqtsc3g`, then copies it without displaying it. Add `--check` to verify without copying |
 
-When live payments are approved, add the API's Paystack variables (`PAYSTACK_SECRET_KEY`, `PAYSTACK_MODE`, and `PAYSTACK_WEBHOOK_SECRET` if used) plus `ACADEMY_URL=https://www.huzali.academy` to this service too.
+When live payments are approved, add `PAYSTACK_SECRET_KEY` and `PAYSTACK_MODE` to this service too (no `ACADEMY_URL`, no webhook secret: the job never receives webhooks).
 
 **Deploy:**
 1. In the production project, select New → GitHub Repo → `avettics/huzali-academy`, and rename the service `huzali-maintenance`.
@@ -396,11 +457,13 @@ When live payments are approved, add the API's Paystack variables (`PAYSTACK_SEC
 
 **Verify after the first scheduled run:**
 - The run in Railway shows Completed (exit 0).
-- Its log is a single line:
+- Its log starts with `maintenance started` and ends with `maintenance exiting` and `"exitCode":0`, all with one `run` id. The summary line before it looks like:
 
   ```
-  {"level":"info","msg":"maintenance complete","steps":{"paystackEvents":"skipped","paymentChecks":"skipped","lapseUnpaid":0,"pruneRateLimits":"done","redactClosed":0}}
+  {"level":"info","msg":"maintenance complete","run":"…","startedAt":"…","finishedAt":"…","durationMs":412,"steps":{"paystackEvents":"skipped","paymentChecks":"skipped","refundChecks":"skipped","disputeChecks":"skipped","lapseUnpaid":0,"pruneRateLimits":"done","redactClosed":0}}
   ```
+
+- Runs take under a second, so a live watch of `pg_stat_activity` usually misses them. To confirm one from the database side, compare `pg_stat_user_tables.last_seq_scan` / `last_idx_scan` for `operational_settings`, `applications` and `rate_limit_buckets` with the run time (and `pg_postmaster_start_time()`, since the run wakes the compute). The exit status comes from Railway, never from database activity.
 
 - In the database:
   - no new audit events
@@ -482,9 +545,8 @@ Staging shares no data, credentials, payments or administrators with production.
 | `NODE_ENV` | `production` |
 | `DATABASE_URL` | staging runtime role, **direct** URL |
 | `PAYSTACK_SECRET_KEY`, `PAYSTACK_MODE`, `PAYSTACK_ALLOW_TEST_MODE_IN_PRODUCTION` | same as the staging API |
-| `ACADEMY_URL` | the Academy branch URL |
 
-`ACADEMY_URL` is required here only because the shared Paystack settings include the checkout return address. The job never starts a checkout; only an applicant's payment start uses that address. A follow-up code change can drop this requirement. Until then, set it to the same value as the API.
+No `ACADEMY_URL`: the job's Paystack access is read-only (verification and reconciliation) and never needs the checkout return address.
 
 **Vercel → Preview environment, scoped to branch `staging` only:**
 - Academy: `NEXT_PUBLIC_API_URL=https://<staging API>.up.railway.app`
@@ -543,7 +605,7 @@ Staging shares no data, credentials, payments or administrators with production.
    - publish the intake
 10. **Run the test plan below and record the results.**
 
-### Test plan (staging, Paystack test mode): 33 cases
+### Test plan (staging, Paystack test mode): 50 cases
 Test cards are from [Paystack's test payments page](https://paystack.com/docs/payments/test-payments/). Expiry: any future date. M-Pesa here is Paystack's **simulation**, not real M-Pesa.
 
 | # | Case | How | Expected |
@@ -568,7 +630,7 @@ Test cards are from [Paystack's test payments page](https://paystack.com/docs/pa
 | 18 | Lapse | set a short `applications.paymentWindowHours`, leave an application unpaid | lapsed by the maintenance job; never lapsed while a checkout is unresolved |
 | 19 | Acceptance gate | accept unpaid, then paid | refused until paid (or waived), then allowed |
 | 20 | Enrolment | enrol accepted and paid, then into a full class | enrolled; full class refused |
-| 21 | Refund outcome (Paystack side) | pay with 4084 0800 0067 1803 / 180 (refund fails) or 4084 0800 0067 1902 / 190 (needs attention), then refund in the Paystack test dashboard | Paystack shows the stated refund outcome; our records change only when staff reverse the payment (case 31); see the refund gap below |
+| 21 | Refund webhook subscription | before cases 34–40, confirm the test webhook URL receives `refund.*` and `charge.dispute.*` events (they arrive at the same URL as `charge.success`) | events stored in `payment_provider_events` |
 | 22 | Logs and audit | review Railway logs and the admin audit log | no card data, no secret keys, no applicant details in logs; every money change audited |
 | 23 | Isolation | throughout | production `https://api.huzali.com/v1/webhooks/paystack` still 404; production tables unchanged; no staging admin in production |
 
@@ -577,23 +639,37 @@ Test cards are from [Paystack's test payments page](https://paystack.com/docs/pa
 | 26 | Applicant link | call payment start or check with a missing, wrong or expired applicant link | 401; nothing revealed about any application |
 | 27 | Unknown reference | send a correctly signed test webhook (HMAC-SHA512 with the test secret) for a reference staging never created | 200; stored; verification finds no matching attempt; nothing recorded or allocated |
 | 28 | Staff re-check | admin → payment attempt → Check with Paystack | status refreshed from Paystack; no duplicate payment |
-| 29 | Resolve an issue | resolve the case 11 / 24 issues with a note | issue resolved; resolution audited; money records unchanged |
+| 29 | Resolve an issue | resolve the case 11 / 24 issues with the outcome "Acknowledged" and a note | issue resolved; outcome and note audited; money records unchanged |
 | 30 | Waiver | waive an unpaid registration fee (`academy.fees.manage`) | fee waived; acceptance then allowed; audited |
 | 31 | Staff reversal | reverse a confirmed test payment (`academy.payments.manage`) | allocation removed, balance owed again, audited; a second reversal is refused |
 | 32 | Permissions | as a second staging admin **without** `academy.payments.manage` / `academy.fees.manage` | payment attempts, issues, re-check, reversal and waiver all refused (403); with only `academy.applications.read`, no money actions |
-| 33 | Balance | after each case, open the application balance | owed, paid and waived totals match the payments and allocations |
+| 33 | Balance | after each case, open the application balance | owed, paid, refunded and waived totals match the payments and allocations |
+| 34 | Full refund | pay with a success card, then refund the full amount in the Paystack test dashboard | refund recorded pending → processed; payment becomes Refunded; allocation reversed (kept); fee owed again; "Refunded" issue for staff; applicant sees the fee under review and can't pay again until staff resolve it; application status unchanged; admin shows paid, refunded, still counts (0) and the hold |
+| 35 | Partial refund | refund part of a payment | payment stays confirmed; the refund comes off that payment's own allocation (a smaller allocation replaces it, the old one kept reversed); the fee is owed for the refunded part only; issue for staff; a second partial refund that would exceed the payment is not applied ("Refund doesn't match") |
+| 36 | Failed refund | pay with 4084 0800 0067 1803 / 180, then refund | refund recorded as failed; money still counted as paid; "Refund failed" issue |
+| 37 | Refund needs attention | pay with 4084 0800 0067 1902 / 190, then refund | refund recorded as needs-attention, nothing applied; issue for staff; later Paystack outcome picked up by webhook or `refundChecks` |
+| 38 | Missed refund webhook | clear the webhook URL, refund, restore it | `refundChecks` records the refund within 10 min |
+| 39 | Dispute | raise a dispute on a test payment if the test dashboard allows it, then accept or decline it | dispute recorded; "Dispute opened" then "Dispute resolved" issues; application and enrolment unchanged |
+| 40 | Staff refund check | admin → application → Payments, refunds and disputes → Check with Paystack | refunds and disputes refreshed from Paystack; nothing applied twice; audited |
+| 41 | Reopen payment | resolve case 34's issue with "Reopen payment", then pay again as the applicant | the applicant can pay; new payment window shown (resolution + `applications.paymentWindowHours`); paid once; outcome audited |
+| 42 | Refer to admissions | after another full refund, resolve with "Refer to admissions"; run maintenance past the original window | the applicant can't pay; the application is not lapsed; admin shows "Referred to admissions" |
+| 43 | Reversal after a partial refund | after case 35, reverse the payment (case 31) | the reversal audit shows the amount, the refunded part and only the remainder reversed; the fee is owed once in full; a refund completing afterwards changes no balance |
+| 44 | Outcome checks | try "Nothing is owed" while the fee is owed, and "Payment reversed" on a dispute before reversing | both refused with an explanation; nothing changes |
+| 45 | Reopen after referral | refer a refunded application to admissions, then admin → application → Reopen payment, with a reason | applicant can pay in a new window; application status unchanged; audited; a second reopen is refused |
+| 46 | Reopen refused | reopen while a refund issue is open, the fee is waived, or the application is withdrawn | refused with an explanation; nothing recorded |
+| 47 | Allocate unallocated money | pay twice, accept, then Allocate the second payment to tuition with a reason | fee paid down by the amount; earlier allocation kept (reversed) and replaced; audited; fee settled when fully paid |
+| 48 | Allocation limits | allocate more than the fee owes or the payment holds; another application's fee; a refunded payment; during a pending refund or open dispute | each refused; balances unchanged |
+| 49 | Lost dispute without a refund record | dispute resolved as accepted, no refund recorded; try "Acknowledged" | refused (refund missing); maintenance rechecks every 10 minutes; once the refund is recorded it is applied once and acknowledging works; or staff reverse the payment |
+| 50 | Overlap | staff reversal, then the dispute's refund arrives | recorded; no balance change; nothing counted twice |
+
+M-Pesa refunds: record whether the test dashboard offers a refund for a simulated M-Pesa payment. If not, M-Pesa refunds stay untested.
 
 **Not reproducible with Paystack's hosted test checkout:** amount, currency and mode mismatches. The amount is fixed by our server and the mode by the key. These are covered by the automated suites:
 - `tests/integration/online-payments.test.ts` (mocked Paystack)
 - the integrity triggers that make payments immutable and stop over-allocation (`tests/integration/integrity.test.ts`)
 - the runtime role's inability to delete or rewrite financial records (`tests/postgres/runtime-role.test.ts`)
 
-**Known gap: Paystack refunds.** The `provider_reversed` issue type exists, but nothing raises it yet, so a refund made in Paystack's dashboard is **not** picked up automatically. Until that's built:
-- refund only in the Paystack dashboard
-- then record it with the admin reversal (case 31)
-- check both sides match
-
-Case 21 confirms how Paystack's refund test cards behave on Paystack's side only.
+**Refunds are started only in Paystack's dashboard.** The system records them (webhooks, `refundChecks`, the staff check button) but never starts a refund. Accepted applications and enrolled students are never changed by a refund or dispute: staff resolve each issue with an outcome (reopen payment, nothing owed, refer to admissions; for a lost dispute, payment reversed). A dispute changes no balance by itself; money returned through it arrives as a refund. Refund and dispute handling needs migration 0008.
 
 Pass criteria:
 - every case behaves as expected

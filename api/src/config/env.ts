@@ -117,12 +117,21 @@ const schema = z
   })
   .superRefine((env, ctx) => checkPaystack(env, ctx));
 
-export type PaystackConfig = {
+/*
+ * What reading from Paystack needs: verifying transactions and looking up
+ * refunds and disputes. The maintenance job gets only this, so it cannot
+ * start a checkout.
+ */
+export type PaystackVerifyConfig = {
   secretKey: string;
   mode: "test" | "live";
+  apiUrl: string;
+};
+
+/* The API's full Paystack settings: verification plus hosted checkout and webhooks. */
+export type PaystackConfig = PaystackVerifyConfig & {
   /* Set: the timestamped scheme; null: the secret-key scheme. */
   webhookSecret: string | null;
-  apiUrl: string;
   checkoutHosts: string[];
   /* Where Paystack returns the applicant after checkout. */
   callbackUrl: string;
@@ -201,8 +210,9 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
 
 /*
  * The scheduled maintenance job's settings: only what it uses. It never
- * serves HTTP or verifies administrators, so Clerk, the rate-limit secret
- * (pruning goes by age) and the site addresses are not required. The
+ * serves HTTP, verifies administrators or starts a checkout, so Clerk, the
+ * rate-limit secret (pruning goes by age) and the site addresses are not
+ * required. The
  * Paystack rules are the API's own (checkPaystack), so a key the API
  * would refuse is refused here too.
  */
@@ -216,8 +226,6 @@ const maintenanceSchema = z
     DATABASE_URL_UNPOOLED: z.string().min(1).optional(),
     /* Watchdog. Leave unset in production: 480 s, inside a 10-minute schedule. */
     MAINTENANCE_TIMEOUT_SECONDS: z.coerce.number().int().min(1).max(540).default(480),
-    /* Only needed once a Paystack key is set (the checkout return address). */
-    ACADEMY_URL: url.optional(),
     ...paystackFields,
   })
   .superRefine((env, ctx) => {
@@ -240,29 +248,18 @@ const maintenanceSchema = z
         });
       }
     }
-    if (env.PAYSTACK_SECRET_KEY) {
-      if (!env.ACADEMY_URL) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["ACADEMY_URL"],
-          message: "Required when a Paystack key is set.",
-        });
-      } else if (env.NODE_ENV === "production" && !env.ACADEMY_URL.startsWith("https://")) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["ACADEMY_URL"],
-          message: "Must use https in production.",
-        });
-      }
-    }
   });
 
 export type MaintenanceConfig = {
   env: "development" | "test" | "production";
   databaseUrl: string;
   timeoutMs: number;
-  /* Null until a Paystack key is configured: the payment steps are skipped. */
-  paystack: PaystackConfig | null;
+  /*
+   * Null until a Paystack key is configured: the payment steps are skipped.
+   * Verification settings only: maintenance never starts a checkout, so it
+   * needs no return address (ACADEMY_URL) or checkout hosts.
+   */
+  paystack: PaystackVerifyConfig | null;
 };
 
 /* Parses the maintenance job's environment. Errors name variables, never values. */
@@ -281,10 +278,7 @@ export function loadMaintenanceConfig(source: NodeJS.ProcessEnv = process.env): 
       ? {
           secretKey: env.PAYSTACK_SECRET_KEY,
           mode: env.PAYSTACK_MODE,
-          webhookSecret: env.PAYSTACK_WEBHOOK_SECRET ?? null,
           apiUrl: env.PAYSTACK_API_URL,
-          checkoutHosts: env.PAYSTACK_CHECKOUT_HOSTS,
-          callbackUrl: `${env.ACADEMY_URL}/apply/application`,
         }
       : null,
   };

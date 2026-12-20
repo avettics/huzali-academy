@@ -3867,6 +3867,7 @@ export interface paths {
                                         [key: string]: {
                                             outstandingMinor: number;
                                             creditMinor: number;
+                                            refundedMinor: number;
                                         };
                                     };
                                 };
@@ -4076,6 +4077,7 @@ export interface paths {
                                     [key: string]: {
                                         outstandingMinor: number;
                                         creditMinor: number;
+                                        refundedMinor: number;
                                     };
                                 };
                             };
@@ -4829,7 +4831,7 @@ export interface paths {
         };
         /**
          * Payment issues needing staff attention
-         * @description Mismatched amounts, duplicate payments, payments after an application or intake closed. Open issues by default.
+         * @description Mismatched amounts, duplicate payments, payments after an application or intake closed, refunds and disputes. Open issues by default.
          *
          *     Requires permission `academy.payments.manage`.
          */
@@ -4855,7 +4857,7 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 /** @enum {string} */
-                                kind: "amount_mismatch" | "currency_mismatch" | "mode_mismatch" | "duplicate_success" | "paid_after_close" | "provider_reversed";
+                                kind: "amount_mismatch" | "currency_mismatch" | "mode_mismatch" | "duplicate_success" | "paid_after_close" | "provider_reversed" | "refund_needs_attention" | "refund_failed" | "refund_unmatched" | "dispute_opened" | "dispute_resolved";
                                 /** @enum {string} */
                                 status: "open" | "resolved";
                                 /** Format: uuid */
@@ -4864,6 +4866,8 @@ export interface paths {
                                 /** Format: uuid */
                                 paymentAttemptId: string;
                                 paymentId: string | null;
+                                refundId: string | null;
+                                disputeId: string | null;
                                 details: {
                                     [key: string]: unknown;
                                 };
@@ -4871,6 +4875,8 @@ export interface paths {
                                 createdAt: string;
                                 resolvedAt: string | null;
                                 resolutionNote: string | null;
+                                resolutionOutcome: ("payment_reopened" | "fee_not_outstanding" | "refer_to_admissions" | "payment_reversed" | "acknowledged") | null;
+                                outcomes: ("payment_reopened" | "fee_not_outstanding" | "refer_to_admissions" | "payment_reversed" | "acknowledged")[];
                             }[];
                         };
                     };
@@ -4928,7 +4934,7 @@ export interface paths {
         put?: never;
         /**
          * Record how a payment issue was dealt with
-         * @description Changes no money; refunds are a separate, future process.
+         * @description Records the outcome staff chose (one of the issue's `outcomes`) and a note. Changes no money, application or enrolment. For a refund issue the outcome decides the applicant's payment: payment_reopened lets them pay what is owed in a new payment window; refer_to_admissions keeps payment closed and the application from lapsing until admissions decide; fee_not_outstanding when nothing is owed. Refunds are made in the Paystack dashboard and reconciled automatically.
          *
          *     Requires permission `academy.payments.manage`.
          */
@@ -4944,6 +4950,8 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
+                        /** @enum {string} */
+                        outcome: "payment_reopened" | "fee_not_outstanding" | "refer_to_admissions" | "payment_reversed" | "acknowledged";
                         note: string;
                     };
                 };
@@ -4961,6 +4969,230 @@ export interface paths {
                                 id: string;
                                 /** @enum {string} */
                                 status: "resolved";
+                                /** @enum {string} */
+                                outcome: "payment_reopened" | "fee_not_outstanding" | "refer_to_admissions" | "payment_reversed" | "acknowledged";
+                                /** @enum {string} */
+                                paymentHold: "none" | "review" | "admissions" | "reopened";
+                            };
+                        };
+                    };
+                };
+                /** @description Client error */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: Record<string, never>;
+                                requestId: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Server error */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: Record<string, never>;
+                                requestId: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/academy/applications/{applicationId}/refunds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * An application's refunds and disputes
+         * @description As reported by Paystack's Refund and Dispute APIs. A processed refund is applied once: the payment counts for less and any fee it no longer covers is outstanding again.
+         *
+         *     Requires permission `academy.payments.manage`.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    applicationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                payments: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    reference: string | null;
+                                    method: string;
+                                    /** @enum {string} */
+                                    status: "pending" | "confirmed" | "failed" | "reversed" | "refunded";
+                                    amountMinor: number;
+                                    currency: string;
+                                    receivedAt: string | null;
+                                    /** Format: date-time */
+                                    createdAt: string;
+                                    refundedMinor: number;
+                                    pendingRefundMinor: number;
+                                    remainingMinor: number;
+                                    allocatedMinor: number;
+                                    unallocatedMinor: number;
+                                    openIssues: number;
+                                }[];
+                                hold: {
+                                    /** @enum {string} */
+                                    state: "none" | "review" | "admissions" | "reopened";
+                                    paymentDueAt: string | null;
+                                };
+                                refunds: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    paymentId: string;
+                                    providerRefundId: string;
+                                    amountMinor: number;
+                                    currency: string;
+                                    /** @enum {string} */
+                                    status: "pending" | "processing" | "needs_attention" | "failed" | "processed";
+                                    providerStatus: string;
+                                    refundedAt: string | null;
+                                    appliedAt: string | null;
+                                    /** Format: date-time */
+                                    lastCheckedAt: string;
+                                    /** Format: date-time */
+                                    createdAt: string;
+                                }[];
+                                disputes: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    paymentId: string;
+                                    providerDisputeId: string;
+                                    status: string;
+                                    resolution: string | null;
+                                    refundAmountMinor: number | null;
+                                    currency: string | null;
+                                    dueAt: string | null;
+                                    resolvedAt: string | null;
+                                    /** Format: date-time */
+                                    lastCheckedAt: string;
+                                    /** Format: date-time */
+                                    createdAt: string;
+                                }[];
+                            };
+                        };
+                    };
+                };
+                /** @description Client error */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: Record<string, never>;
+                                requestId: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Server error */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: Record<string, never>;
+                                requestId: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/academy/applications/{applicationId}/refunds/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check refunds and disputes with Paystack
+         * @description Looks up the refunds and known disputes of the application's online payments with Paystack now and records what Paystack reports. Reads only: refunds cannot be started here.
+         *
+         *     Requires permission `academy.payments.manage`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    applicationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                payments: number;
+                                refunds: number;
+                                disputes: number;
                             };
                         };
                     };
@@ -5045,6 +5277,190 @@ export interface paths {
                     content: {
                         "application/json": {
                             data: unknown;
+                        };
+                    };
+                };
+                /** @description Client error */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: Record<string, never>;
+                                requestId: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Server error */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: Record<string, never>;
+                                requestId: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/academy/payments/{paymentId}/allocations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Allocate a payment's unallocated money to a fee
+         * @description Staff allocate money a confirmed payment holds but no fee uses (for example a second payment) to an outstanding fee of the same application, up to what the payment still has and what the fee still owes. Never automatic. Refused while a refund or dispute of the payment is open. The original records are kept: an existing allocation of the payment to the same fee is replaced by a combined one, never edited. Send a new requestKey per request: a retry with the same key returns the first result and changes nothing.
+         *
+         *     Requires permission `academy.payments.manage`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    paymentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        obligationId: string;
+                        amount: string;
+                        reason: string;
+                        /** Format: uuid */
+                        requestKey: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                allocationId: string;
+                                amountMinor: number;
+                                allocatedMinor: number;
+                                replayed: boolean;
+                            };
+                        };
+                    };
+                };
+                /** @description Client error */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: Record<string, never>;
+                                requestId: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Server error */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: Record<string, never>;
+                                requestId: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/academy/applications/{applicationId}/payment/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reopen payment after a referral to admissions
+         * @description For an application whose payment was referred to admissions: lets the applicant pay the registration fee they still owe, in a new payment window. Refused while a payment attempt is in progress or the fee is not owed. Changes no application or enrolment status.
+         *
+         *     Requires permission `academy.payments.manage`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    applicationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                paymentHold: "none" | "review" | "admissions" | "reopened";
+                                /** Format: date-time */
+                                paymentDueAt: string;
+                            };
                         };
                     };
                 };

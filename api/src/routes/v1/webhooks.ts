@@ -3,6 +3,7 @@ import type { FastifyInstance } from "fastify";
 import type { Database } from "@/database/types";
 import type { PaystackClient } from "@/modules/payments/paystack";
 import { processEvent, storeEvent } from "@/modules/payments/webhooks";
+import { loggableError } from "@/shared/safe-error";
 
 /*
  * Inbound provider webhooks, in their own plugin scope: a raw-body JSON
@@ -46,7 +47,10 @@ export function webhookRoutes(
         // After the reply; failures stay on the event for the reconciliation run.
         setImmediate(() => {
           processEvent(db, paystack, event).catch((error: unknown) =>
-            request.log.error({ err: error, eventId: event.id }, "webhook processing failed"),
+            request.log.error(
+              { error: loggableError(error), eventId: event.id },
+              "webhook processing failed",
+            ),
           );
         });
       }

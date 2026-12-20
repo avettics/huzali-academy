@@ -2,11 +2,9 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 
-import { drizzle } from "drizzle-orm/node-postgres";
-import { migrate } from "drizzle-orm/node-postgres/migrator";
 import pg from "pg";
 
-import { migrateEach } from "../src/database/migrate-each";
+import { applyMigrations } from "../src/database/apply-migrations";
 
 /*
  * Applies pending migrations, only to the database you name.
@@ -25,6 +23,11 @@ const { values } = parseArgs({
 });
 const url = process.env.DATABASE_URL_UNPOOLED;
 if (!url) throw new Error("DATABASE_URL_UNPOOLED is not set.");
+// Session advisory locks need a direct connection; a pooled (PgBouncer)
+// host would let the lock and the migration land on different sessions.
+if (new URL(url).hostname.includes("-pooler")) {
+  throw new Error("DATABASE_URL_UNPOOLED points at a pooled host; use the direct endpoint.");
+}
 
 type Journal = { entries: { tag: string; when: number }[] };
 const journal = JSON.parse(readFileSync("drizzle/meta/_journal.json", "utf8")) as Journal;
@@ -78,9 +81,14 @@ if (!pending.length) {
 } else if (values.confirm !== target) {
   throw new Error(`--confirm must be exactly "${target}".`);
 } else {
-  const pool = new pg.Pool({ connectionString: url, max: 1, enableChannelBinding: true });
-  // One transaction per migration (see src/database/migrate-each.ts).
-  await migrateEach((folder) => migrate(drizzle(pool), { migrationsFolder: folder }));
-  await pool.end();
-  console.log(`Applied ${pending.length} migration(s) to ${target}.`);
+  const client = new pg.Client({ connectionString: url, enableChannelBinding: true });
+  await client.connect();
+  try {
+    // One transaction per migration; never needs CREATE on the database
+    // (see src/database/apply-migrations.ts).
+    const applied = await applyMigrations(client);
+    console.log(`Applied ${applied} migration(s) to ${target}.`);
+  } finally {
+    await client.end();
+  }
 }

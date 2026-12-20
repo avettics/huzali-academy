@@ -29,8 +29,35 @@ type Transaction = {
   paid_at: string | null;
 };
 
+type FakeRefund = {
+  id: number;
+  transaction: number;
+  amount: number;
+  currency: string;
+  status: string;
+  domain: string;
+  dispute: number | null;
+  refunded_at: string | null;
+  createdAt: string;
+};
+
+type FakeDispute = {
+  id: number;
+  transaction: { id: number; reference: string; amount: number; currency: string };
+  status: string;
+  resolution: string | null;
+  refund_amount: number | null;
+  currency: string;
+  domain: string;
+  dueAt: string | null;
+  resolvedAt: string | null;
+  createdAt: string;
+};
+
 /* Unique across fake instances, as Paystack's transaction ids are. */
 let nextTransactionId = 5_000_000 + Math.floor(Math.random() * 1_000_000) * 1000;
+let nextRefundId = 7_000_000 + Math.floor(Math.random() * 1_000_000) * 1000;
+let nextDisputeId = 9_000_000 + Math.floor(Math.random() * 1_000_000) * 1000;
 
 export class FakePaystack {
   transactions = new Map<string, Transaction>();
@@ -38,7 +65,11 @@ export class FakePaystack {
   /* Set to make the next calls fail. */
   failInitialize: "network" | "server" | "rejected" | null = null;
   failVerify: "network" | "server" | null = null;
+  /* Makes refund and dispute lookups fail. */
+  failLookups: "network" | "server" | null = null;
   checkoutHost = "checkout.paystack.com";
+  refunds = new Map<number, FakeRefund>();
+  disputes = new Map<number, FakeDispute>();
 
   constructor(readonly mode: "test" | "live" = "test") {}
 
@@ -70,6 +101,109 @@ export class FakePaystack {
     Object.assign(transaction, { status: "success", channel: "card", ...outcome });
     if (transaction.status === "success") transaction.paid_at = new Date().toISOString();
     return transaction;
+  }
+
+  /*
+   * A refund of a transaction, as made in the Paystack dashboard. The fake
+   * does not enforce Paystack's limits, so tests can simulate inconsistent
+   * reports.
+   */
+  refund(
+    reference: string,
+    options: { amount?: number; status?: string; currency?: string; dispute?: number } = {},
+  ) {
+    const transaction = this.transactions.get(reference);
+    if (!transaction) throw new Error(`No fake transaction ${reference}`);
+    const refund: FakeRefund = {
+      id: nextRefundId++,
+      transaction: transaction.id,
+      amount: options.amount ?? transaction.amount,
+      currency: options.currency ?? transaction.currency,
+      status: options.status ?? "pending",
+      domain: this.mode,
+      dispute: options.dispute ?? null,
+      refunded_at: options.status === "processed" ? new Date().toISOString() : null,
+      createdAt: new Date().toISOString(),
+    };
+    this.refunds.set(refund.id, refund);
+    return refund;
+  }
+
+  setRefundStatus(id: number, status: string) {
+    const refund = this.refunds.get(id)!;
+    refund.status = status;
+    if (status === "processed") refund.refunded_at = new Date().toISOString();
+    return refund;
+  }
+
+  /* A customer disputes a transaction with their bank. */
+  dispute(reference: string, options: Partial<Omit<FakeDispute, "id" | "transaction">> = {}) {
+    const transaction = this.transactions.get(reference);
+    if (!transaction) throw new Error(`No fake transaction ${reference}`);
+    const dispute: FakeDispute = {
+      id: nextDisputeId++,
+      transaction: {
+        id: transaction.id,
+        reference,
+        amount: transaction.amount,
+        currency: transaction.currency,
+      },
+      status: "awaiting-merchant-feedback",
+      resolution: null,
+      refund_amount: null,
+      currency: transaction.currency,
+      domain: this.mode,
+      dueAt: new Date(Date.now() + 16 * 3_600_000).toISOString(),
+      resolvedAt: null,
+      createdAt: new Date().toISOString(),
+      ...options,
+    };
+    this.disputes.set(dispute.id, dispute);
+    return dispute;
+  }
+
+  private sign(body: string) {
+    const signature = createHmac("sha512", FAKE_SECRET).update(body).digest("hex");
+    return {
+      body,
+      headers: { "content-type": "application/json", "x-paystack-signature": signature },
+    };
+  }
+
+  /* A refund.* webhook, shaped like Paystack's documented example (no refund id). */
+  refundWebhook(refundId: number, event = `refund.${this.refunds.get(refundId)!.status}`) {
+    const refund = this.refunds.get(refundId)!;
+    const transaction = [...this.transactions.values()].find((t) => t.id === refund.transaction)!;
+    return this.sign(
+      JSON.stringify({
+        event,
+        data: {
+          status: event.slice("refund.".length),
+          transaction_reference: transaction.reference,
+          refund_reference: null,
+          amount: String(refund.amount),
+          currency: refund.currency,
+          processor: "instant-transfer",
+          customer: { first_name: "Amina", last_name: "Hassan", email: "amina@example.test" },
+          integration: 412829,
+          domain: refund.domain,
+        },
+      }),
+    );
+  }
+
+  /* A charge.dispute.* webhook. */
+  disputeWebhook(disputeId: number, event = "charge.dispute.create") {
+    const dispute = this.disputes.get(disputeId)!;
+    return this.sign(
+      JSON.stringify({
+        event,
+        data: {
+          ...dispute,
+          customer: { email: "amina@example.test", phone: "+254712000101" },
+        },
+      }),
+    );
   }
 
   /* A webhook body and headers for a transaction, signed like Paystack signs them. */
@@ -167,6 +301,59 @@ export class FakePaystack {
       if (!transaction)
         return json(404, { status: false, message: "Transaction reference not found" });
       return json(200, { status: true, message: "Verification successful", data: transaction });
+    }
+    if (
+      (init?.method ?? "GET") === "GET" &&
+      /^\/(refund|dispute)(\/.*)?$/.test(url.pathname) &&
+      this.failLookups
+    ) {
+      if (this.failLookups === "network") throw new TypeError("fetch failed");
+      return json(500, { status: false, message: "Error" });
+    }
+    const page = <T>(items: T[]) => {
+      const perPage = Number(url.searchParams.get("perPage") ?? 50);
+      const current = Number(url.searchParams.get("page") ?? 1);
+      return json(200, {
+        status: true,
+        message: "Retrieved",
+        data: items.slice((current - 1) * perPage, current * perPage),
+        meta: {
+          total: items.length,
+          perPage,
+          page: current,
+          pageCount: Math.max(1, Math.ceil(items.length / perPage)),
+        },
+      });
+    };
+    const inPeriod = (createdAt: string) => {
+      const from = url.searchParams.get("from");
+      const to = url.searchParams.get("to");
+      return (!from || createdAt >= from) && (!to || createdAt <= to);
+    };
+    if (url.pathname === "/refund" && (init?.method ?? "GET") === "GET") {
+      const transaction = url.searchParams.get("transaction");
+      return page(
+        [...this.refunds.values()].filter(
+          (r) => (!transaction || String(r.transaction) === transaction) && inPeriod(r.createdAt),
+        ),
+      );
+    }
+    const refund = /^\/refund\/(\d+)$/.exec(url.pathname);
+    if (refund && (init?.method ?? "GET") === "GET") {
+      const found = this.refunds.get(Number(refund[1]));
+      return found
+        ? json(200, { status: true, message: "Refund retrieved", data: found })
+        : json(404, { status: false, message: "Refund not found" });
+    }
+    if (url.pathname === "/dispute" && (init?.method ?? "GET") === "GET") {
+      return page([...this.disputes.values()].filter((d) => inPeriod(d.createdAt)));
+    }
+    const dispute = /^\/dispute\/(\d+)$/.exec(url.pathname);
+    if (dispute && (init?.method ?? "GET") === "GET") {
+      const found = this.disputes.get(Number(dispute[1]));
+      return found
+        ? json(200, { status: true, message: "Dispute retrieved", data: found })
+        : json(404, { status: false, message: "Dispute not found" });
     }
     return json(404, { status: false, message: "Not found" });
   }) as typeof fetch;

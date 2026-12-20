@@ -1,8 +1,8 @@
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
-import { migrate } from "drizzle-orm/pglite/migrator";
 
 import { resolveActor, type Actor } from "@/auth/actor";
+import { applyMigrations } from "@/database/apply-migrations";
 import { PERMISSIONS, type Permission } from "@/auth/permissions";
 import * as schema from "@/database/schema";
 import type { Database } from "@/database/types";
@@ -17,7 +17,8 @@ import { FakeIdentity } from "./identity";
 export async function createTestDatabase() {
   const client = new PGlite();
   const db = drizzle(client, { schema }) as unknown as Database;
-  await migrate(drizzle(client, { schema }), { migrationsFolder: "drizzle" });
+  // The same migration runner as production (scripts/migrate.ts).
+  await applyMigrations(client);
   return { client, db };
 }
 

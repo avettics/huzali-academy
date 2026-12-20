@@ -1,4 +1,11 @@
 import type { StatusTone } from "@/components/shared/status-badge";
+import type {
+  ApplicationPayment,
+  ApplicationRefunds,
+  PaymentIssue,
+  PaymentIssueOutcome,
+  PaymentRefund,
+} from "@/lib/api/types";
 import { humanize } from "@/lib/format";
 
 /* Labels and badge tones for Academy record states. Text always carries the meaning; colour only supports it. */
@@ -75,15 +82,7 @@ export const PAYMENT_ATTEMPT_STATUS: Record<
   mismatch: { label: "Needs review", tone: "danger" },
 };
 
-export const PAYMENT_ISSUE_KIND: Record<
-  | "amount_mismatch"
-  | "currency_mismatch"
-  | "mode_mismatch"
-  | "duplicate_success"
-  | "paid_after_close"
-  | "provider_reversed",
-  { label: string; description: string }
-> = {
+export const PAYMENT_ISSUE_KIND: Record<PaymentIssue["kind"], { label: string; description: string }> = {
   amount_mismatch: {
     label: "Different amount",
     description: "Paystack reports a different amount from the fee owed. Not counted as paid.",
@@ -105,9 +104,79 @@ export const PAYMENT_ISSUE_KIND: Record<
     description: "Paid after the application or intake closed. Recorded; decide what happens next.",
   },
   provider_reversed: {
-    label: "Reversed by Paystack",
-    description: "Paystack reports this payment as reversed.",
+    label: "Refunded",
+    description:
+      "Paystack refunded this payment. Fees it no longer covers are owed again. Decide what happens to the application; the applicant can pay again once this is resolved.",
   },
+  refund_needs_attention: {
+    label: "Refund needs bank details",
+    description: "Paystack needs the customer's bank details to complete a refund. Provide them in Paystack.",
+  },
+  refund_failed: {
+    label: "Refund failed",
+    description: "A refund failed and the money is back in the Paystack balance. Nothing changed here.",
+  },
+  refund_unmatched: {
+    label: "Refund doesn't match",
+    description:
+      "Paystack reports a refund in another currency or for more than was paid. Not applied; check it in Paystack.",
+  },
+  dispute_opened: {
+    label: "Payment disputed",
+    description: "The payer disputed this payment with their bank. Respond in Paystack before the deadline.",
+  },
+  dispute_resolved: {
+    label: "Dispute resolved",
+    description: "Paystack resolved a dispute. Any money returned appears as a refund.",
+  },
+};
+
+/* Refunds (api/src/modules/payments/refunds.ts). */
+/* What staff decided when resolving a payment issue. */
+export const RESOLUTION_OUTCOME: Record<PaymentIssueOutcome, { label: string; description: string }> = {
+  payment_reopened: {
+    label: "Reopen payment",
+    description:
+      "The applicant may pay what is owed again, with a new payment window starting now. If it stays unpaid, the application lapses as usual.",
+  },
+  fee_not_outstanding: {
+    label: "Nothing is owed",
+    description: "The registration fee is paid or waived (waive it first if that is the decision).",
+  },
+  refer_to_admissions: {
+    label: "Refer to admissions",
+    description:
+      "The applicant can’t pay and the application won’t lapse; admissions decide (accept with a waiver, reject or withdraw).",
+  },
+  payment_reversed: {
+    label: "Payment reversed",
+    description: "The money was lost (for example a chargeback) and the payment has been reversed.",
+  },
+  acknowledged: { label: "Acknowledged", description: "Dealt with; no change to the application’s payment." },
+};
+
+/* Whether an application's payment is held after a refund. */
+export const PAYMENT_HOLD: Record<ApplicationRefunds["hold"]["state"], { label: string } | null> = {
+  none: null,
+  review: { label: "Refund under review: the applicant can’t pay and the application won’t lapse" },
+  admissions: { label: "Referred to admissions: the applicant can’t pay and the application won’t lapse" },
+  reopened: { label: "Payment reopened after a refund" },
+};
+
+export const PAYMENT_STATUS: Record<ApplicationPayment["status"], StatusInfo> = {
+  pending: { label: "Pending", tone: "neutral" },
+  confirmed: { label: "Confirmed", tone: "success" },
+  failed: { label: "Failed", tone: "neutral" },
+  reversed: { label: "Reversed by staff", tone: "danger" },
+  refunded: { label: "Refunded", tone: "warning" },
+};
+
+export const REFUND_STATUS: Record<PaymentRefund["status"], StatusInfo> = {
+  pending: { label: "Pending", tone: "info" },
+  processing: { label: "Processing", tone: "info" },
+  needs_attention: { label: "Needs bank details", tone: "warning" },
+  failed: { label: "Failed", tone: "danger" },
+  processed: { label: "Refunded", tone: "neutral" },
 };
 
 /* Applications (api/src/modules/admissions/review.ts). */

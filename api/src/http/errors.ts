@@ -1,6 +1,7 @@
 import type { FastifyError, FastifyInstance } from "fastify";
 
 import { isAppError, type AppErrorCode } from "@/shared/errors";
+import { loggableError } from "@/shared/safe-error";
 
 /* HTTP status for each business error code. */
 export const STATUS_BY_CODE: Record<AppErrorCode, number> = {
@@ -54,7 +55,7 @@ export function registerErrorHandling(app: FastifyInstance) {
             : "The request could not be read.";
       return reply.status(status).send({ error: { code, message, requestId } } satisfies ErrorBody);
     }
-    request.log.error({ err: error }, "unhandled error");
+    request.log.error({ error: loggableError(error) }, "unhandled error");
     return reply.status(500).send({
       error: {
         code: "internal_error",

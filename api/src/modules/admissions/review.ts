@@ -21,6 +21,7 @@ import {
   programmes,
   trainingClasses,
 } from "@/database/schema";
+import { holdBlocksPayment, paymentHolds } from "@/modules/payments/hold";
 import { OPEN_ATTEMPT_STATUSES } from "@/modules/payments/online";
 import type { Database } from "@/database/types";
 import { conflict, invalidTransition, notFound, validationFailed } from "@/shared/errors";
@@ -94,9 +95,12 @@ async function registrationPayment(db: Database, applicationIds: string[]) {
       ),
     );
   const open = new Set(attempts.filter((a) => a.status !== "mismatch").map((a) => a.applicationId));
-  const review = new Set(
-    attempts.filter((a) => a.status === "mismatch").map((a) => a.applicationId),
-  );
+  // A refund under review, or referred to admissions, also needs review.
+  const holds = await paymentHolds(db, applicationIds);
+  const review = new Set([
+    ...attempts.filter((a) => a.status === "mismatch").map((a) => a.applicationId),
+    ...applicationIds.filter((id) => holdBlocksPayment(holds.get(id) ?? { state: "none" })),
+  ]);
   for (const fee of fees) {
     const current = result.get(fee.applicationId);
     // The live fee wins over a cancelled one.

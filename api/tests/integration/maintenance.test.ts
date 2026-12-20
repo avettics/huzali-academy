@@ -37,6 +37,16 @@ import { FakePaystack } from "../support/paystack";
  */
 
 const NOTICE = "test-notice-v1";
+const RUN = "run-1";
+/* A clock that advances 5 ms on every reading, so durations are predictable. */
+function steppingClock(start = new Date("2026-12-20T00:00:00Z")) {
+  let t = start.getTime();
+  return () => {
+    const at = new Date(t);
+    t += 5;
+    return at;
+  };
+}
 const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000);
 
 function heldLock(): RunLock & { drop(): void; released: boolean } {
@@ -108,20 +118,27 @@ describe("scheduled maintenance (payments off)", () => {
     ]);
 
     const lock = heldLock();
-    const { ok, results } = await runMaintenance({
+    const { ok, results, durationMs, startedAt, finishedAt } = await runMaintenance({
       steps: maintenanceSteps(db, null),
       lock,
       log,
+      runId: RUN,
+      now: steppingClock(),
     });
 
     expect(ok).toBe(true);
+    const off = "online payment is not configured";
     expect(results).toEqual([
-      { step: "paystackEvents", status: "skipped", reason: "online payment is not configured" },
-      { step: "paymentChecks", status: "skipped", reason: "online payment is not configured" },
-      { step: "lapseUnpaid", status: "ok", count: 1 },
-      { step: "pruneRateLimits", status: "ok", count: null },
-      { step: "redactClosed", status: "ok", count: 0 },
+      { step: "paystackEvents", status: "skipped", reason: off },
+      { step: "paymentChecks", status: "skipped", reason: off },
+      { step: "refundChecks", status: "skipped", reason: off },
+      { step: "disputeChecks", status: "skipped", reason: off },
+      { step: "lapseUnpaid", status: "ok", count: 1, durationMs: 5 },
+      { step: "pruneRateLimits", status: "ok", count: null, durationMs: 5 },
+      { step: "redactClosed", status: "ok", count: 0, durationMs: 5 },
     ]);
+    expect(startedAt.toISOString()).toBe("2026-12-20T00:00:00.000Z");
+    expect(durationMs).toBe(finishedAt.getTime() - startedAt.getTime());
     expect(await statusOf(unpaid.row.id)).toBe("lapsed");
     expect(await statusOf(paying.row.id)).toBe("submitted");
     expect(await statusOf(recent.row.id)).toBe("submitted");
@@ -148,13 +165,42 @@ describe("scheduled maintenance (payments off)", () => {
     expect(lapsedAudit).toHaveLength(1);
     expect(lapsedAudit[0].actorKind).toBe("system");
 
+    // One line per step, then the summary; every line names the run.
+    const skipped = (step: string) => ({
+      level: "info",
+      msg: "maintenance step skipped",
+      run: RUN,
+      step,
+      reason: off,
+    });
+    const done = (step: string, count: number | null) => ({
+      level: "info",
+      msg: "maintenance step done",
+      run: RUN,
+      step,
+      count,
+      durationMs: 5,
+    });
     expect(logs).toEqual([
+      skipped("paystackEvents"),
+      skipped("paymentChecks"),
+      skipped("refundChecks"),
+      skipped("disputeChecks"),
+      done("lapseUnpaid", 1),
+      done("pruneRateLimits", null),
+      done("redactClosed", 0),
       {
         level: "info",
         msg: "maintenance complete",
+        run: RUN,
+        startedAt: "2026-12-20T00:00:00.000Z",
+        finishedAt: "2026-12-20T00:00:00.035Z",
+        durationMs: 35,
         steps: {
           paystackEvents: "skipped",
           paymentChecks: "skipped",
+          refundChecks: "skipped",
+          disputeChecks: "skipped",
           lapseUnpaid: 1,
           pruneRateLimits: "done",
           redactClosed: 0,
@@ -169,14 +215,20 @@ describe("scheduled maintenance (payments off)", () => {
 
   it("is idempotent: a second run changes nothing", async () => {
     await apply(hoursAgo(72));
-    await runMaintenance({ steps: maintenanceSteps(db, null), lock: heldLock(), log });
+    await runMaintenance({
+      steps: maintenanceSteps(db, null),
+      lock: heldLock(),
+      log,
+      runId: RUN,
+    });
     const auditBefore = (await db.select().from(auditEvents)).length;
     const again = await runMaintenance({
       steps: maintenanceSteps(db, null),
       lock: heldLock(),
       log,
+      runId: "run-2",
     });
-    expect(again.results.find((r) => r.step === "lapseUnpaid")).toEqual({
+    expect(again.results.find((r) => r.step === "lapseUnpaid")).toMatchObject({
       step: "lapseUnpaid",
       status: "ok",
       count: 0,
@@ -201,13 +253,28 @@ describe("scheduled maintenance (payments off)", () => {
       },
       { name: "third", run: async () => (ran.push("third"), 2) },
     ];
-    const { ok, results } = await runMaintenance({ steps, lock: heldLock(), log });
+    const { ok, results } = await runMaintenance({
+      steps,
+      lock: heldLock(),
+      log,
+      runId: RUN,
+      now: steppingClock(),
+    });
     expect(ok).toBe(false);
     expect(ran).toEqual(["first", "broken", "third"]);
     expect(results.map((r) => r.status)).toEqual(["ok", "failed", "ok"]);
+    expect(logs.find((l) => l.step === "broken")).toEqual({
+      level: "error",
+      msg: "maintenance step failed",
+      run: RUN,
+      step: "broken",
+      durationMs: 5,
+      error: { type: "DrizzleQueryError" },
+    });
     expect(logs.at(-1)).toMatchObject({
       level: "error",
       msg: "maintenance finished with failures",
+      run: RUN,
       steps: { first: 1, broken: "failed", third: 2 },
     });
     const text = JSON.stringify(logs);
@@ -224,13 +291,15 @@ describe("scheduled maintenance (payments off)", () => {
       { name: "b", run: async () => (ran.push("b"), 0) },
       { name: "c", run: async () => (ran.push("c"), 0) },
     ];
-    const { ok, results } = await runMaintenance({ steps, lock, log });
+    const { ok, results } = await runMaintenance({ steps, lock, log, runId: RUN });
     expect(ok).toBe(false);
     expect(ran).toEqual(["a"]);
     expect(results.map((r) => r.status)).toEqual(["ok", "not_run", "not_run"]);
-    expect(logs[0]).toMatchObject({
+    expect(logs[1]).toMatchObject({
       level: "error",
       msg: "run lock lost; remaining steps not run",
+      run: RUN,
+      step: "b",
     });
   });
 });

@@ -183,7 +183,11 @@ export const applicationBalanceResponse = z.strictObject({
   ),
   totals: z.record(
     z.string(),
-    z.strictObject({ outstandingMinor: z.number().int(), creditMinor: z.number().int() }),
+    z.strictObject({
+      outstandingMinor: z.number().int(),
+      creditMinor: z.number().int(),
+      refundedMinor: z.number().int(),
+    }),
   ),
 });
 

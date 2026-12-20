@@ -42,11 +42,18 @@ export const paymentMethod = pgEnum("payment_method", [
 ]);
 /* "provider": verified with the payment provider (Paystack); never typed in. */
 export const paymentSource = pgEnum("payment_source", ["applicant", "admin", "provider"]);
+/*
+ * "reversed": staff corrected a recording (src/modules/finance/payments.ts).
+ * "refunded": the provider refunded all of it (src/modules/payments/refunds.ts).
+ * A partly refunded payment stays "confirmed"; its applied refunds reduce
+ * what it counts for.
+ */
 export const paymentStatus = pgEnum("payment_status", [
   "pending",
   "confirmed",
   "failed",
   "reversed",
+  "refunded",
 ]);
 
 /*
@@ -160,11 +167,33 @@ export const paymentAllocations = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     /* Set when the payment is reversed; reversed allocations count for nothing. */
     reversedAt: timestamp("reversed_at", { withTimezone: true }),
+    /*
+     * A staff allocation of a payment's unallocated money: who, why, and
+     * the request key that makes a retried request change nothing.
+     * Allocations made by the system (on payment) have none.
+     */
+    allocatedByAdminId: uuid("allocated_by_admin_id").references(() => adminUsers.id, {
+      onDelete: "restrict",
+    }),
+    reason: text("reason"),
+    requestKey: uuid("request_key"),
   },
   (t) => [
-    unique("payment_allocations_payment_obligation_key").on(t.paymentId, t.obligationId),
+    /*
+     * One live allocation per payment and fee. A partial refund or a staff
+     * allocation replaces an allocation with a new one, so reversed rows may
+     * repeat.
+     */
+    uniqueIndex("payment_allocations_live_payment_obligation_key")
+      .on(t.paymentId, t.obligationId)
+      .where(sql`${t.reversedAt} IS NULL`),
     index("payment_allocations_obligation_idx").on(t.obligationId),
     check("payment_allocations_amount_positive", sql`${t.amountMinor} > 0`),
+    uniqueIndex("payment_allocations_request_key").on(t.requestKey),
+    check(
+      "payment_allocations_staff",
+      sql`(${t.allocatedByAdminId} IS NULL) = (${t.reason} IS NULL)`,
+    ),
   ],
 );
 
@@ -280,8 +309,18 @@ export const reconciliationIssueKind = pgEnum("reconciliation_issue_kind", [
   "duplicate_success",
   /* Paid after the application lapsed or was closed, or the intake was closed. */
   "paid_after_close",
-  /* The provider reports a recorded payment as reversed. */
+  /* The provider refunded (some of) a recorded payment: staff review what it affects. */
   "provider_reversed",
+  /* Paystack needs the customer's bank details to complete a refund. */
+  "refund_needs_attention",
+  /* A refund failed; Paystack has credited the money back to the business. */
+  "refund_failed",
+  /* A refund that does not fit the payment (currency, or more than was paid). */
+  "refund_unmatched",
+  /* A customer disputed a payment with their bank (a chargeback). */
+  "dispute_opened",
+  /* Paystack resolved a dispute. */
+  "dispute_resolved",
 ]);
 export const reconciliationIssueStatus = pgEnum("reconciliation_issue_status", [
   "open",
@@ -289,8 +328,111 @@ export const reconciliationIssueStatus = pgEnum("reconciliation_issue_status", [
 ]);
 
 /*
+ * What staff decided when resolving an issue. Refund issues decide what
+ * happens to the application's payment; the others are acknowledged (or,
+ * for a lost dispute, recorded as a staff reversal).
+ */
+export const reconciliationOutcome = pgEnum("reconciliation_outcome", [
+  "payment_reopened",
+  "fee_not_outstanding",
+  "refer_to_admissions",
+  "payment_reversed",
+  "acknowledged",
+]);
+
+export const paymentRefundStatus = pgEnum("payment_refund_status", [
+  "pending",
+  "processing",
+  "needs_attention",
+  "failed",
+  "processed",
+]);
+
+/*
+ * Refunds of recorded payments, as Paystack's Refund API reports them (a
+ * webhook only prompts a lookup). Rows are never deleted. The payment, the
+ * provider's refund id, amount and currency are fixed; "processed" and
+ * "failed" are final. A processed refund reduces what its payment counts
+ * for only once applied (applied_at), which a trigger allows only within
+ * the payment's amount and currency; one that does not fit stays
+ * unapplied with an issue for staff.
+ */
+export const paymentRefunds = pgTable(
+  "payment_refunds",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    paymentId: uuid("payment_id")
+      .notNull()
+      .references(() => payments.id, { onDelete: "restrict" }),
+    provider: text("provider").notNull(),
+    providerRefundId: text("provider_refund_id").notNull(),
+    amountMinor: bigint("amount_minor", { mode: "number" }).notNull(),
+    currency: char("currency", { length: 3 }).notNull(),
+    status: paymentRefundStatus("status").notNull(),
+    /* The provider's status, as given. */
+    providerStatus: text("provider_status").notNull(),
+    providerDisputeId: text("provider_dispute_id"),
+    /* When the provider says the refund completed. */
+    refundedAt: timestamp("refunded_at", { withTimezone: true }),
+    /* When this processed refund was applied to the payment and its fees. */
+    appliedAt: timestamp("applied_at", { withTimezone: true }),
+    lastCheckedAt: timestamp("last_checked_at", { withTimezone: true }).notNull(),
+    ...timestamps,
+  },
+  (t) => [
+    unique("payment_refunds_provider_refund_key").on(t.provider, t.providerRefundId),
+    index("payment_refunds_payment_idx").on(t.paymentId),
+    index("payment_refunds_open_idx")
+      .on(t.lastCheckedAt)
+      .where(sql`${t.status} IN ('pending', 'processing', 'needs_attention')`),
+    check("payment_refunds_amount_positive", sql`${t.amountMinor} > 0`),
+    check("payment_refunds_provider", sql`${t.provider} = 'paystack'`),
+    check(
+      "payment_refunds_applied_when_processed",
+      sql`${t.appliedAt} IS NULL OR ${t.status} = 'processed'`,
+    ),
+  ],
+);
+
+/*
+ * Disputes (chargebacks) against recorded payments, as Paystack's Dispute
+ * API reports them. Never deleted; the payment and the provider's id are
+ * fixed. Any money returned through a dispute arrives as a refund.
+ */
+export const paymentDisputes = pgTable(
+  "payment_disputes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    paymentId: uuid("payment_id")
+      .notNull()
+      .references(() => payments.id, { onDelete: "restrict" }),
+    provider: text("provider").notNull(),
+    providerDisputeId: text("provider_dispute_id").notNull(),
+    /* The provider's status and resolution, as given. */
+    status: text("status").notNull(),
+    resolution: text("resolution"),
+    refundAmountMinor: bigint("refund_amount_minor", { mode: "number" }),
+    currency: char("currency", { length: 3 }),
+    /* When the business must respond by. */
+    dueAt: timestamp("due_at", { withTimezone: true }),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+    lastCheckedAt: timestamp("last_checked_at", { withTimezone: true }).notNull(),
+    ...timestamps,
+  },
+  (t) => [
+    unique("payment_disputes_provider_dispute_key").on(t.provider, t.providerDisputeId),
+    index("payment_disputes_payment_idx").on(t.paymentId),
+    index("payment_disputes_open_idx")
+      .on(t.lastCheckedAt)
+      .where(sql`${t.resolvedAt} IS NULL`),
+    check("payment_disputes_provider", sql`${t.provider} = 'paystack'`),
+  ],
+);
+
+/*
  * Something about real money that needs a person: recorded, never acted on
- * automatically. One issue per kind and attempt.
+ * automatically. One issue per kind and attempt, or per kind and refund or
+ * dispute for those.
  */
 export const reconciliationIssues = pgTable(
   "reconciliation_issues",
@@ -305,16 +447,37 @@ export const reconciliationIssues = pgTable(
       .notNull()
       .references(() => paymentAttempts.id, { onDelete: "restrict" }),
     paymentId: uuid("payment_id").references(() => payments.id, { onDelete: "restrict" }),
+    refundId: uuid("refund_id").references(() => paymentRefunds.id, { onDelete: "restrict" }),
+    disputeId: uuid("dispute_id").references(() => paymentDisputes.id, { onDelete: "restrict" }),
     details: jsonb("details").$type<Record<string, unknown>>().notNull(),
     resolvedAt: timestamp("resolved_at", { withTimezone: true }),
     resolvedByAdminId: uuid("resolved_by_admin_id").references(() => adminUsers.id, {
       onDelete: "restrict",
     }),
     resolutionNote: text("resolution_note"),
+    /* Set with the resolution. Issues resolved before outcomes existed have none. */
+    resolutionOutcome: reconciliationOutcome("resolution_outcome"),
     ...timestamps,
   },
   (t) => [
-    unique("reconciliation_issues_kind_attempt_key").on(t.kind, t.paymentAttemptId),
+    check(
+      "reconciliation_issues_outcome",
+      sql`${t.resolutionOutcome} IS NULL OR ${t.status} = 'resolved'`,
+    ),
+    index("reconciliation_issues_application_idx").on(t.applicationId, t.status),
+    uniqueIndex("reconciliation_issues_kind_attempt_key")
+      .on(t.kind, t.paymentAttemptId)
+      .where(sql`${t.refundId} IS NULL AND ${t.disputeId} IS NULL`),
+    uniqueIndex("reconciliation_issues_kind_refund_key")
+      .on(t.kind, t.refundId)
+      .where(sql`${t.refundId} IS NOT NULL`),
+    uniqueIndex("reconciliation_issues_kind_dispute_key")
+      .on(t.kind, t.disputeId)
+      .where(sql`${t.disputeId} IS NOT NULL`),
+    check(
+      "reconciliation_issues_one_subject",
+      sql`${t.refundId} IS NULL OR ${t.disputeId} IS NULL`,
+    ),
     index("reconciliation_issues_open_idx")
       .on(t.createdAt)
       .where(sql`${t.status} = 'open'`),
@@ -322,5 +485,29 @@ export const reconciliationIssues = pgTable(
       "reconciliation_issues_resolution",
       sql`(${t.status} = 'resolved') = (${t.resolvedAt} IS NOT NULL AND ${t.resolvedByAdminId} IS NOT NULL AND ${t.resolutionNote} IS NOT NULL)`,
     ),
+  ],
+);
+
+/*
+ * Staff reopening an application's payment after it was referred to
+ * admissions following a refund: who, when and why. Never edited or
+ * deleted. Starts a new payment window (see modules/payments/hold.ts).
+ */
+export const paymentReopenings = pgTable(
+  "payment_reopenings",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    applicationId: uuid("application_id")
+      .notNull()
+      .references(() => applications.id, { onDelete: "restrict" }),
+    reopenedByAdminId: uuid("reopened_by_admin_id")
+      .notNull()
+      .references(() => adminUsers.id, { onDelete: "restrict" }),
+    reason: text("reason").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("payment_reopenings_application_idx").on(t.applicationId, t.createdAt),
+    check("payment_reopenings_reason", sql`length(trim(${t.reason})) >= 3`),
   ],
 );

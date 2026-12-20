@@ -11,7 +11,11 @@ import { resolveActor } from "@/auth/actor";
 import { submitApplication } from "@/modules/admissions/public";
 import { acceptApplication } from "@/modules/admissions/review";
 import { assignClass, enrollApplicant } from "@/modules/enrollment/enrollments";
-import { startCheckout, verifyAttempt } from "@/modules/payments/online";
+import { applicationBalance } from "@/modules/finance/obligations";
+import { allocateUnallocatedPayment, reversePayment } from "@/modules/finance/payments";
+import { resolveReconciliationIssue } from "@/modules/payments/admin";
+import { lapseUnpaidApplications, startCheckout, verifyAttempt } from "@/modules/payments/online";
+import { recordRefund, syncPaymentRefunds } from "@/modules/payments/refunds";
 import { consumeRateLimit } from "@/shared/rate-limit";
 import * as schema from "@/database/schema";
 import type { Database } from "@/database/types";
@@ -37,7 +41,18 @@ const NOTICE = "concurrency-test";
 
 function codeOf(result: PromiseSettledResult<unknown>) {
   if (result.status === "fulfilled") return "ok";
-  return isAppError(result.reason) ? result.reason.code : String(result.reason);
+  if (isAppError(result.reason)) return result.reason.code;
+  // Anything else: the message's first line and the database error code
+  // underneath (a "Failed query" error hides it in its cause).
+  let code: string | undefined;
+  for (
+    let e: unknown = result.reason, i = 0;
+    e && i < 5;
+    e = (e as { cause?: unknown }).cause, i++
+  ) {
+    code ??= (e as { code?: string }).code;
+  }
+  return `${String(result.reason).split("\n")[0].slice(0, 80)} [${code ?? "no code"}]`;
 }
 
 describe.skipIf(!testDatabaseUrl)("real PostgreSQL concurrency", () => {
@@ -181,6 +196,341 @@ describe.skipIf(!testDatabaseUrl)("real PostgreSQL concurrency", () => {
       .reduce((sum, a) => sum + a.amountMinor, 0);
     expect(allocated).toBe(obligation.amountMinor);
     expect(obligation.status).toBe("settled");
+  });
+
+  /* A submitted application whose registration fee was paid online (mocked Paystack). */
+  async function paidApplication(fake: FakePaystack) {
+    const applicationId = await submittedApplication();
+    const reference = (await payRegistrationFee(db, applicationId, fake))!;
+    const [payment] = await db
+      .select()
+      .from(schema.payments)
+      .where(eq(schema.payments.applicationId, applicationId));
+    return { applicationId, reference, payment };
+  }
+
+  it("applies a processed refund once, however many lookups race (mocked Paystack)", async () => {
+    const fake = new FakePaystack();
+    const { applicationId, reference, payment } = await paidApplication(fake);
+    fake.refund(reference, { status: "processed" });
+    // Webhook deliveries, the scheduled sweep and a staff check all at once.
+    const results = await Promise.allSettled(
+      Array.from({ length: 8 }, () => syncPaymentRefunds(db, fake.client(), payment)),
+    );
+    expect(results.map(codeOf)).toEqual(Array(8).fill("ok"));
+    const refunds = await db
+      .select()
+      .from(schema.paymentRefunds)
+      .where(eq(schema.paymentRefunds.paymentId, payment.id));
+    expect(refunds).toHaveLength(1);
+    expect(refunds[0].appliedAt).not.toBeNull();
+    const [after] = await db
+      .select()
+      .from(schema.payments)
+      .where(eq(schema.payments.id, payment.id));
+    expect(after.status).toBe("refunded");
+    const issues = await db
+      .select()
+      .from(schema.reconciliationIssues)
+      .where(eq(schema.reconciliationIssues.applicationId, applicationId));
+    expect(issues.map((i) => i.kind)).toEqual(["provider_reversed"]);
+    const [{ refunded }] = await db
+      .select({ refunded: count() })
+      .from(schema.auditEvents)
+      .where(eq(schema.auditEvents.action, "payment.refunded"));
+    expect(refunded).toBeGreaterThanOrEqual(1);
+    const live = (await db.select().from(schema.paymentAllocations)).filter(
+      (a) => a.paymentId === payment.id && a.reversedAt === null,
+    );
+    expect(live).toHaveLength(0);
+  });
+
+  it("never applies more refunds than a payment, however they race (mocked Paystack)", async () => {
+    const fake = new FakePaystack();
+    const { payment, reference } = await paidApplication(fake);
+    const third = Math.floor(payment.amountMinor / 3);
+    // Four processed refunds of a third each: at most three can fit.
+    const reported = Array.from({ length: 4 }, () =>
+      fake.refund(reference, { amount: third, status: "processed" }),
+    );
+    const results = await Promise.allSettled(
+      reported.map((r) =>
+        recordRefund(db, payment.id, {
+          id: String(r.id),
+          transactionId: String(r.transaction),
+          transactionReference: reference,
+          amountMinor: r.amount,
+          currency: r.currency,
+          status: r.status,
+          domain: r.domain,
+          disputeId: null,
+          refundedAt: new Date(),
+        }),
+      ),
+    );
+    expect(results.map(codeOf)).toEqual(Array(4).fill("ok"));
+    const refunds = await db
+      .select()
+      .from(schema.paymentRefunds)
+      .where(eq(schema.paymentRefunds.paymentId, payment.id));
+    const applied = refunds.filter((r) => r.appliedAt !== null);
+    expect(applied).toHaveLength(3);
+    expect(applied.reduce((sum, r) => sum + r.amountMinor, 0)).toBeLessThanOrEqual(
+      payment.amountMinor,
+    );
+    const live = (await db.select().from(schema.paymentAllocations)).filter(
+      (a) => a.paymentId === payment.id && a.reversedAt === null,
+    );
+    expect(live.reduce((sum, a) => sum + a.amountMinor, 0)).toBe(payment.amountMinor - 3 * third);
+    const unmatched = await db
+      .select()
+      .from(schema.reconciliationIssues)
+      .where(eq(schema.reconciliationIssues.kind, "refund_unmatched"));
+    expect(unmatched.filter((i) => i.paymentId === payment.id)).toHaveLength(1);
+  });
+
+  it("a refund landing during acceptance leaves a consistent result (mocked Paystack)", async () => {
+    for (let round = 0; round < 3; round++) {
+      const fake = new FakePaystack();
+      const { applicationId, reference, payment } = await paidApplication(fake);
+      fake.refund(reference, { status: "processed" });
+      const [accept, refund] = await Promise.allSettled([
+        acceptApplication(ctx, { applicationId }),
+        syncPaymentRefunds(db, fake.client(), payment),
+      ]);
+      expect(codeOf(refund)).toBe("ok");
+      // Acceptance either finished first, or waited on the fee and was refused.
+      expect(["ok", "conflict"]).toContain(codeOf(accept));
+      const [application] = await db
+        .select()
+        .from(schema.applications)
+        .where(eq(schema.applications.id, applicationId));
+      const [issue] = await db
+        .select()
+        .from(schema.reconciliationIssues)
+        .where(eq(schema.reconciliationIssues.applicationId, applicationId));
+      expect(application.status).toBe(codeOf(accept) === "ok" ? "accepted" : "submitted");
+      expect(issue.kind).toBe("provider_reversed");
+      const fees = await db
+        .select()
+        .from(schema.feeObligations)
+        .where(eq(schema.feeObligations.applicationId, applicationId));
+      expect(fees.find((f) => f.kind === "registration")!.status).toBe("outstanding");
+    }
+  });
+
+  it("staff reopening payment while lapsing runs never lapses the application (mocked Paystack)", async () => {
+    for (let round = 0; round < 4; round++) {
+      const fake = new FakePaystack();
+      const { applicationId, reference, payment } = await paidApplication(fake);
+      fake.refund(reference, { status: "processed" });
+      await syncPaymentRefunds(db, fake.client(), payment);
+      // The original payment window ended long ago.
+      await db
+        .update(schema.applications)
+        .set({ submittedAt: new Date(Date.now() - 72 * 3_600_000) })
+        .where(eq(schema.applications.id, applicationId));
+      const [issue] = await db
+        .select()
+        .from(schema.reconciliationIssues)
+        .where(eq(schema.reconciliationIssues.applicationId, applicationId));
+      const soon = new Date(Date.now() + 3_600_000);
+      const [resolved, lapsed] = await Promise.allSettled([
+        resolveReconciliationIssue(ctx, {
+          issueId: issue.id,
+          outcome: "payment_reopened",
+          note: "Applicant will pay again.",
+        }),
+        lapseUnpaidApplications(db, fake.client(), soon),
+      ]);
+      expect(codeOf(resolved)).toBe("ok");
+      expect(codeOf(lapsed)).toBe("ok");
+      // Either lapsing saw the issue open, or it saw the new window: never lapsed.
+      const [application] = await db
+        .select()
+        .from(schema.applications)
+        .where(eq(schema.applications.id, applicationId));
+      expect(application.status).toBe("submitted");
+    }
+  });
+
+  it("two staff resolving one issue at once: exactly one outcome is recorded (mocked Paystack)", async () => {
+    const fake = new FakePaystack();
+    const { applicationId, reference, payment } = await paidApplication(fake);
+    fake.refund(reference, { status: "processed" });
+    await syncPaymentRefunds(db, fake.client(), payment);
+    const [issue] = await db
+      .select()
+      .from(schema.reconciliationIssues)
+      .where(eq(schema.reconciliationIssues.applicationId, applicationId));
+    const results = await Promise.allSettled(
+      (["payment_reopened", "refer_to_admissions", "payment_reopened"] as const).map((outcome) =>
+        resolveReconciliationIssue(ctx, { issueId: issue.id, outcome, note: "Decided." }),
+      ),
+    );
+    expect(results.map(codeOf).sort()).toEqual(["invalid_transition", "invalid_transition", "ok"]);
+    const resolutions = await db
+      .select()
+      .from(schema.auditEvents)
+      .where(eq(schema.auditEvents.entityId, issue.id));
+    expect(resolutions.filter((r) => r.action === "reconciliation_issue.resolved")).toHaveLength(1);
+  });
+
+  it("a staff reversal racing a partial refund never takes the refunded part twice (mocked Paystack)", async () => {
+    for (let round = 0; round < 3; round++) {
+      const fake = new FakePaystack();
+      const { applicationId, reference, payment } = await paidApplication(fake);
+      const quarter = Math.floor(payment.amountMinor / 4);
+      fake.refund(reference, { amount: quarter, status: "processed" });
+      const [reversed, refunded] = await Promise.allSettled([
+        reversePayment(ctx, { paymentId: payment.id, reason: "Chargeback" }),
+        syncPaymentRefunds(db, fake.client(), payment),
+      ]);
+      expect(codeOf(reversed)).toBe("ok");
+      expect(codeOf(refunded)).toBe("ok");
+      const balance = await applicationBalance(db, applicationId);
+      expect(balance.totals.KES).toEqual({
+        outstandingMinor: payment.amountMinor,
+        creditMinor: 0,
+        refundedMinor: quarter,
+      });
+      const live = (await db.select().from(schema.paymentAllocations)).filter(
+        (a) => a.paymentId === payment.id && a.reversedAt === null,
+      );
+      expect(live).toHaveLength(0);
+    }
+  });
+
+  /*
+   * Two successful checkouts for one registration fee, then the first is
+   * refunded in full: the fee is owed again and the second payment's money
+   * is unallocated (mocked Paystack).
+   */
+  async function unallocatedMoney(fake: FakePaystack) {
+    const applicationId = await submittedApplication();
+    const [row] = await db
+      .select()
+      .from(schema.applications)
+      .where(eq(schema.applications.id, applicationId));
+    const client = fake.client();
+    const at = (m: number) => new Date(row.submittedAt.getTime() + m * 60_000);
+    const pending = async () =>
+      (
+        await db
+          .select()
+          .from(schema.paymentAttempts)
+          .where(eq(schema.paymentAttempts.applicationId, applicationId))
+      ).find((a) => a.status === "pending")!;
+    await startCheckout(db, client, row, at(1));
+    const first = await pending();
+    fake.settle(first.reference, { status: "failed" });
+    await verifyAttempt(db, client, first, at(2));
+    await startCheckout(db, client, row, at(3));
+    const second = await pending();
+    fake.settle(second.reference);
+    await verifyAttempt(db, client, second, at(4));
+    fake.settle(first.reference);
+    const [stale] = await db
+      .select()
+      .from(schema.paymentAttempts)
+      .where(eq(schema.paymentAttempts.id, first.id));
+    await verifyAttempt(db, client, stale, at(5));
+    const all = await db
+      .select()
+      .from(schema.payments)
+      .where(eq(schema.payments.applicationId, applicationId));
+    const used = all.find((p) => p.providerReference === second.reference)!;
+    const spare = all.find((p) => p.providerReference === first.reference)!;
+    fake.refund(second.reference, { status: "processed" });
+    await syncPaymentRefunds(db, client, used);
+    const [fee] = await db
+      .select()
+      .from(schema.feeObligations)
+      .where(eq(schema.feeObligations.applicationId, applicationId));
+    expect(fee.status).toBe("outstanding");
+    return { applicationId, spare, spareRef: first.reference, fee };
+  }
+
+  const liveAllocated = async (paymentId: string) =>
+    (await db.select().from(schema.paymentAllocations))
+      .filter((a) => a.paymentId === paymentId && a.reversedAt === null)
+      .reduce((t, a) => t + a.amountMinor, 0);
+
+  it("concurrent staff allocations never exceed what the fee owes or the payment holds (mocked Paystack)", async () => {
+    const fake = new FakePaystack();
+    const { spare, fee } = await unallocatedMoney(fake);
+    const quarter = fee.amountMinor / 4;
+    const results = await Promise.allSettled(
+      Array.from({ length: 6 }, () =>
+        allocateUnallocatedPayment(ctx, {
+          paymentId: spare.id,
+          obligationId: fee.id,
+          amount: (quarter / 100).toFixed(2),
+          reason: "Spare payment applied to the fee.",
+          requestKey: randomUUID(),
+        }),
+      ),
+    );
+    expect(results.map(codeOf).sort()).toEqual(["conflict", "conflict", "ok", "ok", "ok", "ok"]);
+    expect(await liveAllocated(spare.id)).toBe(fee.amountMinor);
+    const [after] = await db
+      .select()
+      .from(schema.feeObligations)
+      .where(eq(schema.feeObligations.id, fee.id));
+    expect(after.status).toBe("settled");
+  });
+
+  it("the same allocation request sent many times at once is applied once (mocked Paystack)", async () => {
+    const fake = new FakePaystack();
+    const { spare, fee } = await unallocatedMoney(fake);
+    const requestKey = randomUUID();
+    const results = await Promise.allSettled(
+      Array.from({ length: 5 }, () =>
+        allocateUnallocatedPayment(ctx, {
+          paymentId: spare.id,
+          obligationId: fee.id,
+          amount: "1000",
+          reason: "Spare payment applied to the fee.",
+          requestKey,
+        }),
+      ),
+    );
+    expect(results.map(codeOf)).toEqual(Array(5).fill("ok"));
+    const replayed = results.map(
+      (r) => (r as PromiseFulfilledResult<{ replayed: boolean }>).value.replayed,
+    );
+    expect(replayed.filter((x) => !x)).toHaveLength(1);
+    expect(await liveAllocated(spare.id)).toBe(100_000);
+  });
+
+  it("an allocation racing a refund of the same money never counts it twice (mocked Paystack)", async () => {
+    for (let round = 0; round < 3; round++) {
+      const fake = new FakePaystack();
+      const { spare, spareRef, fee } = await unallocatedMoney(fake);
+      const half = spare.amountMinor / 2;
+      fake.refund(spareRef, { amount: half, status: "processed" });
+      const [allocated, refunded] = await Promise.allSettled([
+        allocateUnallocatedPayment(ctx, {
+          paymentId: spare.id,
+          obligationId: fee.id,
+          amount: (fee.amountMinor / 100).toFixed(2),
+          reason: "Spare payment applied to the fee.",
+          requestKey: randomUUID(),
+        }),
+        syncPaymentRefunds(db, fake.client(), spare),
+      ]);
+      expect(codeOf(refunded)).toBe("ok");
+      // Allocated first (then the refund trims it), or refused once the refund applied.
+      expect(["ok", "conflict"]).toContain(codeOf(allocated));
+      const [{ refunded: applied }] = (
+        await db
+          .select()
+          .from(schema.paymentRefunds)
+          .where(eq(schema.paymentRefunds.paymentId, spare.id))
+      ).map((r) => ({ refunded: r.appliedAt ? r.amountMinor : 0 }));
+      expect(applied).toBe(half);
+      expect(await liveAllocated(spare.id)).toBe(codeOf(allocated) === "ok" ? half : 0);
+    }
   });
 
   it("opens one checkout when an applicant starts paying in several tabs at once", async () => {

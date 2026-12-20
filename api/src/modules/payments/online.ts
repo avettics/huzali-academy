@@ -17,7 +17,13 @@ import { allocatePayment } from "@/modules/finance/obligations";
 import { getSetting } from "@/modules/settings/settings";
 import { AppError, conflict, isAppError, translateDbErrors } from "@/shared/errors";
 
-import { PaystackError, type PaystackClient, type VerifiedTransaction } from "./paystack";
+import { holdBlocksPayment, paymentHold, type PaymentHold } from "./hold";
+import {
+  PaystackError,
+  type PaystackClient,
+  type PaystackVerifier,
+  type VerifiedTransaction,
+} from "./paystack";
 
 /*
  * Online payment of an application's registration fee through Paystack
@@ -36,7 +42,12 @@ type ApplicationRow = typeof applications.$inferSelect;
 
 export const OPEN_ATTEMPT_STATUSES = ["initializing", "pending", "unknown"] as const;
 /* Application statuses that may still pay their registration fee. */
-const PAYABLE_APPLICATION_STATUSES = ["submitted", "under_review", "waitlisted", "accepted"];
+export const PAYABLE_APPLICATION_STATUSES: string[] = [
+  "submitted",
+  "under_review",
+  "waitlisted",
+  "accepted",
+];
 
 /* A checkout created this recently is offered again instead of making a new one. */
 const CHECKOUT_REUSE_MS = 30 * 60_000;
@@ -111,10 +122,23 @@ async function openAttempt(db: Database, obligationId: string) {
   return attempt ?? null;
 }
 
-/* When the applicant must have paid by (submission plus the payment window). */
-export async function paymentDueAt(db: Database, application: ApplicationRow) {
+/*
+ * When the applicant must have paid by: submission plus the payment window,
+ * or, when staff reopened payment after a refund, the reopening plus the
+ * window (whichever is later).
+ */
+export async function paymentDueAt(
+  db: Database,
+  application: Pick<ApplicationRow, "id" | "submittedAt">,
+  hold?: PaymentHold,
+) {
   const hours = await getSetting(db, "applications.paymentWindowHours");
-  return new Date(application.submittedAt.getTime() + hours * 3_600_000);
+  const window = hours * 3_600_000;
+  const due = application.submittedAt.getTime() + window;
+  const current = hold ?? (await paymentHold(db, application.id));
+  return new Date(
+    current.state === "reopened" ? Math.max(due, current.reopenedAt.getTime() + window) : due,
+  );
 }
 
 /* Whether the intake and programme still accept payment (not closed or suspended by staff). */
@@ -138,7 +162,8 @@ export async function applicantPayment(
   now = new Date(),
 ) {
   const obligation = await registrationObligation(db, application.id);
-  const dueAt = await paymentDueAt(db, application);
+  const hold = await paymentHold(db, application.id);
+  const dueAt = await paymentDueAt(db, application, hold);
   if (!obligation || obligation.status !== "outstanding") {
     return {
       state: (obligation?.status === "settled" ? "paid" : "not_required") as PaymentState,
@@ -148,15 +173,18 @@ export async function applicantPayment(
     };
   }
   const attempt = await latestAttempt(db, application.id);
-  const state: PaymentState = !attempt
-    ? "unpaid"
-    : (OPEN_ATTEMPT_STATUSES as readonly string[]).includes(attempt.status)
-      ? "processing"
-      : attempt.status === "mismatch"
-        ? "review"
-        : attempt.status === "succeeded"
-          ? "paid"
-          : "unsuccessful";
+  // The fee is outstanding here: a succeeded attempt means it was refunded.
+  const state: PaymentState = holdBlocksPayment(hold)
+    ? "review"
+    : !attempt
+      ? "unpaid"
+      : (OPEN_ATTEMPT_STATUSES as readonly string[]).includes(attempt.status)
+        ? "processing"
+        : attempt.status === "mismatch"
+          ? "review"
+          : attempt.status === "succeeded"
+            ? "unpaid"
+            : "unsuccessful";
   const eligible =
     PAYABLE_APPLICATION_STATUSES.includes(application.status) &&
     application.redactedAt === null &&
@@ -344,7 +372,7 @@ async function markAttempt(db: Database, attempt: Attempt, set: Partial<Attempt>
  */
 export async function verifyAttempt(
   db: Database,
-  paystack: PaystackClient,
+  paystack: PaystackVerifier,
   attempt: Attempt,
   now = new Date(),
   /* Rethrow when Paystack cannot be reached, instead of leaving the attempt as it was. */
@@ -495,13 +523,14 @@ export async function startCheckout(
       and(eq(paymentAttempts.obligationId, obligation.id), eq(paymentAttempts.status, "mismatch")),
     )
     .limit(1);
-  if (review) {
+  const hold = await paymentHold(db, application.id);
+  if (review || holdBlocksPayment(hold)) {
     throw conflict("The Academy is reviewing your payment and will contact you.", {
       reason: "payment_review",
     });
   }
 
-  if (now >= (await paymentDueAt(db, application))) {
+  if (now >= (await paymentDueAt(db, application, hold))) {
     throw conflict("The time to pay the registration fee for this application has ended.", {
       reason: "payment_window_ended",
     });
@@ -582,7 +611,7 @@ export async function startCheckout(
 /* Verifies the application's open attempt, if any (the applicant returning from checkout). */
 export async function refreshPayment(
   db: Database,
-  paystack: PaystackClient | null,
+  paystack: PaystackVerifier | null,
   applicationId: string,
   now = new Date(),
 ) {
@@ -602,7 +631,7 @@ export async function refreshPayment(
 /* Open attempts due a check, oldest first. */
 export async function verifyDueAttempts(
   db: Database,
-  paystack: PaystackClient,
+  paystack: PaystackVerifier,
   now = new Date(),
   batch = 50,
 ) {
@@ -638,12 +667,13 @@ export async function verifyDueAttempts(
 /*
  * Lapses submitted applications whose payment window has ended without
  * payment. An application with a payment still being resolved is checked
- * with Paystack first and left alone while anything is unresolved. The
+ * with Paystack first and left alone while anything is unresolved; after
+ * a refund, staff decide (see ./hold.ts). The
  * unpaid fee is cancelled; the applicant may apply again.
  */
 export async function lapseUnpaidApplications(
   db: Database,
-  paystack: PaystackClient | null,
+  paystack: PaystackVerifier | null,
   now = new Date(),
   batch = 100,
 ) {
@@ -697,6 +727,12 @@ export async function lapseUnpaidApplications(
         )
         .limit(1);
       if (unresolved) return false;
+      // After a refund, staff decide: never lapsed while the refund is under
+      // review or referred to admissions, and only after the new window
+      // when payment was reopened.
+      const hold = await paymentHold(tx, id);
+      if (holdBlocksPayment(hold)) return false;
+      if (now < (await paymentDueAt(tx, application, hold))) return false;
       await tx
         .update(applications)
         .set({ status: "lapsed", statusChangedAt: now })
@@ -721,7 +757,7 @@ export async function lapseUnpaidApplications(
 /* An administrator's "Re-check with Paystack". */
 export async function recheckAttempt(
   db: Database,
-  paystack: PaystackClient | null,
+  paystack: PaystackVerifier | null,
   attempt: Attempt,
   actor: AuditActor,
   now = new Date(),

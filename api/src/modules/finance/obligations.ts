@@ -1,7 +1,7 @@
-import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 
 import { activeFee } from "@/modules/academy/offering-availability";
-import { feeObligations, paymentAllocations, payments } from "@/database/schema";
+import { feeObligations, paymentAllocations, paymentRefunds, payments } from "@/database/schema";
 import type { Database } from "@/database/types";
 
 /*
@@ -52,9 +52,27 @@ async function allocatedByObligation(tx: Database, obligationIds: string[]) {
   return totals;
 }
 
+/* Refunds applied to each payment (processed by the provider and reconciled). */
+async function refundedByPayment(tx: Database, paymentIds: string[]) {
+  const totals = new Map<string, number>();
+  if (paymentIds.length === 0) return totals;
+  const rows = await tx
+    .select({
+      paymentId: paymentRefunds.paymentId,
+      total: sql<string>`sum(${paymentRefunds.amountMinor})`,
+    })
+    .from(paymentRefunds)
+    .where(and(inArray(paymentRefunds.paymentId, paymentIds), isNotNull(paymentRefunds.appliedAt)))
+    .groupBy(paymentRefunds.paymentId);
+  for (const row of rows) totals.set(row.paymentId, Number(row.total));
+  return totals;
+}
+
 /*
  * What an application owes and has paid. Amounts are minor units, per
- * currency. "credit" is confirmed money not yet allocated to any fee.
+ * currency. "credit" is confirmed money, less refunds, not yet allocated to
+ * any fee; "refunded" is what the provider has refunded of confirmed or
+ * refunded payments.
  */
 export async function applicationBalance(tx: Database, applicationId: string) {
   const obligations = await tx
@@ -74,6 +92,19 @@ export async function applicationBalance(tx: Database, applicationId: string) {
     })
     .from(payments)
     .where(and(eq(payments.applicationId, applicationId), eq(payments.status, "confirmed")));
+  const refundedPayments = await tx
+    .select({ id: payments.id, currency: payments.currency })
+    .from(payments)
+    .where(
+      and(
+        eq(payments.applicationId, applicationId),
+        inArray(payments.status, ["confirmed", "refunded", "reversed"]),
+      ),
+    );
+  const refunded = await refundedByPayment(
+    tx,
+    refundedPayments.map((p) => p.id),
+  );
   const paymentAllocated = new Map<string, number>();
   if (confirmed.length) {
     const rows = await tx
@@ -107,20 +138,30 @@ export async function applicationBalance(tx: Database, applicationId: string) {
       outstandingMinor: o.status === "outstanding" ? o.amountMinor - paid : 0,
     };
   });
-  const totals: Record<string, { outstandingMinor: number; creditMinor: number }> = {};
+  const totals: Record<
+    string,
+    { outstandingMinor: number; creditMinor: number; refundedMinor: number }
+  > = {};
   const total = (currency: string) =>
-    (totals[currency] ??= { outstandingMinor: 0, creditMinor: 0 });
+    (totals[currency] ??= { outstandingMinor: 0, creditMinor: 0, refundedMinor: 0 });
   for (const line of lines) total(line.currency).outstandingMinor += line.outstandingMinor;
   for (const payment of confirmed) {
     total(payment.currency).creditMinor +=
-      payment.amountMinor - (paymentAllocated.get(payment.id) ?? 0);
+      payment.amountMinor -
+      (refunded.get(payment.id) ?? 0) -
+      (paymentAllocated.get(payment.id) ?? 0);
+  }
+  for (const payment of refundedPayments) {
+    const amount = refunded.get(payment.id);
+    if (amount) total(payment.currency).refundedMinor += amount;
   }
   return { obligations: lines, totals };
 }
 
 /*
- * Spreads a confirmed payment's unallocated amount over the application's
- * outstanding fees in the same currency: registration first, then oldest.
+ * Spreads a confirmed payment's unallocated amount, less refunds applied to
+ * it, over the application's outstanding fees in the same currency:
+ * registration first, then oldest.
  * Fully paid fees become settled. Runs inside the caller's transaction; the
  * database trigger re-checks every allocation under lock.
  */
@@ -139,7 +180,8 @@ export async function allocatePayment(tx: Database, paymentId: string) {
     .where(
       and(eq(paymentAllocations.paymentId, payment.id), isNull(paymentAllocations.reversedAt)),
     );
-  let remaining = payment.amountMinor - Number(used);
+  const refundedMinor = (await refundedByPayment(tx, [payment.id])).get(payment.id) ?? 0;
+  let remaining = payment.amountMinor - refundedMinor - Number(used);
 
   const outstanding = await tx
     .select()

@@ -160,6 +160,7 @@ describe.skipIf(!testDatabaseUrl)("operational workflow on real PostgreSQL", () 
     expect(balance.totals.KES).toEqual({
       outstandingMinor: 2_000_000,
       creditMinor: 0,
+      refundedMinor: 0,
     });
     const [payment] = await db.select().from(schema.payments);
     expect(payment).toMatchObject({

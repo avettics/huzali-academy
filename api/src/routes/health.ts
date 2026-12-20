@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 
 import type { DatabaseHandle } from "@/database/client";
 import { AppError } from "@/shared/errors";
+import { loggableError } from "@/shared/safe-error";
 
 /*
  * Liveness (/health: the process is serving) and readiness (/ready: it can
@@ -46,7 +47,7 @@ export function healthRoutes(
           }),
         ]);
       } catch (error) {
-        request.log.warn({ err: error }, "not ready");
+        request.log.warn({ error: loggableError(error) }, "not ready");
         throw new AppError("unavailable", "Not ready.");
       } finally {
         clearTimeout(timer);

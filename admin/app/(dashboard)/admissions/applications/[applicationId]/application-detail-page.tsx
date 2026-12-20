@@ -8,6 +8,7 @@ import { toast } from "sonner";
 
 import { ApplicationDecisionDialog, DECISION_COPY } from "@/components/academy/application-decision-dialog";
 import { EnrolDialog } from "@/components/academy/enrollment-dialogs";
+import { AllocatePaymentDialog, ReopenPaymentDialog } from "@/components/academy/payment-dialogs";
 import { useBreadcrumbTrail } from "@/components/layout/breadcrumbs";
 import { DetailFallback } from "@/components/shared/detail-fallback";
 import { useCan } from "@/components/shared/require-permission";
@@ -17,18 +18,21 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { useApplication, useApplicationPaymentAttempts } from "@/lib/academy/queries";
+import { useApplication, useApplicationPaymentAttempts, useApplicationRefunds } from "@/lib/academy/queries";
 import {
   APPLICATION_STATUS,
   ENROLLMENT_STATUS,
   FEE_KIND,
   OBLIGATION_STATUS,
   PAYMENT_ATTEMPT_STATUS,
+  PAYMENT_HOLD,
+  PAYMENT_STATUS,
   paymentChannelLabel,
+  REFUND_STATUS,
   REGISTRATION_STATE,
 } from "@/lib/academy/status";
 import { unwrap } from "@/lib/api/client";
-import type { ApplicationDecision, ApplicationDetail } from "@/lib/api/types";
+import type { ApplicationDecision, ApplicationDetail, ApplicationPayment } from "@/lib/api/types";
 import { formatDateTime, formatMinorUnits, formatPhone, humanize } from "@/lib/format";
 import { useAdminMutation } from "@/lib/query/mutations";
 import { useAdminContext } from "@/providers/admin-providers";
@@ -49,6 +53,7 @@ const HISTORY: Record<string, string> = {
   "application.withdrawn": "Withdrawn",
   "application.lapsed": "Lapsed: registration fee not paid in time",
   "application.redacted": "Personal details removed (data retention)",
+  "application.payments_checked": "Refunds and disputes checked with Paystack",
 };
 
 export function ApplicationDetailPage() {
@@ -292,6 +297,7 @@ function ApplicationView({ detail }: { detail: ApplicationDetail }) {
       </Card>
 
       {canPayments && <OnlinePayments applicationId={application.id} />}
+      {canPayments && <RefundsAndDisputes applicationId={application.id} fees={balance.obligations} />}
 
       <Card>
         <CardHeader>
@@ -435,6 +441,260 @@ function OnlinePayments({ applicationId }: { applicationId: string }) {
           </Table>
         )}
       </CardContent>
+    </Card>
+  );
+}
+
+/*
+ * Refunds and disputes of this application's online payments, as Paystack
+ * reports them. Refunds are made in the Paystack dashboard; staff can ask
+ * Paystack again here but cannot start a refund.
+ */
+function RefundsAndDisputes({
+  applicationId,
+  fees,
+}: {
+  applicationId: string;
+  fees: ApplicationDetail["balance"]["obligations"];
+}) {
+  const { api } = useAdminContext();
+  const refunds = useApplicationRefunds(applicationId);
+  const [reopening, setReopening] = useState(false);
+  const [allocating, setAllocating] = useState<ApplicationPayment | null>(null);
+  // Allocation is offered only for confirmed money no fee uses, with no refund
+  // in progress, when the application owes a fee in the same currency (the
+  // server checks all of it again, and disputes and open issues too).
+  const canAllocate = (payment: ApplicationPayment) =>
+    payment.status === "confirmed" &&
+    payment.unallocatedMinor > 0 &&
+    payment.pendingRefundMinor === 0 &&
+    fees.some((fee) => fee.status === "outstanding" && fee.currency === payment.currency && fee.outstandingMinor > 0);
+  const check = useAdminMutation({
+    mutationFn: () =>
+      unwrap(
+        api.POST("/v1/admin/academy/applications/{applicationId}/refunds/check", {
+          params: { path: { applicationId } },
+        }),
+      ),
+    invalidates: [RESOURCES.paymentRefunds, RESOURCES.paymentIssues, RESOURCES.applications],
+    success: (result) =>
+      result.payments === 0
+        ? "There are no online payments to check."
+        : `Checked with Paystack: ${result.refunds === 1 ? "1 refund" : `${result.refunds} refunds`} found.`,
+  });
+  const data = refunds.data;
+  const empty = data && data.payments.length === 0 && data.refunds.length === 0 && data.disputes.length === 0;
+  const hold = data ? PAYMENT_HOLD[data.hold.state] : null;
+
+  return (
+    <Card>
+      <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex flex-col gap-1.5">
+          <CardTitle>Payments, refunds and disputes</CardTitle>
+          <CardDescription>
+            Refunds are made in Paystack and recorded here automatically. A completed refund is taken from the payment’s
+            unallocated money first, then from the fees it paid, which become owed again; money is never moved to
+            another fee. The application itself is never changed automatically.
+          </CardDescription>
+        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={check.isPending}
+          onClick={() =>
+            check.mutate(undefined, {
+              onError: (error) => toast.error(error.message || "Paystack couldn’t be reached. Try again."),
+            })
+          }
+        >
+          <RefreshCwIcon data-icon="inline-start" />
+          Check with Paystack
+        </Button>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-6">
+        {refunds.isLoading ? (
+          <p className="text-sm text-muted-foreground">Loading refunds…</p>
+        ) : refunds.error ? (
+          <div className="flex items-center gap-3 text-sm">
+            <span className="text-destructive">Refunds couldn’t be loaded.</span>
+            <Button variant="outline" size="sm" onClick={() => refunds.refetch()}>
+              Try again
+            </Button>
+          </div>
+        ) : empty ? (
+          <p className="text-sm text-muted-foreground">No payments, refunds or disputes.</p>
+        ) : (
+          <>
+            {hold && (
+              <Alert>
+                <InfoIcon />
+                <AlertTitle>{hold.label}</AlertTitle>
+                <AlertDescription>
+                  {data!.hold.state === "reopened" && data!.hold.paymentDueAt
+                    ? `The applicant may pay what is owed until ${formatDateTime(data!.hold.paymentDueAt)}.`
+                    : data!.hold.state === "admissions"
+                      ? "Payment is closed and the application won’t lapse until admissions decide. If they agree the applicant may continue, reopen payment."
+                      : "Resolve the refund issue under Finance → Payments to decide what happens next."}
+                  {data!.hold.state === "admissions" && (
+                    <div className="mt-2">
+                      <Button variant="outline" size="sm" onClick={() => setReopening(true)}>
+                        Reopen payment
+                      </Button>
+                    </div>
+                  )}
+                </AlertDescription>
+              </Alert>
+            )}
+            {data!.payments.length > 0 && (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Payment</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="text-right">Paid</TableHead>
+                    <TableHead className="text-right">Refunded</TableHead>
+                    <TableHead className="text-right">Still counts</TableHead>
+                    <TableHead className="text-right">On fees</TableHead>
+                    <TableHead className="text-right">Unallocated</TableHead>
+                    <TableHead>
+                      <span className="sr-only">Actions</span>
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {data!.payments.map((payment) => {
+                    const status = PAYMENT_STATUS[payment.status];
+                    const money = (minor: number) => formatMinorUnits(minor, payment.currency);
+                    return (
+                      <TableRow key={payment.id}>
+                        <TableCell>
+                          <div className="flex flex-col gap-0.5">
+                            {payment.reference ? <Reference>{payment.reference}</Reference> : "—"}
+                            <span className="text-xs text-muted-foreground">
+                              {humanize(payment.method)} · {formatDateTime(payment.receivedAt ?? payment.createdAt)}
+                            </span>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          {/* The payment's status, then whether it is reconciled. */}
+                          <div className="flex flex-col items-start gap-1">
+                            <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
+                            {payment.openIssues === 0 && payment.pendingRefundMinor > 0 ? (
+                              <StatusBadge tone="info">Refund in progress</StatusBadge>
+                            ) : payment.openIssues === 0 ? (
+                              <StatusBadge tone="success">Reconciled</StatusBadge>
+                            ) : (
+                              <StatusBadge tone="warning">
+                                {payment.openIssues === 1 ? "1 open issue" : `${payment.openIssues} open issues`}
+                              </StatusBadge>
+                            )}
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-right tabular-nums">{money(payment.amountMinor)}</TableCell>
+                        <TableCell className="text-right tabular-nums">
+                          <div className="flex flex-col items-end gap-0.5">
+                            {money(payment.refundedMinor)}
+                            {payment.pendingRefundMinor > 0 && (
+                              <span className="text-xs text-muted-foreground">
+                                {money(payment.pendingRefundMinor)} pending
+                              </span>
+                            )}
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-right tabular-nums font-medium">
+                          {money(payment.remainingMinor)}
+                        </TableCell>
+                        <TableCell className="text-right tabular-nums">{money(payment.allocatedMinor)}</TableCell>
+                        <TableCell className="text-right tabular-nums">{money(payment.unallocatedMinor)}</TableCell>
+                        <TableCell className="text-right">
+                          {canAllocate(payment) && (
+                            <Button variant="outline" size="sm" onClick={() => setAllocating(payment)}>
+                              Allocate
+                            </Button>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            )}
+            {data!.refunds.length > 0 && (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Recorded</TableHead>
+                    <TableHead className="text-right">Amount</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Paystack refund</TableHead>
+                    <TableHead>Applied</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {data!.refunds.map((refund) => {
+                    const status = REFUND_STATUS[refund.status];
+                    return (
+                      <TableRow key={refund.id}>
+                        <TableCell className="whitespace-nowrap">{formatDateTime(refund.createdAt)}</TableCell>
+                        <TableCell className="text-right tabular-nums">
+                          {formatMinorUnits(refund.amountMinor, refund.currency)}
+                        </TableCell>
+                        <TableCell>
+                          <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
+                        </TableCell>
+                        <TableCell>
+                          <Reference>{refund.providerRefundId}</Reference>
+                        </TableCell>
+                        <TableCell className="whitespace-nowrap text-muted-foreground">
+                          {refund.appliedAt
+                            ? formatDateTime(refund.appliedAt)
+                            : refund.status === "processed"
+                              ? "Not applied: see Payments → Issues"
+                              : "When completed"}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            )}
+            {data!.disputes.length > 0 && (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Opened</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Respond by</TableHead>
+                    <TableHead>Outcome</TableHead>
+                    <TableHead>Paystack dispute</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {data!.disputes.map((dispute) => (
+                    <TableRow key={dispute.id}>
+                      <TableCell className="whitespace-nowrap">{formatDateTime(dispute.createdAt)}</TableCell>
+                      <TableCell>
+                        <StatusBadge tone={dispute.resolvedAt ? "neutral" : "warning"}>
+                          {humanize(dispute.status)}
+                        </StatusBadge>
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap">
+                        {dispute.resolvedAt ? "—" : dispute.dueAt ? formatDateTime(dispute.dueAt) : "Not given"}
+                      </TableCell>
+                      <TableCell>{dispute.resolution ? humanize(dispute.resolution) : "Open"}</TableCell>
+                      <TableCell>
+                        <Reference>{dispute.providerDisputeId}</Reference>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+          </>
+        )}
+      </CardContent>
+      <ReopenPaymentDialog applicationId={applicationId} open={reopening} onOpenChange={setReopening} />
+      <AllocatePaymentDialog payment={allocating} fees={fees} onOpenChange={(open) => !open && setAllocating(null)} />
     </Card>
   );
 }

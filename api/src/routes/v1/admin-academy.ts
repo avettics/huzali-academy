@@ -70,6 +70,8 @@ import {
   statusSchema as enrollmentStatusSchema,
 } from "@/modules/enrollment/enrollments";
 import {
+  allocateSchema,
+  allocateUnallocatedPayment,
   getApplicationBalance,
   reversePayment,
   reverseSchema,
@@ -85,6 +87,10 @@ import {
   recheckPaymentAttempt,
   resolveReconciliationIssue,
   resolveSchema,
+  checkApplicationRefunds,
+  listApplicationRefunds,
+  reopenApplicationPayment,
+  reopenPaymentSchema,
 } from "@/modules/payments/admin";
 import type { PaystackClient } from "@/modules/payments/paystack";
 import * as R from "@/modules/academy/responses";
@@ -115,6 +121,14 @@ const paymentAttemptResponse = z.strictObject({
   lastCheckedAt: z.iso.datetime({ offset: true }).nullable(),
   checkCount: z.int(),
 });
+const issueOutcome = z.enum([
+  "payment_reopened",
+  "fee_not_outstanding",
+  "refer_to_admissions",
+  "payment_reversed",
+  "acknowledged",
+]);
+const holdState = z.enum(["none", "review", "admissions", "reopened"]);
 const paymentIssueResponse = z.strictObject({
   id: z.uuid(),
   kind: z.enum([
@@ -124,16 +138,79 @@ const paymentIssueResponse = z.strictObject({
     "duplicate_success",
     "paid_after_close",
     "provider_reversed",
+    "refund_needs_attention",
+    "refund_failed",
+    "refund_unmatched",
+    "dispute_opened",
+    "dispute_resolved",
   ]),
   status: z.enum(["open", "resolved"]),
   applicationId: z.uuid(),
   applicationReference: z.string(),
   paymentAttemptId: z.uuid(),
   paymentId: z.uuid().nullable(),
+  refundId: z.uuid().nullable(),
+  disputeId: z.uuid().nullable(),
   details: z.record(z.string(), z.unknown()),
   createdAt: z.iso.datetime({ offset: true }),
   resolvedAt: z.iso.datetime({ offset: true }).nullable(),
   resolutionNote: z.string().nullable(),
+  resolutionOutcome: issueOutcome.nullable(),
+  /* The outcomes staff may choose when resolving this issue. */
+  outcomes: z.array(issueOutcome),
+});
+
+const when = z.iso.datetime({ offset: true });
+const refundsResponse = z.strictObject({
+  payments: z.array(
+    z.strictObject({
+      id: z.uuid(),
+      reference: z.string().nullable(),
+      method: z.string(),
+      status: z.enum(["pending", "confirmed", "failed", "reversed", "refunded"]),
+      amountMinor: z.int(),
+      currency: z.string(),
+      receivedAt: when.nullable(),
+      createdAt: when,
+      refundedMinor: z.int(),
+      pendingRefundMinor: z.int(),
+      remainingMinor: z.int(),
+      allocatedMinor: z.int(),
+      unallocatedMinor: z.int(),
+      openIssues: z.int(),
+    }),
+  ),
+  hold: z.strictObject({ state: holdState, paymentDueAt: when.nullable() }),
+  refunds: z.array(
+    z.strictObject({
+      id: z.uuid(),
+      paymentId: z.uuid(),
+      providerRefundId: z.string(),
+      amountMinor: z.int(),
+      currency: z.string(),
+      status: z.enum(["pending", "processing", "needs_attention", "failed", "processed"]),
+      providerStatus: z.string(),
+      refundedAt: when.nullable(),
+      appliedAt: when.nullable(),
+      lastCheckedAt: when,
+      createdAt: when,
+    }),
+  ),
+  disputes: z.array(
+    z.strictObject({
+      id: z.uuid(),
+      paymentId: z.uuid(),
+      providerDisputeId: z.string(),
+      status: z.string(),
+      resolution: z.string().nullable(),
+      refundAmountMinor: z.int().nullable(),
+      currency: z.string().nullable(),
+      dueAt: when.nullable(),
+      resolvedAt: when.nullable(),
+      lastCheckedAt: when,
+      createdAt: when,
+    }),
+  ),
 });
 
 /* Protected Academy administration: /v1/admin/academy. */
@@ -708,7 +785,7 @@ export function adminAcademyRoutes(
     tags: T.payments,
     summary: "Payment issues needing staff attention",
     description:
-      "Mismatched amounts, duplicate payments, payments after an application or intake closed. Open issues by default.",
+      "Mismatched amounts, duplicate payments, payments after an application or intake closed, refunds and disputes. Open issues by default.",
     permission: "academy.payments.manage",
     query: issueListSchema,
     response: z.array(paymentIssueResponse),
@@ -720,12 +797,47 @@ export function adminAcademyRoutes(
     uuidParams: ["issueId"],
     tags: T.payments,
     summary: "Record how a payment issue was dealt with",
-    description: "Changes no money; refunds are a separate, future process.",
+    description:
+      "Records the outcome staff chose (one of the issue's `outcomes`) and a note. Changes no money, application or enrolment. For a refund issue the outcome decides the applicant's payment: payment_reopened lets them pay what is owed in a new payment window; refer_to_admissions keeps payment closed and the application from lapsing until admissions decide; fee_not_outstanding when nothing is owed. Refunds are made in the Paystack dashboard and reconciled automatically.",
     permission: "academy.payments.manage",
     body: omit(resolveSchema, "issueId"),
-    response: z.strictObject({ id: z.uuid(), status: z.literal("resolved") }),
+    response: z.strictObject({
+      id: z.uuid(),
+      status: z.literal("resolved"),
+      outcome: issueOutcome,
+      paymentHold: holdState,
+    }),
     handler: ({ ctx, params, body }) =>
       resolveReconciliationIssue(ctx, { ...(body as object), issueId: params.issueId }),
+  });
+  adminRoute(app, {
+    method: "GET",
+    url: "/applications/:applicationId/refunds",
+    uuidParams: ["applicationId"],
+    tags: T.payments,
+    summary: "An application's refunds and disputes",
+    description:
+      "As reported by Paystack's Refund and Dispute APIs. A processed refund is applied once: the payment counts for less and any fee it no longer covers is outstanding again.",
+    permission: "academy.payments.manage",
+    response: refundsResponse,
+    handler: ({ ctx, params }) => listApplicationRefunds(ctx, params.applicationId),
+  });
+  adminRoute(app, {
+    method: "POST",
+    url: "/applications/:applicationId/refunds/check",
+    uuidParams: ["applicationId"],
+    tags: T.payments,
+    summary: "Check refunds and disputes with Paystack",
+    description:
+      "Looks up the refunds and known disputes of the application's online payments with Paystack now and records what Paystack reports. Reads only: refunds cannot be started here.",
+    permission: "academy.payments.manage",
+    response: z.strictObject({
+      id: z.uuid(),
+      payments: z.int(),
+      refunds: z.int(),
+      disputes: z.int(),
+    }),
+    handler: ({ ctx, params }) => checkApplicationRefunds(ctx, deps.paystack, params.applicationId),
   });
   adminRoute(app, {
     method: "POST",
@@ -738,5 +850,44 @@ export function adminAcademyRoutes(
     body: omit(reverseSchema, "paymentId"),
     handler: ({ ctx, params, body }) =>
       reversePayment(ctx, { ...(body as object), paymentId: params.paymentId }),
+  });
+  adminRoute(app, {
+    method: "POST",
+    url: "/payments/:paymentId/allocations",
+    uuidParams: ["paymentId"],
+    tags: T.payments,
+    summary: "Allocate a payment's unallocated money to a fee",
+    description:
+      "Staff allocate money a confirmed payment holds but no fee uses (for example a second payment) to an outstanding fee of the same application, up to what the payment still has and what the fee still owes. Never automatic. Refused while a refund or dispute of the payment is open. The original records are kept: an existing allocation of the payment to the same fee is replaced by a combined one, never edited. Send a new requestKey per request: a retry with the same key returns the first result and changes nothing.",
+    permission: "academy.payments.manage",
+    body: omit(allocateSchema, "paymentId"),
+    response: z.strictObject({
+      allocationId: z.uuid(),
+      /* What this request added. */
+      amountMinor: z.int(),
+      /* The payment's allocation to the fee now (with any earlier one it replaced). */
+      allocatedMinor: z.int(),
+      replayed: z.boolean(),
+    }),
+    handler: ({ ctx, params, body }) =>
+      allocateUnallocatedPayment(ctx, { ...(body as object), paymentId: params.paymentId }),
+  });
+  adminRoute(app, {
+    method: "POST",
+    url: "/applications/:applicationId/payment/reopen",
+    uuidParams: ["applicationId"],
+    tags: T.payments,
+    summary: "Reopen payment after a referral to admissions",
+    description:
+      "For an application whose payment was referred to admissions: lets the applicant pay the registration fee they still owe, in a new payment window. Refused while a payment attempt is in progress or the fee is not owed. Changes no application or enrolment status.",
+    permission: "academy.payments.manage",
+    body: omit(reopenPaymentSchema, "applicationId"),
+    response: z.strictObject({
+      id: z.uuid(),
+      paymentHold: holdState,
+      paymentDueAt: when,
+    }),
+    handler: ({ ctx, params, body }) =>
+      reopenApplicationPayment(ctx, { ...(body as object), applicationId: params.applicationId }),
   });
 }

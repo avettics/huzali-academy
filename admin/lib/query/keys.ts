@@ -35,6 +35,7 @@ export const RESOURCES = {
   invitations: "admin-invitations",
   paymentAttempts: "payment-attempts",
   paymentIssues: "payment-issues",
+  paymentRefunds: "payment-refunds",
   settings: "settings",
   audit: "audit",
   overview: "overview",
