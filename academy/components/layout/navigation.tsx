@@ -27,6 +27,7 @@ const routes = {
   partnerships: { label: "Partnerships", href: "/partnerships" },
   contact: { label: "Contact", href: "/contact" },
   apply: { label: "Apply Now", href: "/admissions" },
+  support: { label: "Support", href: "/support" },
 } satisfies Record<string, NavigationItem>;
 
 export const ourStoryHref = "/academy/our-story";
@@ -61,6 +62,9 @@ export const mainNavigation: NavigationItem[] = [
 ];
 
 export const navigationAction = routes.apply;
+
+/* Shown beside Apply Now only while support contributions are taken. */
+export const supportAction = routes.support;
 
 export const footerNavigation: NavigationGroup[] = [
   {
