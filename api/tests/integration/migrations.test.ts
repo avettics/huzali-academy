@@ -45,6 +45,8 @@ describe("migrations", { timeout: 120_000 }, () => {
       "programmes",
       "rate_limit_buckets",
       "reconciliation_issues",
+      "support_contributions",
+      "support_refunds",
       "training_classes",
     ]);
     await client.close();
@@ -191,14 +193,51 @@ describe("migrations", { timeout: 120_000 }, () => {
     const at7 = new PGlite();
     await applyMigrations(at7, { upTo: 7 });
     const rolled = new PGlite();
-    await applyMigrations(rolled);
+    await applyMigrations(rolled, { upTo: 8 });
     await rolled.exec(rollback);
     expect(await shape(rolled)).toEqual(await shape(at7));
+    expect(await applyMigrations(rolled, { upTo: 8 })).toBe(1);
+    const full = new PGlite();
+    await applyMigrations(full, { upTo: 8 });
+    expect(await shape(rolled)).toEqual(await shape(full));
+    await Promise.all([at7.close(), rolled.close(), full.close()]);
+  });
+
+  it("can roll 0009 back to the 0008 schema in an emergency, and apply it again", async () => {
+    const rollback = readFileSync("docs/database/rollback-0009.sql", "utf8").replace(
+      /^\\set .*$/m,
+      "",
+    );
+    const shape = async (c: PGlite) =>
+      (
+        await c.query(
+          `select table_name, column_name, data_type, is_nullable, column_default
+             from information_schema.columns where table_schema = 'public'
+           union all
+           select conrelid::regclass::text, conname, contype::text, pg_get_constraintdef(oid), null
+             from pg_constraint where connamespace = 'public'::regnamespace
+           union all
+           select tablename, indexname, 'index', indexdef, null from pg_indexes where schemaname = 'public'
+           union all
+           select event_object_table, trigger_name, action_timing, event_manipulation, null
+             from information_schema.triggers where trigger_schema = 'public'
+           union all
+           select 'function', p.proname, md5(pg_get_functiondef(p.oid)), null, null
+             from pg_proc p where p.pronamespace = 'public'::regnamespace
+           order by 1, 2, 3, 4`,
+        )
+      ).rows;
+    const at8 = new PGlite();
+    await applyMigrations(at8, { upTo: 8 });
+    const rolled = new PGlite();
+    await applyMigrations(rolled);
+    await rolled.exec(rollback);
+    expect(await shape(rolled)).toEqual(await shape(at8));
     expect(await applyMigrations(rolled)).toBe(1);
     const full = new PGlite();
     await applyMigrations(full);
     expect(await shape(rolled)).toEqual(await shape(full));
-    await Promise.all([at7.close(), rolled.close(), full.close()]);
+    await Promise.all([at8.close(), rolled.close(), full.close()]);
   });
 
   it("never drop tables, types or columns, and never delete or insert rows", () => {
