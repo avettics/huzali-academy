@@ -2,6 +2,7 @@ import { CloudOffIcon, InboxIcon, LockIcon, TriangleAlertIcon, type LucideIcon }
 
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
+import { isApiError } from "@/lib/api/errors";
 import { cn } from "@/lib/utils";
 
 import { Reference } from "./page";
@@ -48,12 +49,17 @@ export function EmptyState({ title = "Nothing here yet", ...props }: StateProps 
   return <State icon={props.icon ?? InboxIcon} title={title} {...props} />;
 }
 
+/*
+ * Something failed to load. Pass the query's `error` to show the API's own
+ * message and request reference; explicit `description`/`requestId` win.
+ */
 export function ErrorState({
   title = "This couldn’t be loaded",
-  description = "Something went wrong while loading this information. Try again.",
-  requestId,
+  error,
+  description = isApiError(error) ? error.message : "Something went wrong while loading this information. Try again.",
+  requestId = isApiError(error) ? error.requestId : undefined,
   ...props
-}: StateProps & { requestId?: string }) {
+}: StateProps & { requestId?: string; error?: unknown }) {
   return (
     <State
       icon={TriangleAlertIcon}

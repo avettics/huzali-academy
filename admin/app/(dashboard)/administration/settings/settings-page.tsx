@@ -41,6 +41,7 @@ export function SettingsPage() {
         <LoadingState label="Loading settings" rows={5} />
       ) : settings.error ? (
         <ErrorState
+          error={settings.error}
           action={
             <Button variant="outline" onClick={() => settings.refetch()}>
               Try again
@@ -53,7 +54,7 @@ export function SettingsPage() {
           if (entries.length === 0) return null;
           return (
             <PageSection key={group.id} title={group.title} description={group.description}>
-              <div className="divide-y rounded-xl border">
+              <div className="divide-y rounded-lg border">
                 {entries.map((entry) => (
                   <SettingRow key={entry.key} entry={entry} info={SETTING_INFO[entry.key]} />
                 ))}

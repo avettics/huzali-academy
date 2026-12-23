@@ -34,9 +34,13 @@ export function DetailFallback({
     <Page>
       <ErrorState
         headingLevel={1}
-        title={notFound ? notFoundTitle : undefined}
-        description={notFound ? notFoundDescription : undefined}
-        requestId={isApiError(error) ? error.requestId : undefined}
+        {...(notFound
+          ? {
+              title: notFoundTitle,
+              description: notFoundDescription,
+              requestId: isApiError(error) ? error.requestId : undefined,
+            }
+          : { error })}
         action={
           notFound ? undefined : (
             <Button variant="outline" onClick={() => query.refetch()}>

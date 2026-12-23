@@ -123,7 +123,7 @@ export function ProgrammeDetailPage() {
         {modules.length === 0 ? (
           <EmptyState title="No modules yet" description="Add the modules this programme covers, in teaching order." />
         ) : (
-          <ol className="flex flex-col divide-y rounded-xl border" aria-label="Curriculum modules">
+          <ol className="flex flex-col divide-y rounded-lg border" aria-label="Curriculum modules">
             {modules.map((module, index) => (
               <li key={module.id} className="flex items-start gap-4 p-4">
                 <span className="mt-0.5 w-6 shrink-0 text-right text-sm text-muted-foreground tabular-nums">
