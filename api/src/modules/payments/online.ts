@@ -50,11 +50,11 @@ export const PAYABLE_APPLICATION_STATUSES: string[] = [
 ];
 
 /* A checkout created this recently is offered again instead of making a new one. */
-const CHECKOUT_REUSE_MS = 30 * 60_000;
+export const CHECKOUT_REUSE_MS = 30 * 60_000;
 /* An attempt unresolved for this long is abandoned (unless Paystack reports success). */
-const GIVE_UP_MS = 48 * 3_600_000;
+export const GIVE_UP_MS = 48 * 3_600_000;
 /* An attempt Paystack never heard of is abandoned after this long. */
-const NOT_FOUND_GRACE_MS = 30 * 60_000;
+export const NOT_FOUND_GRACE_MS = 30 * 60_000;
 /*
  * A checkout Paystack reported as abandoned or failed may still be paid
  * later: the payer can return to the same page or retry another card or
@@ -62,7 +62,7 @@ const NOT_FOUND_GRACE_MS = 30 * 60_000;
  */
 const WATCHED_ATTEMPT_STATUSES = ["abandoned", "failed"] as const;
 
-const nextCheck = (now: Date, checks: number) =>
+export const nextCheck = (now: Date, checks: number) =>
   new Date(now.getTime() + Math.min(5 * 60_000 * 2 ** Math.min(checks, 10), 6 * 3_600_000));
 
 /* Our transaction reference: letters, digits and "-" only (Paystack allows -, ., =). */

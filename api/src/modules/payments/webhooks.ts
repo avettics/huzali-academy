@@ -8,6 +8,14 @@ import type { Database } from "@/database/types";
 import { verifyAttempt } from "./online";
 import type { PaystackVerifier } from "./paystack";
 import { findProviderPayment, syncDispute, syncPaymentRefunds } from "./refunds";
+import {
+  findContribution,
+  isSupportReference,
+  recordSupportDispute,
+  syncContributionRefunds,
+  verifyContribution,
+} from "@/modules/support/contributions";
+import { supportContributions } from "@/database/schema";
 import { safeErrorText } from "@/shared/safe-error";
 
 /*
@@ -24,6 +32,10 @@ import { safeErrorText } from "@/shared/safe-error";
  *                                   look up the payment's refunds
  *   charge.dispute.create|remind|resolve
  *                                   look up the dispute (and refunds)
+ *
+ * Support contributions (references HZS-…) go through the same events:
+ * their charges are verified, their refunds recorded and their disputes
+ * noted for staff (modules/support).
  */
 
 const MAX_ATTEMPTS = 10;
@@ -122,6 +134,14 @@ export async function storeEvent(db: Database, body: unknown, rawBody: Buffer) {
 async function act(db: Database, paystack: PaystackVerifier, event: Event, now: Date) {
   const type = event.eventType;
   if (type === "charge.success" && event.reference) {
+    if (isSupportReference(event.reference)) {
+      const [contribution] = await db
+        .select()
+        .from(supportContributions)
+        .where(eq(supportContributions.reference, event.reference));
+      if (contribution) await verifyContribution(db, paystack, contribution, now);
+      return;
+    }
     const [attempt] = await db
       .select()
       .from(paymentAttempts)
@@ -130,11 +150,10 @@ async function act(db: Database, paystack: PaystackVerifier, event: Event, now: 
     return;
   }
   if (type.startsWith("refund.")) {
-    let payment = await findProviderPayment(db, paystack, {
-      transactionId: event.providerTransactionId,
-      reference: event.reference,
-    });
-    if (!payment) {
+    const named = { transactionId: event.providerTransactionId, reference: event.reference };
+    let payment = await findProviderPayment(db, paystack, named);
+    let contribution = payment ? null : await findContribution(db, paystack, named);
+    if (!payment && !contribution) {
       // Paystack's live refund events carry the refund's id, and a reference
       // that is not the transaction's, but no transaction id. Ask Paystack
       // which transaction the refund belongs to (never trusting the body).
@@ -145,19 +164,21 @@ async function act(db: Database, paystack: PaystackVerifier, event: Event, now: 
       ) {
         const refund = await paystack.fetchRefund(String(refundId));
         if (refund?.transactionId && (!refund.domain || refund.domain === paystack.mode)) {
-          payment = await findProviderPayment(db, paystack, {
-            transactionId: refund.transactionId,
-          });
+          const owner = { transactionId: refund.transactionId };
+          payment = await findProviderPayment(db, paystack, owner);
+          if (!payment) contribution = await findContribution(db, paystack, owner);
         }
       }
     }
     if (payment) await syncPaymentRefunds(db, paystack, payment, now);
+    else if (contribution) await syncContributionRefunds(db, paystack, contribution, now);
     return;
   }
   if (type.startsWith("charge.dispute.")) {
     const disputeId = (event.payload.data as { id?: unknown } | undefined)?.id;
     if (typeof disputeId === "string" && disputeId) {
-      await syncDispute(db, paystack, disputeId, now);
+      const matched = await syncDispute(db, paystack, disputeId, now);
+      if (!matched) await recordSupportDispute(db, paystack, disputeId, type);
     }
   }
 }
