@@ -938,6 +938,262 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/public/academy/support/form": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Whether contributions are open, with the amounts and privacy notice to show
+         * @description `available` is false while support is switched off, checkout is paused, Paystack is not configured or no privacy notice is set. Amounts are in minor units (KES cents).
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                available: boolean;
+                                currency: string;
+                                minimumMinor: number;
+                                maximumMinor: number;
+                                presetAmountsMinor: number[];
+                                message: string | null;
+                                privacyNotice: {
+                                    version: string;
+                                    url: string;
+                                } | null;
+                            };
+                        };
+                    };
+                };
+                /** @description Client error */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: Record<string, never>;
+                                requestId: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Server error */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: Record<string, never>;
+                                requestId: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/academy/support/contributions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start a contribution
+         * @description Creates a contribution and returns the Paystack checkout address to send the browser to. Idempotent through `submissionKey`: the same form returns the same contribution (and its checkout while fresh). 503 while contributions are unavailable.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        submissionKey: string;
+                        fullName: string;
+                        email: string;
+                        amountMinor: number;
+                        privacyNoticeVersion: string;
+                        /** @enum {boolean} */
+                        privacyAcknowledged: true;
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                reference: string;
+                                checkoutUrl: string | null;
+                                /** @enum {string} */
+                                status: "succeeded" | "pending" | "failed" | "cancelled";
+                            };
+                        };
+                    };
+                };
+                /** @description Client error */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: Record<string, never>;
+                                requestId: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Server error */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: Record<string, never>;
+                                requestId: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/academy/support/contributions/{reference}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Check a contribution
+         * @description The outcome of a contribution, verified with Paystack while it is open (for example on return from checkout). The return redirect itself is never treated as proof of payment. No personal details.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    reference: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                reference: string;
+                                /** @enum {string} */
+                                status: "succeeded" | "pending" | "failed" | "cancelled";
+                                amountMinor: number;
+                                currency: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Client error */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: Record<string, never>;
+                                requestId: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Server error */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: Record<string, never>;
+                                requestId: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/academy/locations": {
         parameters: {
             query?: never;
@@ -5507,6 +5763,407 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/support/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Support contribution totals
+         * @description Per currency, for the mode Paystack runs in: gross (verified successful contributions), refunded (processed refunds), refunds still in progress (not subtracted) and net. Counts of contributions pending, failed, abandoned and needing review.
+         *
+         *     Requires permission `platform.support.manage`.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                mode: ("test" | "live") | null;
+                                totals: {
+                                    currency: string;
+                                    succeeded: number;
+                                    grossMinor: number;
+                                    refundedMinor: number;
+                                    pendingRefundMinor: number;
+                                    netMinor: number;
+                                }[];
+                                pending: number;
+                                failed: number;
+                                abandoned: number;
+                                review: number;
+                            };
+                        };
+                    };
+                };
+                /** @description Client error */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: Record<string, never>;
+                                requestId: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Server error */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: Record<string, never>;
+                                requestId: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/support/contributions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List support contributions, newest first
+         * @description Filter by `status` (comma-separated or repeated) and `search` (name, email or reference). No email in the list; open a contribution for the contributor's details.
+         *
+         *     Requires permission `platform.support.manage`.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    status?: string | string[];
+                    search?: string;
+                    limit?: number;
+                    offset?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                reference: string;
+                                fullName: string;
+                                amountMinor: number;
+                                currency: string;
+                                /** @enum {string} */
+                                status: "initializing" | "pending" | "unknown" | "succeeded" | "failed" | "abandoned" | "mismatch";
+                                channel: string | null;
+                                mode: string;
+                                /** Format: date-time */
+                                createdAt: string;
+                                paidAt: string | null;
+                                refundedMinor: number;
+                                pendingRefundMinor: number;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Client error */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: Record<string, never>;
+                                requestId: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Server error */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: Record<string, never>;
+                                requestId: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/support/contributions/{contributionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a contribution with the contributor's details and history
+         * @description Each view of personal details is recorded in the audit log.
+         *
+         *     Requires permission `platform.support.manage`.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    contributionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                contribution: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    reference: string;
+                                    fullName: string;
+                                    email: string;
+                                    amountMinor: number;
+                                    currency: string;
+                                    /** @enum {string} */
+                                    status: "initializing" | "pending" | "unknown" | "succeeded" | "failed" | "abandoned" | "mismatch";
+                                    mode: string;
+                                    channel: string | null;
+                                    providerTransactionId: string | null;
+                                    providerStatus: string | null;
+                                    paidAt: string | null;
+                                    lastCheckedAt: string | null;
+                                    privacyNoticeVersion: string;
+                                    /** Format: date-time */
+                                    consentedAt: string;
+                                    /** Format: date-time */
+                                    createdAt: string;
+                                    refundedMinor: number;
+                                    pendingRefundMinor: number;
+                                    netMinor: number;
+                                };
+                                refunds: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    providerRefundId: string;
+                                    amountMinor: number;
+                                    currency: string;
+                                    /** @enum {string} */
+                                    status: "pending" | "processing" | "needs_attention" | "failed" | "processed";
+                                    providerStatus: string;
+                                    refundedAt: string | null;
+                                    /** Format: date-time */
+                                    createdAt: string;
+                                }[];
+                                events: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    eventType: string;
+                                    /** Format: date-time */
+                                    receivedAt: string;
+                                    processedAt: string | null;
+                                }[];
+                                history: {
+                                    id: number;
+                                    /** Format: date-time */
+                                    occurredAt: string;
+                                    actorKind: string;
+                                    actorEmail: string | null;
+                                    action: string;
+                                    data: {
+                                        [key: string]: unknown;
+                                    };
+                                }[];
+                            };
+                        };
+                    };
+                };
+                /** @description Client error */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: Record<string, never>;
+                                requestId: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Server error */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: Record<string, never>;
+                                requestId: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/support/contributions/{contributionId}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check a contribution with Paystack
+         * @description Verifies an unfinished contribution and records the refunds Paystack holds for a succeeded one. 503 if Paystack cannot be reached (nothing changes).
+         *
+         *     Requires permission `platform.support.manage`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    contributionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** @enum {string} */
+                                status: "initializing" | "pending" | "unknown" | "succeeded" | "failed" | "abandoned" | "mismatch";
+                                refunds: number;
+                            };
+                        };
+                    };
+                };
+                /** @description Client error */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: Record<string, never>;
+                                requestId: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Server error */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: Record<string, never>;
+                                requestId: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/me": {
         parameters: {
             query?: never;
@@ -5541,7 +6198,7 @@ export interface paths {
                                 adminUserId: string;
                                 email: string;
                                 displayName: string;
-                                permissions: ("academy.locations.manage" | "academy.programmes.manage" | "academy.editions.manage" | "academy.intakes.manage" | "academy.intakes.publish" | "academy.fees.manage" | "academy.applications.read" | "academy.applications.review" | "academy.payments.manage" | "academy.enrollments.manage" | "platform.enquiries.manage" | "platform.settings.manage" | "platform.audit.read" | "platform.users.manage")[];
+                                permissions: ("academy.locations.manage" | "academy.programmes.manage" | "academy.editions.manage" | "academy.intakes.manage" | "academy.intakes.publish" | "academy.fees.manage" | "academy.applications.read" | "academy.applications.review" | "academy.payments.manage" | "academy.enrollments.manage" | "platform.enquiries.manage" | "platform.settings.manage" | "platform.support.manage" | "platform.audit.read" | "platform.users.manage")[];
                             };
                         };
                     };
@@ -6062,7 +6719,7 @@ export interface paths {
                                 statusChangedAt: string | null;
                                 /** Format: date-time */
                                 createdAt: string;
-                                permissions: ("academy.locations.manage" | "academy.programmes.manage" | "academy.editions.manage" | "academy.intakes.manage" | "academy.intakes.publish" | "academy.fees.manage" | "academy.applications.read" | "academy.applications.review" | "academy.payments.manage" | "academy.enrollments.manage" | "platform.enquiries.manage" | "platform.settings.manage" | "platform.audit.read" | "platform.users.manage")[];
+                                permissions: ("academy.locations.manage" | "academy.programmes.manage" | "academy.editions.manage" | "academy.intakes.manage" | "academy.intakes.publish" | "academy.fees.manage" | "academy.applications.read" | "academy.applications.review" | "academy.payments.manage" | "academy.enrollments.manage" | "platform.enquiries.manage" | "platform.settings.manage" | "platform.support.manage" | "platform.audit.read" | "platform.users.manage")[];
                             }[];
                         };
                     };
@@ -6135,7 +6792,7 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        permissions: ("academy.locations.manage" | "academy.programmes.manage" | "academy.editions.manage" | "academy.intakes.manage" | "academy.intakes.publish" | "academy.fees.manage" | "academy.applications.read" | "academy.applications.review" | "academy.payments.manage" | "academy.enrollments.manage" | "platform.enquiries.manage" | "platform.settings.manage" | "platform.audit.read" | "platform.users.manage")[];
+                        permissions: ("academy.locations.manage" | "academy.programmes.manage" | "academy.editions.manage" | "academy.intakes.manage" | "academy.intakes.publish" | "academy.fees.manage" | "academy.applications.read" | "academy.applications.review" | "academy.payments.manage" | "academy.enrollments.manage" | "platform.enquiries.manage" | "platform.settings.manage" | "platform.support.manage" | "platform.audit.read" | "platform.users.manage")[];
                     };
                 };
             };
@@ -6444,7 +7101,7 @@ export interface paths {
                     "application/json": {
                         email: string;
                         displayName: string;
-                        permissions: ("academy.locations.manage" | "academy.programmes.manage" | "academy.editions.manage" | "academy.intakes.manage" | "academy.intakes.publish" | "academy.fees.manage" | "academy.applications.read" | "academy.applications.review" | "academy.payments.manage" | "academy.enrollments.manage" | "platform.enquiries.manage" | "platform.settings.manage" | "platform.audit.read" | "platform.users.manage")[];
+                        permissions: ("academy.locations.manage" | "academy.programmes.manage" | "academy.editions.manage" | "academy.intakes.manage" | "academy.intakes.publish" | "academy.fees.manage" | "academy.applications.read" | "academy.applications.review" | "academy.payments.manage" | "academy.enrollments.manage" | "platform.enquiries.manage" | "platform.settings.manage" | "platform.support.manage" | "platform.audit.read" | "platform.users.manage")[];
                     };
                 };
             };
@@ -6602,7 +7259,7 @@ export interface paths {
                         "application/json": {
                             data: {
                                 /** @enum {string} */
-                                key: "academy.locations.manage" | "academy.programmes.manage" | "academy.editions.manage" | "academy.intakes.manage" | "academy.intakes.publish" | "academy.fees.manage" | "academy.applications.read" | "academy.applications.review" | "academy.payments.manage" | "academy.enrollments.manage" | "platform.enquiries.manage" | "platform.settings.manage" | "platform.audit.read" | "platform.users.manage";
+                                key: "academy.locations.manage" | "academy.programmes.manage" | "academy.editions.manage" | "academy.intakes.manage" | "academy.intakes.publish" | "academy.fees.manage" | "academy.applications.read" | "academy.applications.review" | "academy.payments.manage" | "academy.enrollments.manage" | "platform.enquiries.manage" | "platform.settings.manage" | "platform.support.manage" | "platform.audit.read" | "platform.users.manage";
                                 namespace: string;
                                 description: string;
                             }[];
@@ -6680,7 +7337,7 @@ export interface paths {
                         "application/json": {
                             data: {
                                 /** @enum {string} */
-                                key: "admins.invitationExpiryDays" | "applications.privacyNoticeVersion" | "applications.privacyNoticeUrl" | "applications.paymentWindowHours" | "payments.checkoutPaused" | "payments.checkoutChannels" | "applications.chargeTuitionOnAcceptance" | "enrollments.requiredPaidFees" | "rateLimits.applicationSubmissions" | "rateLimits.paymentSubmissions" | "rateLimits.applicationLookups" | "rateLimits.enquirySubmissions" | "dataRetention.closedApplicationMonths";
+                                key: "admins.invitationExpiryDays" | "applications.privacyNoticeVersion" | "applications.privacyNoticeUrl" | "applications.paymentWindowHours" | "payments.checkoutPaused" | "payments.checkoutChannels" | "applications.chargeTuitionOnAcceptance" | "enrollments.requiredPaidFees" | "rateLimits.applicationSubmissions" | "rateLimits.paymentSubmissions" | "rateLimits.applicationLookups" | "rateLimits.enquirySubmissions" | "rateLimits.supportSubmissions" | "rateLimits.supportLookups" | "support.enabled" | "support.minimumMinor" | "support.presetAmountsMinor" | "support.message" | "dataRetention.closedApplicationMonths";
                                 value: unknown;
                                 default: unknown;
                             }[];

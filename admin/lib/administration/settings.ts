@@ -21,13 +21,21 @@ export type SettingEditor =
       /* When set, "none chosen" is stored as null and means this. */
       nullable?: { label: string };
     }
-  | { kind: "rateLimit" };
+  | { kind: "rateLimit" }
+  /* Kenyan shillings, stored in minor units (cents). */
+  | { kind: "amount" }
+  | { kind: "amounts"; max: number };
 
 export type SettingInfo = { group: SettingGroup; label: string; description: string; editor: SettingEditor };
 
 export const SETTING_GROUPS = [
   { id: "applications", title: "Applications", description: "What applicants agree to and how long they have to pay." },
   { id: "payments", title: "Payments", description: "Online checkout through Paystack." },
+  {
+    id: "support",
+    title: "Support contributions",
+    description: "The website's Support page. Independent of admissions; needs the privacy notice and Paystack.",
+  },
   { id: "enrolment", title: "Enrolment", description: "Fees charged on acceptance and required before enrolment." },
   { id: "protection", title: "Abuse protection", description: "Limits per visitor on the public website." },
   { id: "data", title: "Data and access", description: "Retention of personal data and administrator invitations." },
@@ -118,6 +126,38 @@ export const SETTING_INFO: Record<SettingKey, SettingInfo> = {
     "Enquiries",
     "How many partnership requests or contact messages one visitor may send in the time window.",
   ),
+  "rateLimits.supportSubmissions": rateLimit(
+    "Support contributions",
+    "How many contributions one visitor may start in the time window.",
+  ),
+  "rateLimits.supportLookups": rateLimit(
+    "Support status checks",
+    "How many times one visitor may check a contribution's status in the time window.",
+  ),
+  "support.enabled": {
+    group: "support",
+    label: "Support page",
+    description: "Show the Support button and take contributions on the website.",
+    editor: { kind: "boolean", on: "Taking contributions", off: "Off" },
+  },
+  "support.minimumMinor": {
+    group: "support",
+    label: "Smallest contribution",
+    description: "The least a contributor may give (at most KES 150,000 per contribution).",
+    editor: { kind: "amount" },
+  },
+  "support.presetAmountsMinor": {
+    group: "support",
+    label: "Suggested amounts",
+    description: "One-tap amounts on the Support page, separated by commas. Contributors can also enter their own.",
+    editor: { kind: "amounts", max: 6 },
+  },
+  "support.message": {
+    group: "support",
+    label: "Support page message",
+    description: "Optional words shown above the form. Leave empty for the standard introduction only.",
+    editor: { kind: "text", nullable: true, maxLength: 1000 },
+  },
   "dataRetention.closedApplicationMonths": {
     group: "data",
     label: "Keep closed applications' personal details",
@@ -151,9 +191,19 @@ export function describeValue(key: SettingKey, value: unknown): string {
       return value.length
         ? value.map((v) => editor.options.find((o) => o.value === v)?.label ?? String(v)).join(", ")
         : "None";
+    case "amount":
+      return typeof value === "number" ? formatKes(value) : "Not set";
+    case "amounts":
+      return Array.isArray(value) && value.length ? value.map((v) => formatKes(Number(v))).join(", ") : "None";
     case "rateLimit": {
       const limit = value as { limit?: number; windowMinutes?: number } | null;
       return limit ? `${limit.limit} per ${limit.windowMinutes} minutes` : "Not set";
     }
   }
+}
+
+/* Minor units as "KES 1,000" (cents shown only when present). */
+export function formatKes(minor: number): string {
+  const amount = minor / 100;
+  return `KES ${amount.toLocaleString("en-US", { minimumFractionDigits: Number.isInteger(amount) ? 0 : 2, maximumFractionDigits: 2 })}`;
 }

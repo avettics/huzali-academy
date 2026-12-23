@@ -97,7 +97,14 @@ function initialDraft(entry: SettingEntry): Draft {
   const value = entry.value;
   const limit = (value ?? {}) as { limit?: number; windowMinutes?: number };
   return {
-    text: typeof value === "string" ? value : typeof value === "number" ? String(value) : "",
+    text:
+      typeof value === "string"
+        ? value
+        : typeof value === "number"
+          ? String(entry.key.startsWith("support.") ? value / 100 : value)
+          : Array.isArray(value) && value.every((v) => typeof v === "number")
+            ? (value as number[]).map((v) => v / 100).join(", ")
+            : "",
     unset: value === null,
     checked: value === true,
     choices: Array.isArray(value) ? (value as string[]) : [],
@@ -130,6 +137,20 @@ function draftValue(info: SettingInfo, draft: Draft): { value: unknown } | { pro
     case "choices":
       if (editor.nullable && draft.choices.length === 0) return { value: null };
       return { value: editor.options.map((o) => o.value).filter((v) => draft.choices.includes(v)) };
+    case "amount": {
+      const n = integer(draft.text.replace(/,/g, ""));
+      if (n === null || n < 1 || n > 150_000) return { problem: "Enter whole shillings from 1 to 150,000." };
+      return { value: n * 100 };
+    }
+    case "amounts": {
+      const parts = draft.text.split(/[\s,]+/).filter(Boolean);
+      const values = parts.map((p) => integer(p));
+      if (values.some((v) => v === null || v < 1 || v > 150_000)) {
+        return { problem: "Enter whole shillings from 1 to 150,000, separated by commas." };
+      }
+      if (values.length > editor.max) return { problem: `Enter at most ${editor.max} amounts.` };
+      return { value: (values as number[]).map((v) => v * 100) };
+    }
     case "rateLimit": {
       const limit = integer(draft.limit);
       const window = integer(draft.window);
@@ -216,6 +237,23 @@ function SettingForm({ entry, info, onDone }: { entry: SettingEntry; info: Setti
               <span className="text-sm text-muted-foreground">{editor.unit}</span>
             </div>
           ) : null}
+        </div>
+      )}
+      {(editor.kind === "amount" || editor.kind === "amounts") && (
+        <div className="flex items-center gap-2">
+          <span className="text-sm text-muted-foreground">KES</span>
+          <Label htmlFor={id} className="sr-only">
+            {info.label}
+          </Label>
+          <Input
+            id={id}
+            inputMode={editor.kind === "amount" ? "numeric" : "text"}
+            className={editor.kind === "amount" ? "w-32" : "w-72"}
+            placeholder={editor.kind === "amounts" ? "500, 1000, 2500, 5000" : undefined}
+            value={draft.text}
+            onChange={(e) => set({ text: e.target.value })}
+            aria-invalid={problem ? true : undefined}
+          />
         </div>
       )}
       {editor.kind === "boolean" && (

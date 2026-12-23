@@ -1,6 +1,7 @@
 import {
   ClipboardListIcon,
   GraduationCapIcon,
+  HandHeartIcon,
   InboxIcon,
   LayoutDashboardIcon,
   ShieldCheckIcon,
@@ -96,6 +97,14 @@ export const NAVIGATION: NavSection[] = [
         icon: WalletIcon,
         href: "/finance/payments",
         permission: "academy.payments.manage",
+        ready: true,
+      },
+      {
+        // Contributions from the website's Support page (not student fees).
+        title: "Support payments",
+        icon: HandHeartIcon,
+        href: "/finance/support",
+        permission: "platform.support.manage",
         ready: true,
       },
     ],
