@@ -122,6 +122,7 @@ describe.skipIf(!testDatabaseUrl)("operational workflow on real PostgreSQL", () 
     expect(submitted.registrationFee).toEqual({
       amountMinor: 150_000,
       currency: "KES",
+      dueMinor: 150_000,
       state: "unpaid",
     });
     const [application] = await db
