@@ -83,7 +83,7 @@ describe("desktop shell", () => {
     render(<Dashboard />);
     await screen.findByText("Welcome, Fixture");
     await screen.findByText("New applications");
-    expect(screen.getAllByText("Huzali").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Huzali Admin").length).toBeGreaterThan(0);
     const sidebar = within(document.querySelector('[data-slot="sidebar-content"]') as HTMLElement);
     expect(sidebar.getByText("Academy")).toBeTruthy();
     expect(sidebar.getByText("Platform")).toBeTruthy();

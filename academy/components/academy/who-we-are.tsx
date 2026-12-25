@@ -12,6 +12,7 @@ import { Reveal } from "@/components/motion/reveal";
 import { coursesIndexHref } from "@/lib/courses";
 import { cn } from "@/lib/utils";
 import trainingSessionPhoto from "@/public/academy/huzali-academy-eyeliner-application-lesson.jpeg";
+import { missionStatement } from "@/lib/mission";
 
 /* A practical training session (approved, 2026-11-28). */
 const photo = {
@@ -30,7 +31,7 @@ type Statement = {
 const statements: Statement[] = [
   {
     title: "Our Mission",
-    text: "To empower girls and young women through practical beauty education, creativity and entrepreneurship, helping them develop skills for sustainable livelihoods.",
+    text: missionStatement,
     icon: Target,
   },
   {

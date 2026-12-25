@@ -6,12 +6,12 @@ import { Section } from "@/components/layout/section";
 import { SectionIntro } from "@/components/layout/section-intro";
 import { Reveal } from "@/components/motion/reveal";
 import { buttonVariants } from "@/components/ui/button";
+import { supportAction } from "@/components/layout/navigation";
 import { cn } from "@/lib/utils";
 import { panelVariants } from "@/components/layout/panel";
 
 /* Destinations. "Apply Now" leads to the Admissions information page. */
 const applyHref = "/admissions";
-const supportHref = "/partnerships";
 
 const actionClassName = "w-full sm:w-auto";
 
@@ -56,14 +56,8 @@ export function SharedSupportApplyCta() {
               Apply Now
               <ArrowRight aria-hidden="true" />
             </Link>
-
-            {/*
-             * Integration with Support Payments: link to /support while
-             * support contributions are open, keeping /partnerships as the
-             * fallback when they are not.
-             */}
             <Link
-              href={supportHref}
+              href={supportAction.href}
               className={cn(
                 buttonVariants({
                   variant: "outline",

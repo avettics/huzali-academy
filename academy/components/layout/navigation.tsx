@@ -70,11 +70,10 @@ export const mainNavigation: NavigationItem[] = [
 export const navigationAction = routes.apply;
 
 /*
- * Support the Academy, shown before Apply Now only while the API reports
- * that support contributions are being taken. The Support Payments feature
- * (its /support page and availability check) is on its own branch; until
- * the branches are combined the header passes `support={false}`, so no link
- * to a page that doesn't exist here is ever rendered.
+ * Support the Academy: always shown before Apply Now (desktop and mobile),
+ * whatever admissions or online payment availability. It leads to /support,
+ * which is always public; the contribution form on that page is what
+ * depends on payment availability.
  */
 export const supportAction = routes.support;
 

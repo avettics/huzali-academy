@@ -15,15 +15,8 @@ export function SiteHeader() {
        */}
       <Container className="flex h-16 items-center gap-4 xl:gap-6 min-[90rem]:grid min-[90rem]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
         <BrandLockup className="shrink-0 justify-self-start" />
-
-        {/*
-         * Support the Academy appears only while support contributions are
-         * open. That availability check belongs to the Support Payments
-         * feature (separate branch); at integration this becomes
-         * `support={await supportAvailable()}`.
-         */}
-        <DesktopNavigation support={false} />
-        <MobileNavigation support={false} />
+        <DesktopNavigation />
+        <MobileNavigation />
       </Container>
     </header>
   );
