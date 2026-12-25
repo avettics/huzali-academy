@@ -25,7 +25,7 @@ import { cn } from "@/lib/utils";
  */
 const touchTargetClassName = "relative after:absolute after:-inset-1.5";
 
-export function MobileNavigation({ support }: { support: boolean }) {
+export function MobileNavigation() {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
 
@@ -80,21 +80,19 @@ export function MobileNavigation({ support }: { support: boolean }) {
 
             <div className="mt-6 flex flex-col gap-3 border-t border-border pt-6">
               {/* Secondary action first, then the primary Apply Now. */}
-              {support ? (
-                <Link
-                  href={supportAction.href}
-                  onNavigate={close}
-                  className={cn(
-                    buttonVariants({
-                      variant: "outline",
-                      size: "cta",
-                      className: "w-full",
-                    }),
-                  )}
-                >
-                  {supportAction.label}
-                </Link>
-              ) : null}
+              <Link
+                href={supportAction.href}
+                onNavigate={close}
+                className={cn(
+                  buttonVariants({
+                    variant: "outline",
+                    size: "cta",
+                    className: "w-full",
+                  }),
+                )}
+              >
+                {supportAction.label}
+              </Link>
               {/* A navigation action, so a real link styled as the primary button. */}
               <Link
                 href={navigationAction.href}

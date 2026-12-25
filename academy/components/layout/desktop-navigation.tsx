@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/navigation-menu";
 import { cn } from "@/lib/utils";
 
-export function DesktopNavigation({ support }: { support: boolean }) {
+export function DesktopNavigation() {
   return (
     <>
       <NavigationMenu
@@ -37,20 +37,18 @@ export function DesktopNavigation({ support }: { support: boolean }) {
 
       <div className="hidden shrink-0 items-center gap-2 justify-self-end lg:flex">
         {/* Secondary action first, then the primary Apply Now. */}
-        {support ? (
-          <Link
-            href={supportAction.href}
-            className={cn(
-              buttonVariants({
-                variant: "outline",
-                size: "sm",
-                className: "h-9 px-4 text-[13px] font-semibold",
-              }),
-            )}
-          >
-            {supportAction.label}
-          </Link>
-        ) : null}
+        <Link
+          href={supportAction.href}
+          className={cn(
+            buttonVariants({
+              variant: "outline",
+              size: "sm",
+              className: "h-9 px-4 text-[13px] font-semibold",
+            }),
+          )}
+        >
+          {supportAction.label}
+        </Link>
         {/* A navigation action, so a real link styled as the primary button. */}
         <Link
           href={navigationAction.href}
