@@ -208,9 +208,17 @@ export function ApplicationForm({ intake, privacyNotice }: Props) {
                     <RadioGroupItem
                       value={p.slug}
                       id={`${id}-programme-${p.slug}`}
+                      // Named in the server-rendered HTML too (Base UI's
+                      // radio is a span; the label links only once hydrated).
+                      aria-labelledby={`${id}-programme-${p.slug}-name`}
                     />
                     <FieldContent>
-                      <span className="font-medium">{p.name}</span>
+                      <span
+                        id={`${id}-programme-${p.slug}-name`}
+                        className="font-medium"
+                      >
+                        {p.name}
+                      </span>
                       <FieldDescription>
                         Registration fee {formatFee(p.registrationFee)}
                       </FieldDescription>
@@ -298,9 +306,13 @@ export function ApplicationForm({ intake, privacyNotice }: Props) {
             name="privacyAcknowledged"
             aria-invalid={errors.privacyAcknowledged ? true : undefined}
             aria-describedby={describedBy("privacyAcknowledged")}
+            // Named in the server-rendered HTML too (Base UI's checkbox is a
+            // span; it links the label itself only once hydrated).
+            aria-labelledby={`${id}-privacyAcknowledged-label`}
           />
           <FieldContent>
             <FieldLabel
+              id={`${id}-privacyAcknowledged-label`}
               htmlFor={`${id}-privacyAcknowledged`}
               className="font-normal"
             >

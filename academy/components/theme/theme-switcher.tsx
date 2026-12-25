@@ -59,9 +59,16 @@ export function ThemeSwitcher({ className }: { className?: string }) {
           title={label}
           className="flex size-6 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground has-data-checked:bg-primary/10 has-data-checked:text-primary has-focus-visible:outline-2 has-focus-visible:outline-offset-1 has-focus-visible:outline-ring"
         >
-          <RadioGroupItem value={value} className="sr-only" />
+          {/*
+           * Named in the server-rendered HTML: Base UI's radio is a span, so
+           * the wrapping label only names it once hydrated.
+           */}
+          <RadioGroupItem
+            value={value}
+            aria-label={label}
+            className="sr-only"
+          />
           <Icon aria-hidden="true" className="size-3.5" />
-          <span className="sr-only">{label}</span>
         </label>
       ))}
     </RadioGroup>

@@ -346,9 +346,13 @@ export function EnquiryForm({
             className="bg-background"
             aria-invalid={invalid("privacyAcknowledged")}
             aria-describedby={describedBy("privacyAcknowledged")}
+            // Named in the server-rendered HTML too (Base UI's checkbox is a
+            // span; it links the label itself only once hydrated).
+            aria-labelledby={`${id}-privacyAcknowledged-label`}
           />
           <FieldContent>
             <FieldLabel
+              id={`${id}-privacyAcknowledged-label`}
               htmlFor={`${id}-privacyAcknowledged`}
               className="font-normal"
             >
