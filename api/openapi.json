@@ -13034,12 +13034,86 @@
                                   "type": "integer",
                                   "minimum": -9007199254740991,
                                   "maximum": 9007199254740991
+                                },
+                                "cashLastThirtyDays": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "currency": {
+                                        "type": "string"
+                                      },
+                                      "receivedMinor": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "payments": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "refundedMinor": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "refunds": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "netMinor": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      }
+                                    },
+                                    "required": [
+                                      "currency",
+                                      "receivedMinor",
+                                      "payments",
+                                      "refundedMinor",
+                                      "refunds",
+                                      "netMinor"
+                                    ]
+                                  },
+                                  "description": "Last 30 days per currency: payments received (confirmed or later refunded), refunds the provider processed, and received less refunded. Currencies are never combined."
+                                },
+                                "outstandingRegistration": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "currency": {
+                                        "type": "string"
+                                      },
+                                      "amountMinor": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "fees": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      }
+                                    },
+                                    "required": [
+                                      "currency",
+                                      "amountMinor",
+                                      "fees"
+                                    ]
+                                  },
+                                  "description": "Registration fees still owed per currency: outstanding fees less their live allocations."
                                 }
                               },
                               "required": [
                                 "lastThirtyDays",
                                 "inProgress",
-                                "openIssues"
+                                "openIssues",
+                                "cashLastThirtyDays",
+                                "outstandingRegistration"
                               ]
                             },
                             {
@@ -13094,6 +13168,25 @@
                                         "minimum": -9007199254740991,
                                         "maximum": 9007199254740991
                                       },
+                                      "capacity": {
+                                        "anyOf": [
+                                          {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "description": "Places in the intake; null means no limit."
+                                      },
+                                      "placesTaken": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991,
+                                        "description": "Pending and active enrolments, as enrolment counts them."
+                                      },
                                       "window": {
                                         "type": "string",
                                         "enum": [
@@ -13110,6 +13203,8 @@
                                       "opensOn",
                                       "closesOn",
                                       "applications",
+                                      "capacity",
+                                      "placesTaken",
                                       "window"
                                     ]
                                   }

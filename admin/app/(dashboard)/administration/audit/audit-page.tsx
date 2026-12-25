@@ -15,7 +15,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { useAuditLog } from "@/lib/administration/queries";
-import type { ApiData } from "@/lib/api/types";
+import { AUDIT_ACTOR as ACTOR, describeAction, type AuditEvent } from "@/lib/administration/audit";
 import { formatDateTime, humanize } from "@/lib/format";
 
 /*
@@ -24,20 +24,6 @@ import { formatDateTime, humanize } from "@/lib/format";
  * applicants' personal details. Pages of 50 load from the API on demand
  * ("Load older entries"); the table pages through what has loaded.
  */
-
-type AuditEvent = ApiData<"/v1/admin/audit", "get">["events"][number];
-
-const ACTOR: Record<AuditEvent["actorKind"], string> = {
-  admin: "Administrator",
-  public: "Applicant (website)",
-  system: "System",
-};
-
-/* "payment.received" → "Payment received"; "intake.status_changed" → "Intake status changed". */
-function describeAction(action: string) {
-  const text = humanize(action.replace(/\./g, " "));
-  return text.charAt(0).toUpperCase() + text.slice(1).toLowerCase();
-}
 
 const col = dataTableColumns<AuditEvent>();
 
