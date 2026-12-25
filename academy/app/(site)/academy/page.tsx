@@ -15,7 +15,7 @@ import { PageHeader } from "@/components/layout/page-header";
  */
 
 const description =
-  "Discover Huzali Beauty Academy, where practical learning, creativity and confidence come together to help girls and young women build brighter futures.";
+  "Discover Huzali Academy, where practical learning, creativity and confidence come together to help girls and young women build brighter futures.";
 
 export const metadata: Metadata = {
   title: "The Academy",

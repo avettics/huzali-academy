@@ -11,7 +11,7 @@ import { ourStoryHref } from "@/components/layout/navigation";
 /*
  * A short introduction to Our Story on the Academy overview, linking to the
  * full story page: the shared centred intro and one text link on the
- * alternate lilac surface (it follows the white Learning Experience).
+ * alternate cream surface (it follows the white Learning Experience).
  */
 export function StoryIntroduction() {
   return (
@@ -26,7 +26,7 @@ export function StoryIntroduction() {
           eyebrow="Our Story"
           title="A story rooted in purpose."
           titleId="story-introduction-title"
-          description="Huzali Beauty Academy grew from a shared commitment to helping girls and young women develop practical skills, build confidence and work towards greater independence."
+          description="Huzali Academy grew from a shared commitment to helping girls and young women develop practical skills, build confidence and work towards greater independence."
         />
 
         <Reveal delay={2} className="mt-6 text-center">

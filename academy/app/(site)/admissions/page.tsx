@@ -11,7 +11,6 @@ import { Section } from "@/components/layout/section";
 import { Reveal } from "@/components/motion/reveal";
 import { Stagger, StaggerItem } from "@/components/motion/stagger";
 import { SectionIntro } from "@/components/layout/section-intro";
-import { Card, CardContent } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
 import {
   getActiveIntakes,
@@ -20,6 +19,7 @@ import {
 } from "@/lib/admissions";
 import { coursesIndexHref } from "@/lib/courses";
 import { cn } from "@/lib/utils";
+import { FeatureCard } from "@/components/layout/feature-card";
 
 /*
  * Admissions: the page every "Apply Now" leads to. When intakes are taking
@@ -32,7 +32,7 @@ import { cn } from "@/lib/utils";
  */
 
 const description =
-  "Your journey into beauty begins here. Explore our courses and learn how to take the next step towards joining Huzali Beauty Academy.";
+  "Your journey into beauty begins here. Explore our courses and learn how to take the next step towards joining Huzali Academy.";
 
 export const metadata: Metadata = {
   title: "Admissions",
@@ -123,29 +123,18 @@ function OpenIntakes({ intakes }: { intakes: PublicIntake[] }) {
           title="How to apply"
           titleId="how-to-apply-title"
         />
-        {/* The Partnerships card on white: same Card, classes and stagger. */}
+        {/* The site's shared FeatureCard, with the step number as eyebrow. */}
         <Stagger
           as="ol"
           className="mt-10 grid auto-rows-fr gap-4 sm:grid-cols-2 lg:mt-12 lg:grid-cols-4 lg:gap-6"
         >
           {STEPS.map((step, index) => (
             <StaggerItem as="li" key={step.title}>
-              <Card
-                size="sm"
-                className="h-full rounded-xl bg-surface-alt ring-0"
-              >
-                <CardContent className="lg:px-6 lg:py-2">
-                  <p className="text-xs font-semibold tracking-[0.2em] text-primary-hover uppercase">
-                    Step {index + 1}
-                  </p>
-                  <h3 className="mt-3 font-heading text-xl font-semibold tracking-tight text-foreground lg:text-2xl">
-                    {step.title}
-                  </h3>
-                  <p className="mt-1 text-sm leading-relaxed text-pretty text-muted-foreground lg:text-[15px]">
-                    {step.text}
-                  </p>
-                </CardContent>
-              </Card>
+              <FeatureCard
+                eyebrow={`Step ${index + 1}`}
+                title={step.title}
+                description={step.text}
+              />
             </StaggerItem>
           ))}
         </Stagger>
@@ -233,7 +222,7 @@ function IntakesLoading() {
       aria-label="Loading intakes"
       className="mx-auto flex max-w-3xl flex-col gap-4"
     >
-      <div className="mx-auto h-8 w-2/3 animate-pulse rounded bg-muted" />
+      <div className="mx-auto h-8 w-2/3 animate-pulse rounded-lg bg-muted" />
       <div className="mt-4 h-48 animate-pulse rounded-xl bg-muted" />
     </div>
   );

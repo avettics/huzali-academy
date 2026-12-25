@@ -12,7 +12,7 @@ import { partnerCategories } from "@/lib/partnerships";
  */
 
 const description =
-  "Tell Huzali Beauty Academy about your organisation and how you would like to partner with us.";
+  "Tell Huzali Academy about your organisation and how you would like to partner with us.";
 
 export const metadata: Metadata = {
   title: "Become a partner",

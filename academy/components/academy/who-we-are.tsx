@@ -60,7 +60,7 @@ export function WhoWeAre() {
               eyebrow="Who We Are"
               title="Empowering women through beauty education."
               titleId="who-we-are-title"
-              description="Huzali Beauty Academy equips girls and young women with practical beauty skills, confidence and opportunities to build independent, sustainable livelihoods."
+              description="Huzali Academy equips girls and young women with practical beauty skills, confidence and opportunities to build independent, sustainable livelihoods."
             />
 
             <Reveal delay={2} className="mt-6">

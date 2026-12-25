@@ -9,7 +9,7 @@ import { SectionIntro } from "@/components/layout/section-intro";
 import { Reveal } from "@/components/motion/reveal";
 import { Stagger, StaggerItem } from "@/components/motion/stagger";
 import { buttonVariants } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { FeatureCard } from "@/components/layout/feature-card";
 import { partnerCategories } from "@/lib/partnerships";
 import { cn } from "@/lib/utils";
 
@@ -21,7 +21,7 @@ import { cn } from "@/lib/utils";
  */
 
 const description =
-  "Partner with Huzali Beauty Academy to expand access to practical beauty education and support the next generation of beauty professionals.";
+  "Partner with Huzali Academy to expand access to practical beauty education and support the next generation of beauty professionals.";
 
 export const metadata: Metadata = {
   title: "Partnerships",
@@ -52,8 +52,8 @@ export default function PartnershipsPage() {
           />
 
           {/*
-           * The homepage's card on white (Why Huzali): same Card, classes
-           * and stagger, here in 1 / 2 / 4 columns of equal height.
+           * The site's shared FeatureCard, here in 1 / 2 / 4 columns of
+           * equal height.
            * Informational, not interactive: no hover, cursor or link.
            */}
           <Stagger
@@ -62,20 +62,11 @@ export default function PartnershipsPage() {
           >
             {partnerCategories.map(({ title, description, icon: Icon }) => (
               <StaggerItem as="li" key={title}>
-                <Card
-                  size="sm"
-                  className="h-full rounded-xl bg-surface-alt ring-0"
-                >
-                  <CardContent className="lg:px-6 lg:py-2">
-                    <Icon className="size-6 text-primary" aria-hidden="true" />
-                    <h3 className="mt-3 font-heading text-xl font-semibold tracking-tight text-foreground lg:text-2xl">
-                      {title}
-                    </h3>
-                    <p className="mt-1 text-sm leading-relaxed text-pretty text-muted-foreground lg:text-[15px]">
-                      {description}
-                    </p>
-                  </CardContent>
-                </Card>
+                <FeatureCard
+                  icon={<Icon aria-hidden="true" />}
+                  title={title}
+                  description={description}
+                />
               </StaggerItem>
             ))}
           </Stagger>

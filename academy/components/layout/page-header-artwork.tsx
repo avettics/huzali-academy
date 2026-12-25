@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
  * beauty tools framing the centred text, over the Flowing Curves.
  *
  * Every drawing sits on the same 64×64 grid and is stroked (never filled)
- * in `currentColor` (Huzali purple) with a 1.5px non-scaling stroke, so all
+ * in `currentColor` (Deep Plum) with a 1.5px non-scaling stroke, so all
  * tools share one line weight at any size. Purely decorative: no layout,
  * no pointer events, hidden from assistive technology, never focusable.
  */

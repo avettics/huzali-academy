@@ -123,7 +123,7 @@ const photos: Photo[] = [
 
 /*
  * The Learning Experience: a photography-led section on white, after the
- * lilac Our Approach. The centred shared intro above a ten-photograph
+ * cream Our Approach. The centred shared intro above a ten-photograph
  * editorial gallery (see `photos`), 12px / 16px gaps, 8px corners, each
  * photograph with the shared ImageReveal and hover zoom. All load lazily
  * (well below the fold).
@@ -141,7 +141,7 @@ export function LearningExperience() {
           eyebrow="The Learning Experience"
           title="Learning by doing."
           titleId="learning-experience-title"
-          description="At Huzali Beauty Academy, students develop their skills through practical lessons, guided demonstrations and opportunities to put what they learn into practice."
+          description="At Huzali Academy, students develop their skills through practical lessons, guided demonstrations and opportunities to put what they learn into practice."
         />
 
         <div className="mt-10 grid grid-cols-2 gap-3 md:grid-cols-24 md:gap-4 lg:mt-12">

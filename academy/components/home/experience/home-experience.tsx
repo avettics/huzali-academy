@@ -10,7 +10,7 @@ import { Container } from "@/components/layout/container";
 import { Section } from "@/components/layout/section";
 import { SectionIntro } from "@/components/layout/section-intro";
 import { Stagger, StaggerItem } from "@/components/motion/stagger";
-import { Card, CardContent } from "@/components/ui/card";
+import { FeatureCard } from "@/components/layout/feature-card";
 
 type Pillar = {
   title: string;
@@ -72,17 +72,11 @@ export function HomeExperience() {
         >
           {pillars.map(({ title, description, icon: Icon }) => (
             <StaggerItem as="li" key={title}>
-              <Card className="h-full rounded-xl ring-border">
-                <CardContent>
-                  <Icon className="size-6 text-primary" aria-hidden="true" />
-                  <h3 className="mt-4 text-lg font-semibold tracking-tight text-foreground">
-                    {title}
-                  </h3>
-                  <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">
-                    {description}
-                  </p>
-                </CardContent>
-              </Card>
+              <FeatureCard
+                icon={<Icon aria-hidden="true" />}
+                title={title}
+                description={description}
+              />
             </StaggerItem>
           ))}
         </Stagger>

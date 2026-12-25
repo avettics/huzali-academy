@@ -21,6 +21,8 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { formatFee, type PublicIntake } from "@/lib/admissions";
 import { api } from "@/lib/api/client";
 import { saveApplicationAccess } from "@/lib/application-access";
+import { panelVariants } from "@/components/layout/panel";
+import { Eyebrow } from "@/components/layout/eyebrow";
 
 type Props = {
   intake: PublicIntake;
@@ -160,9 +162,7 @@ export function ApplicationForm({ intake, privacyNotice }: Props) {
             "Couldn’t send your application. Please try again.",
         );
     } catch {
-      setFormError(
-        "Connection problem. Please try again.",
-      );
+      setFormError("Connection problem. Please try again.");
     } finally {
       setPending(false);
     }
@@ -181,10 +181,8 @@ export function ApplicationForm({ intake, privacyNotice }: Props) {
     >
       <FieldGroup>
         {single ? (
-          <div className="rounded-xl bg-surface-alt p-5 sm:p-6">
-            <p className="text-xs font-semibold tracking-[0.2em] text-primary-hover uppercase">
-              Programme
-            </p>
+          <div className={panelVariants()}>
+            <Eyebrow>Programme</Eyebrow>
             <p className="mt-2 font-heading text-xl font-semibold tracking-tight">
               {single.name}
             </p>

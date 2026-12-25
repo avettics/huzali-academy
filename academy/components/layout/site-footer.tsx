@@ -7,6 +7,8 @@ import {
   footerNavigation,
   socialNavigation,
 } from "@/components/layout/navigation";
+import { ThemeSwitcher } from "@/components/theme/theme-switcher";
+import { Separator } from "@/components/ui/separator";
 import { onlineFeaturesEnabled } from "@/lib/api/client";
 import { contactEmail, contactPhone } from "@/lib/contact";
 
@@ -14,7 +16,7 @@ import { contactEmail, contactPhone } from "@/lib/contact";
  * Footer links are quiet editorial text links: muted text that turns to the
  * foreground colour on hover or keyboard focus, never a background surface
  * (the accent surface + shared control radius belong to header/controls).
- * Keyboard focus also gets the global charcoal focus ring.
+ * Keyboard focus also gets the global plum focus ring.
  */
 const footerLinkClassName =
   "text-muted-foreground transition-colors duration-200 hover:text-foreground focus-visible:text-foreground";
@@ -72,20 +74,13 @@ export function Footer() {
       <Container className="py-5 sm:py-6">
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-[1.8fr_repeat(3,1fr)] lg:gap-8">
           <div className="sm:col-span-2 lg:col-span-1">
-            {/*
-             * Understated footer signature naming the Academy domain. Smaller
-             * and quieter than the header "Huzali" wordmark (25px).
-             */}
+            {/* A quiet typographic signature; the logo lives in the header. */}
             <Link
               href="/"
-              className="inline-block font-heading text-lg font-medium leading-none tracking-[-0.01em] whitespace-nowrap text-charcoal"
+              className="inline-block rounded-sm font-heading text-xl leading-none font-semibold tracking-[-0.01em] whitespace-nowrap text-foreground"
             >
-              Huzali
+              Huzali Academy
             </Link>
-
-            <p className="mt-2.5 text-sm text-muted-foreground">
-              Beauty. Skills. Opportunity.
-            </p>
 
             <SocialIcons />
           </div>
@@ -132,7 +127,7 @@ export function Footer() {
         <div className="mt-5 border-t border-border/60 pt-3">
           <div className="flex flex-col items-center gap-1.5 text-center text-[12px] text-muted-foreground sm:flex-row sm:justify-between sm:text-left">
             <p>
-              © 2026 Huzali Beauty Academy. All rights reserved.
+              © 2026 Huzali Academy. All rights reserved.
               {onlineFeaturesEnabled ? (
                 <>
                   {" "}
@@ -146,19 +141,27 @@ export function Footer() {
               ) : null}
             </p>
 
-            <p>
-              Built by{" "}
-              <Link
-                href="https://avettics.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`inline-flex items-center gap-1 font-medium ${footerLinkClassName}`}
-              >
-                <span>Avettics Limited</span>
-                <span className="sr-only">(opens in a new tab)</span>
-                <ExternalArrow />
-              </Link>
-            </p>
+            <div className="flex flex-col items-center gap-3 sm:flex-row sm:gap-4">
+              <p>
+                Built by{" "}
+                <Link
+                  href="https://avettics.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`inline-flex items-center gap-1 font-medium ${footerLinkClassName}`}
+                >
+                  <span>Avettics Limited</span>
+                  <span className="sr-only">(opens in a new tab)</span>
+                  <ExternalArrow />
+                </Link>
+              </p>
+              {/* The theme control follows the credit, set apart by a divider. */}
+              <Separator
+                orientation="vertical"
+                className="hidden sm:block data-vertical:h-4 data-vertical:self-center"
+              />
+              <ThemeSwitcher />
+            </div>
           </div>
         </div>
       </Container>

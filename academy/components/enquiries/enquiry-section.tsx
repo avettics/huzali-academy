@@ -6,9 +6,11 @@ import { Reveal } from "@/components/motion/reveal";
 import { EnquiryForm } from "@/components/enquiries/enquiry-form";
 import { getApplicationForm } from "@/lib/admissions";
 import { contactEmail } from "@/lib/contact";
+import { panelVariants } from "@/components/layout/panel";
+import { cn } from "@/lib/utils";
 
 /*
- * The enquiry form on a lilac panel. It needs the current privacy notice
+ * The enquiry form on a cream panel. It needs the current privacy notice
  * (set in the admin's settings), read per request; until one is set, or if
  * the API can't be reached, visitors are pointed to the email address.
  */
@@ -20,7 +22,12 @@ type Props = {
 
 export function EnquirySection(props: Props) {
   return (
-    <Reveal className="mx-auto max-w-3xl rounded-xl bg-surface-alt p-6 sm:p-8 lg:p-10">
+    <Reveal
+      className={cn(
+        panelVariants({ padding: "spacious" }),
+        "mx-auto max-w-3xl",
+      )}
+    >
       <Suspense fallback={<FormLoading />}>
         <LoadedForm {...props} />
       </Suspense>

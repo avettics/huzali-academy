@@ -91,7 +91,7 @@ export function TeamLeadership() {
           eyebrow="Our Leadership"
           title="The vision behind Huzali."
           titleId="team-leadership-title"
-          description="Meet the people whose vision, dedication and leadership help shape Huzali Beauty Academy."
+          description="Meet the people whose vision, dedication and leadership help shape Huzali Academy."
         />
 
         <ProfileGrid
@@ -107,7 +107,7 @@ export function TeamLeadership() {
 }
 
 /*
- * Instructors & Trainers: one compact card per course on soft lilac. Two
+ * Instructors & Trainers: one compact card per course on Warm Cream. Two
  * columns on phones and tablets, three from `lg`, in a narrower grid than
  * Leadership so the cards are smaller.
  */

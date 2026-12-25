@@ -24,6 +24,8 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/lib/api/client";
+import { panelVariants } from "@/components/layout/panel";
+import { cn } from "@/lib/utils";
 
 /*
  * A partnership request (Partnerships page) or a general message (Contact
@@ -175,7 +177,10 @@ export function EnquiryForm({
     return (
       <div
         role="status"
-        className="flex items-start gap-3 rounded-xl bg-surface-alt p-6 sm:p-8"
+        className={cn(
+          panelVariants({ padding: "roomy" }),
+          "flex items-start gap-3",
+        )}
       >
         <CircleCheck
           aria-hidden="true"

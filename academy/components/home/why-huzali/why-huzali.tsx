@@ -7,7 +7,7 @@ import { SectionIntro } from "@/components/layout/section-intro";
 import { ImageReveal } from "@/components/motion/image-reveal";
 import { imageZoom, imageZoomGroup } from "@/components/motion/image-zoom";
 import { Stagger, StaggerItem } from "@/components/motion/stagger";
-import { Card, CardContent } from "@/components/ui/card";
+import { FeatureCard } from "@/components/layout/feature-card";
 import { cn } from "@/lib/utils";
 import groupTrainingSession from "@/public/academy/huzali-academy-group-training-table.jpeg";
 
@@ -91,20 +91,11 @@ export function WhyHuzali() {
         >
           {progression.map(({ step, line, icon: Icon }) => (
             <StaggerItem as="li" key={step}>
-              <Card
-                size="sm"
-                className="h-full rounded-xl bg-surface-alt ring-0"
-              >
-                <CardContent className="lg:px-6 lg:py-2">
-                  <Icon className="size-6 text-primary" aria-hidden="true" />
-                  <h3 className="mt-3 font-heading text-xl font-semibold tracking-tight text-foreground lg:text-2xl">
-                    {step}
-                  </h3>
-                  <p className="mt-1 text-sm leading-relaxed text-pretty text-muted-foreground lg:text-[15px]">
-                    {line}
-                  </p>
-                </CardContent>
-              </Card>
+              <FeatureCard
+                icon={<Icon aria-hidden="true" />}
+                title={step}
+                description={line}
+              />
             </StaggerItem>
           ))}
         </Stagger>

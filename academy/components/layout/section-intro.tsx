@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { Reveal } from "@/components/motion/reveal";
 import { cn } from "@/lib/utils";
+import { Eyebrow } from "@/components/layout/eyebrow";
 
 type SectionIntroProps = {
   /** Small uppercase label above the heading. Omit for none. */
@@ -45,11 +46,7 @@ export function SectionIntro({
     <div className={cn(centered && "mx-auto max-w-3xl text-center")}>
       <Reveal>
         {/* Small purple text takes the darker purple on lilac (contrast). */}
-        {eyebrow ? (
-          <p className="mb-4 text-xs font-semibold tracking-[0.2em] text-primary uppercase in-[.bg-surface-alt]:text-primary-hover">
-            {eyebrow}
-          </p>
-        ) : null}
+        {eyebrow ? <Eyebrow className="mb-4">{eyebrow}</Eyebrow> : null}
         <Heading
           id={titleId}
           className="font-heading text-3xl leading-[1.12] font-semibold tracking-tight text-balance sm:text-4xl lg:text-[2.75rem]"

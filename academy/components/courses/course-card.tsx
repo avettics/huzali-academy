@@ -24,7 +24,7 @@ type CourseCardProps = {
  * With `href` the whole card is one link and an arrow sits at the
  * bottom-right (revealed on hover/focus where hover exists, always shown on
  * touch); without it the card is static and shows no arrow. Without an
- * `image`, the card is a quiet lilac tile with the title in dark text.
+ * `image`, the card is a quiet cream tile with the title in dark text.
  */
 export function CourseCard({
   course,

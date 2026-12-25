@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
+import { CourseIcon } from "@/components/courses/course-icon";
 import { Container } from "@/components/layout/container";
+import { FeatureCard } from "@/components/layout/feature-card";
 import { arrowLinkClassName } from "@/components/layout/page-body";
 import { Section } from "@/components/layout/section";
 import { SectionIntro } from "@/components/layout/section-intro";
@@ -14,12 +16,12 @@ import { courses, coursesIndexHref } from "@/lib/courses";
  * Academy overview, just before the shared Support & Apply CTA. On white,
  * a split editorial layout from `lg`: the left-aligned shared intro and an
  * "Explore All Courses" text link (5 of 12 columns) beside the course names
- * (7 of 12) as soft-lilac tiles in a two-column grid. Introduction first
- * when stacked; the tiles stay two columns on phones.
+ * (7 of 12) as the site's shared course cards (icon and name, each a
+ * link to its course page) in a two-column grid. Introduction first when
+ * stacked; one column on phones, two from `sm`.
  *
  * Course names come from the homepage's own data (`courses` in
- * lib/courses.ts), so they always match it in wording and order. Tiles
- * carry the name only and are informational, not links.
+ * lib/courses.ts), so they always match it in wording and order.
  *
  * The CTA that follows is also a white section, so this one has no bottom
  * padding: the gap before the CTA panel is the CTA's own top padding, not
@@ -39,7 +41,7 @@ export function ExploreCourses() {
               eyebrow="Explore Our Courses"
               title="Find your next creative skill."
               titleId="explore-courses-title"
-              description="Discover practical beauty courses and explore the skills you can develop at Huzali Beauty Academy."
+              description="Discover practical beauty courses and explore the skills you can develop at Huzali Academy."
             />
 
             <Reveal delay={2} className="mt-6">
@@ -50,17 +52,14 @@ export function ExploreCourses() {
             </Reveal>
           </div>
 
-          <Stagger
-            as="ul"
-            className="grid grid-cols-2 gap-3 sm:gap-4 lg:col-span-7"
-          >
+          <Stagger as="ul" className="grid gap-4 sm:grid-cols-2 lg:col-span-7">
             {courses.map((course) => (
-              <StaggerItem
-                as="li"
-                key={course.slug}
-                className="flex min-h-20 items-center rounded-xl bg-surface-alt px-4 py-4 font-heading text-base leading-snug font-semibold tracking-tight text-balance text-foreground sm:min-h-24 sm:px-6 sm:text-xl"
-              >
-                {course.title}
+              <StaggerItem as="li" key={course.slug}>
+                <FeatureCard
+                  icon={<CourseIcon slug={course.slug} />}
+                  title={course.title}
+                  href={course.href}
+                />
               </StaggerItem>
             ))}
           </Stagger>

@@ -1,6 +1,6 @@
 import { Button as ButtonPrimitive } from "@base-ui/react/button";
 import { cva, type VariantProps } from "class-variance-authority";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
   "group/button inline-flex shrink-0 items-center justify-center rounded-(--radius-control) border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all select-none disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
@@ -9,11 +9,13 @@ const buttonVariants = cva(
       variant: {
         default:
           "bg-primary text-primary-foreground hover:bg-primary-hover active:bg-primary-pressed",
-        // Secondary action: primary-coloured border and text on the page
-        // background. Hover/expanded deepen to primary-hover on the
-        // purple-tinted secondary surface (5.66:1; plain primary would be 4.21:1).
+        // Huzali secondary action, shared with the Admin app (the Hero's
+        // Explore Courses is the reference): a 1px primary border and primary
+        // label on a transparent fill; hover and open states add an 8% primary
+        // tint. Deep Plum on white 14.2:1 (12.6:1 on the tint); Light Plum on
+        // black 12.8:1 in dark mode.
         outline:
-          "border-primary bg-background text-primary hover:border-primary-hover hover:bg-secondary hover:text-primary-hover aria-expanded:border-primary-hover aria-expanded:bg-secondary aria-expanded:text-primary-hover",
+          "border-primary bg-transparent text-primary hover:bg-primary/8 hover:text-primary aria-expanded:bg-primary/8 aria-expanded:text-primary",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
         ghost:

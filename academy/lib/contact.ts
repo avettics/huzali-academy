@@ -1,5 +1,5 @@
 /*
- * Verified contact details for Huzali Beauty Academy, provided by the
+ * Verified contact details for Huzali Academy, provided by the
  * founder. Add a physical address or opening hours here only once they are
  * confirmed.
  */
