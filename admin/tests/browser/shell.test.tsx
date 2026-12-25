@@ -11,7 +11,7 @@ import { DashboardOverview } from "@/app/(dashboard)/dashboard-overview";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { visibleNavigation } from "@/lib/permissions/navigation";
 
-import { FixtureShell, fixtureCatalogue, fixtureIdentity, fixtureOverview } from "./fixtures";
+import { FixtureShell, fixtureAudit, fixtureCatalogue, fixtureIdentity, fixtureOverview } from "./fixtures";
 
 const nav = vi.hoisted(() => ({ pathname: "/", push: (href: string) => void href }));
 
@@ -36,7 +36,14 @@ vi.mock("@/providers/admin-providers", () => ({
     signOut: async () => undefined,
     api: {
       GET: async (path: string) => ({
-        data: { data: path === "/v1/admin/overview" ? fixtureOverview : fixtureCatalogue },
+        data: {
+          data:
+            path === "/v1/admin/overview"
+              ? fixtureOverview
+              : path === "/v1/admin/audit"
+                ? fixtureAudit
+                : fixtureCatalogue,
+        },
         response: new Response(null, { status: 200 }),
       }),
     },

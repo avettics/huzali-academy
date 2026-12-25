@@ -175,6 +175,10 @@ export const fixtureOverview = {
     lastThirtyDays: [{ currency: "KES", amountMinor: 30000, payments: 3 }],
     inProgress: 1,
     openIssues: 0,
+    cashLastThirtyDays: [
+      { currency: "KES", receivedMinor: 30000, payments: 3, refundedMinor: 5000, refunds: 1, netMinor: 25000 },
+    ],
+    outstandingRegistration: [{ currency: "KES", amountMinor: 20000, fees: 2 }],
   },
   intakes: {
     published: [
@@ -184,6 +188,8 @@ export const fixtureOverview = {
         opensOn: "2026-12-01",
         closesOn: "2027-01-15",
         applications: 6,
+        capacity: 20,
+        placesTaken: 4,
         window: "open",
       },
     ],
@@ -204,4 +210,33 @@ export const fixtureOverview = {
       },
     ],
   },
+};
+
+/* Recent audit entries as GET /v1/admin/audit returns them. Fixture values only. */
+export const fixtureAudit = {
+  events: [
+    {
+      id: 3,
+      occurredAt: "2026-12-20T08:40:00.000Z",
+      actorKind: "admin" as const,
+      actorAdminId: "00000000-0000-4000-8000-0000000000aa",
+      actorEmail: "fixture.admin@example.test",
+      action: "intake.published",
+      entityType: "intake",
+      entityId: "00000000-0000-4000-8000-0000000000b1",
+      data: {},
+    },
+    {
+      id: 2,
+      occurredAt: "2026-12-20T08:10:00.000Z",
+      actorKind: "system" as const,
+      actorAdminId: null,
+      actorEmail: null,
+      action: "payment.received",
+      entityType: "payment",
+      entityId: "00000000-0000-4000-8000-0000000000b2",
+      data: {},
+    },
+  ],
+  nextCursor: null,
 };

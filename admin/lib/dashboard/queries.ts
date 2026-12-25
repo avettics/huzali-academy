@@ -18,3 +18,17 @@ export function useOverview() {
     refetchInterval: 60_000,
   });
 }
+
+/*
+ * The latest audit entries for the dashboard's Recent activity. Only asked
+ * for when the administrator may read the audit log (the API enforces it).
+ */
+export function useRecentActivity(enabled: boolean) {
+  const { api, identity } = useAdminContext();
+  return useQuery({
+    queryKey: adminKeys(identity.adminUserId).list(RESOURCES.audit, { recent: 6 }),
+    queryFn: ({ signal }) => unwrap(api.GET("/v1/admin/audit", { params: { query: { limit: 6 } }, signal })),
+    enabled,
+    refetchInterval: 60_000,
+  });
+}

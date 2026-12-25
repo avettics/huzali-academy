@@ -138,6 +138,25 @@ export function adminPlatformRoutes(
           ),
           inProgress: z.int(),
           openIssues: z.int(),
+          cashLastThirtyDays: z
+            .array(
+              z.object({
+                currency: z.string(),
+                receivedMinor: z.int(),
+                payments: z.int(),
+                refundedMinor: z.int(),
+                refunds: z.int(),
+                netMinor: z.int(),
+              }),
+            )
+            .describe(
+              "Last 30 days per currency: payments received (confirmed or later refunded), refunds the provider processed, and received less refunded. Currencies are never combined.",
+            ),
+          outstandingRegistration: z
+            .array(z.object({ currency: z.string(), amountMinor: z.int(), fees: z.int() }))
+            .describe(
+              "Registration fees still owed per currency: outstanding fees less their live allocations.",
+            ),
         })
         .nullable(),
       intakes: z
@@ -149,6 +168,10 @@ export function adminPlatformRoutes(
               opensOn: z.iso.date().nullable(),
               closesOn: z.iso.date().nullable(),
               applications: z.int(),
+              capacity: z.int().nullable().describe("Places in the intake; null means no limit."),
+              placesTaken: z
+                .int()
+                .describe("Pending and active enrolments, as enrolment counts them."),
               window: z.enum(["open", "not_yet_open", "ended", "no_dates"]),
             }),
           ),

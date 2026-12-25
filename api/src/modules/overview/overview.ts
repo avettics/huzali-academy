@@ -6,9 +6,12 @@ import {
   applications,
   enquiries,
   enrollments,
+  feeObligations,
   intakeOfferings,
   intakes,
+  paymentAllocations,
   paymentAttempts,
+  paymentRefunds,
   payments,
   programmes,
   reconciliationIssues,
@@ -16,6 +19,7 @@ import {
 import type { Database } from "@/database/types";
 import { localDate } from "@/shared/dates";
 import { AppError } from "@/shared/errors";
+import { countPlacesTaken } from "@/modules/academy/enrollment-counts";
 import { OPEN_ATTEMPT_STATUSES } from "@/modules/payments/online";
 
 /*
@@ -101,7 +105,95 @@ async function paymentSummary(db: Database, now: Date) {
     })),
     inProgress,
     openIssues,
+    cashLastThirtyDays: await cashLastThirtyDays(db, new Date(now.getTime() - 30 * DAY)),
+    outstandingRegistration: await outstandingRegistration(db),
   };
+}
+
+/*
+ * Money in and out over the last 30 days, per currency (never combined):
+ * - received: payments received in the window that were real money, i.e.
+ *   confirmed or later refunded ("refunded" is a payment the provider
+ *   refunded in full); pending, failed and staff-reversed recordings are not
+ *   money received. A partly refunded payment counts in full here.
+ * - refunded: refunds the provider processed in the window, whatever the
+ *   payment's date (refundedAt; appliedAt when the provider gave no time).
+ * - net: received less refunded, both within the window (cash basis).
+ */
+async function cashLastThirtyDays(db: Database, since: Date) {
+  const received = await db
+    .select({
+      currency: payments.currency,
+      amountMinor: sql<string>`coalesce(sum(${payments.amountMinor}), 0)`,
+      payments: count(),
+    })
+    .from(payments)
+    .where(
+      and(inArray(payments.status, ["confirmed", "refunded"]), gte(payments.receivedAt, since)),
+    )
+    .groupBy(payments.currency);
+  const refundedAt = sql`coalesce(${paymentRefunds.refundedAt}, ${paymentRefunds.appliedAt})`;
+  const refunded = await db
+    .select({
+      currency: paymentRefunds.currency,
+      amountMinor: sql<string>`coalesce(sum(${paymentRefunds.amountMinor}), 0)`,
+      refunds: count(),
+    })
+    .from(paymentRefunds)
+    .where(
+      and(
+        eq(paymentRefunds.status, "processed"),
+        sql`${refundedAt} >= ${since.toISOString()}::timestamptz`,
+      ),
+    )
+    .groupBy(paymentRefunds.currency);
+  const currencies = [...new Set([...received, ...refunded].map((r) => r.currency))].sort();
+  return currencies.map((currency) => {
+    const inRow = received.find((r) => r.currency === currency);
+    const outRow = refunded.find((r) => r.currency === currency);
+    const receivedMinor = Number(inRow?.amountMinor ?? 0);
+    const refundedMinor = Number(outRow?.amountMinor ?? 0);
+    return {
+      currency,
+      receivedMinor,
+      payments: inRow?.payments ?? 0,
+      refundedMinor,
+      refunds: outRow?.refunds ?? 0,
+      netMinor: receivedMinor - refundedMinor,
+    };
+  });
+}
+
+/*
+ * Registration fees still owed, per currency: each outstanding fee's amount
+ * less its live (unreversed) allocations, as amountDue() computes for one
+ * fee. Fees fully covered by allocations are not counted.
+ */
+async function outstandingRegistration(db: Database) {
+  const allocated = db
+    .select({
+      obligationId: paymentAllocations.obligationId,
+      total: sql<string>`sum(${paymentAllocations.amountMinor})`.as("total"),
+    })
+    .from(paymentAllocations)
+    .where(isNull(paymentAllocations.reversedAt))
+    .groupBy(paymentAllocations.obligationId)
+    .as("allocated");
+  const due = sql<string>`greatest(${feeObligations.amountMinor} - coalesce(${allocated.total}, 0), 0)`;
+  const rows = await db
+    .select({
+      currency: feeObligations.currency,
+      amountMinor: sql<string>`coalesce(sum(${due}), 0)`,
+      fees: sql<number>`count(*) filter (where ${due} > 0)::int`,
+    })
+    .from(feeObligations)
+    .leftJoin(allocated, eq(allocated.obligationId, feeObligations.id))
+    .where(and(eq(feeObligations.kind, "registration"), eq(feeObligations.status, "outstanding")))
+    .groupBy(feeObligations.currency);
+  return rows
+    .map((r) => ({ currency: r.currency, amountMinor: Number(r.amountMinor), fees: r.fees }))
+    .filter((r) => r.fees > 0)
+    .sort((a, b) => a.currency.localeCompare(b.currency));
 }
 
 /* Published intakes, soonest closing first, with how many applications each has. */
@@ -113,6 +205,7 @@ async function intakeSummary(db: Database, now: Date) {
       timeZone: intakes.timeZone,
       opensOn: intakes.enrollmentOpensOn,
       closesOn: intakes.enrollmentClosesOn,
+      capacity: intakes.capacity,
     })
     .from(intakes)
     .where(eq(intakes.status, "published"))
@@ -135,6 +228,26 @@ async function intakeSummary(db: Database, now: Date) {
         .groupBy(intakeOfferings.intakeId)
     : [];
   const applicationsFor = new Map(perIntake.map((r) => [r.intakeId, r.total]));
+  // Places taken: the enrolment and website rule (pending and active enrolments).
+  const offerings = rows.length
+    ? await db
+        .select({ id: intakeOfferings.id, intakeId: intakeOfferings.intakeId })
+        .from(intakeOfferings)
+        .where(
+          inArray(
+            intakeOfferings.intakeId,
+            rows.map((r) => r.id),
+          ),
+        )
+    : [];
+  const taken = await countPlacesTaken(
+    db,
+    offerings.map((o) => o.id),
+  );
+  const placesTakenFor = (intakeId: string) =>
+    offerings
+      .filter((o) => o.intakeId === intakeId)
+      .reduce((sum, o) => sum + (taken.get(o.id) ?? 0), 0);
   return {
     published: rows.map(({ timeZone, ...row }) => {
       const today = localDate(now, timeZone);
@@ -146,7 +259,12 @@ async function intakeSummary(db: Database, now: Date) {
             : today > row.closesOn
               ? ("ended" as const)
               : ("open" as const);
-      return { ...row, applications: applicationsFor.get(row.id) ?? 0, window };
+      return {
+        ...row,
+        applications: applicationsFor.get(row.id) ?? 0,
+        placesTaken: placesTakenFor(row.id),
+        window,
+      };
     }),
     drafts,
   };

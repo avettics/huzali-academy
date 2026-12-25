@@ -23,7 +23,6 @@ import { EmptyState, ErrorState } from "@/components/shared/states";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { isApiError } from "@/lib/api/errors";
 
 import { DataTablePagination } from "./pagination";
 
@@ -188,8 +187,7 @@ export function DataTable<T extends RowData>({
                 <TableCell colSpan={visibleColumnCount} className="p-0">
                   <ErrorState
                     className="rounded-none border-0"
-                    description={isApiError(error) ? error.message : undefined}
-                    requestId={isApiError(error) ? error.requestId : undefined}
+                    error={error}
                     action={
                       onRetry && (
                         <Button variant="outline" onClick={onRetry}>

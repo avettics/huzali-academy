@@ -11,13 +11,37 @@ describe("attentionItems", () => {
 
     const items = attentionItems({
       ...empty,
-      payments: { lastThirtyDays: [], inProgress: 2, openIssues: 1 },
+      payments: {
+        lastThirtyDays: [],
+        inProgress: 2,
+        openIssues: 1,
+        cashLastThirtyDays: [],
+        outstandingRegistration: [],
+      },
       enquiries: { newPartnership: 0, newContact: 3, recent: [] },
       intakes: {
         drafts: 0,
         published: [
-          { id: "i1", name: "A", opensOn: null, closesOn: null, applications: 0, window: "no_dates" },
-          { id: "i2", name: "B", opensOn: "2026-12-01", closesOn: "2027-01-01", applications: 0, window: "open" },
+          {
+            id: "i1",
+            name: "A",
+            opensOn: null,
+            closesOn: null,
+            applications: 0,
+            capacity: null,
+            placesTaken: 0,
+            window: "no_dates",
+          },
+          {
+            id: "i2",
+            name: "B",
+            opensOn: "2026-12-01",
+            closesOn: "2027-01-01",
+            applications: 0,
+            capacity: 20,
+            placesTaken: 0,
+            window: "open",
+          },
         ],
       },
     });
