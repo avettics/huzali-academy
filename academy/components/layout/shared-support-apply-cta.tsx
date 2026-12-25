@@ -18,7 +18,7 @@ const actionClassName = "w-full sm:w-auto";
 /*
  * Shared Support & Apply call to action, rendered once by the public site
  * layout between <main> and the footer (never inside pages). A white
- * section holding one centred soft-lilac panel: the shared centred intro,
+ * section holding one centred Warm Cream panel: the shared centred intro,
  * then Apply Now (primary) and Support the Academy (neutral outline).
  */
 export function SharedSupportApplyCta() {
@@ -57,16 +57,18 @@ export function SharedSupportApplyCta() {
               <ArrowRight aria-hidden="true" />
             </Link>
 
+            {/*
+             * Integration with Support Payments: link to /support while
+             * support contributions are open, keeping /partnerships as the
+             * fallback when they are not.
+             */}
             <Link
               href={supportHref}
               className={cn(
                 buttonVariants({
                   variant: "outline",
                   size: "cta",
-                  className: cn(
-                    actionClassName,
-                    "border-foreground/20 bg-transparent text-foreground hover:border-foreground/40 hover:bg-background hover:text-foreground",
-                  ),
+                  className: actionClassName,
                 }),
               )}
             >

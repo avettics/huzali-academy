@@ -21,7 +21,7 @@ export function DesktopNavigation({ support }: { support: boolean }) {
   return (
     <>
       <NavigationMenu
-        className="hidden w-max max-w-none flex-none justify-self-center lg:mx-auto lg:flex xl:mx-0"
+        className="hidden w-max max-w-none flex-none justify-self-center lg:mx-auto lg:flex min-[90rem]:mx-0"
         aria-label="Main navigation"
       >
         <NavigationMenuList className="items-center gap-1">
@@ -44,8 +44,7 @@ export function DesktopNavigation({ support }: { support: boolean }) {
               buttonVariants({
                 variant: "outline",
                 size: "sm",
-                className:
-                  "h-9 border-foreground/20 bg-transparent px-4 text-[13px] font-semibold text-foreground hover:border-foreground/40 hover:bg-background hover:text-foreground",
+                className: "h-9 px-4 text-[13px] font-semibold",
               }),
             )}
           >

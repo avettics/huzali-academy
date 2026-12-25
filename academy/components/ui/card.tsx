@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 
 /*
  * Huzali: cards share the site's panel radius (rounded-xl) and token border.
- * `muted` puts the card on the alternate lilac/neutral surface without a
+ * `muted` puts the card on the alternate Warm Cream surface without a
  * ring, the look of the site's feature and category cards.
  */
 function Card({

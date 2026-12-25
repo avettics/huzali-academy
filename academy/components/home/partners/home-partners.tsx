@@ -14,9 +14,10 @@ import {
 /*
  * Our Partners: a quiet credibility strip on a light neutral surface. One
  * restrained centred line (the section heading, in Manrope), a link to the
- * partnerships page, then the partner logos in equal tiles. Each logo keeps
- * its own colours and proportions (no filters) on the light logo surface,
- * which stays light in dark mode so every logo reads as its owner made it.
+ * partnerships page, then the partner logos in equal tiles. The logos are
+ * transparent artwork (their white backgrounds removed, colours untouched)
+ * on one white surface in both themes, so every logo reads as its owner made
+ * it: no nested rectangles, rings or filters.
  * With no confirmed partners the row falls back to placeholders (see
  * lib/partners.ts).
  */
@@ -62,14 +63,14 @@ export function HomePartners() {
 }
 
 /*
- * One tile per partner: a fixed-height light surface with a hairline ring,
- * the logo centred inside at its natural aspect ratio.
+ * One tile per partner: a fixed white surface with equal padding, the logo
+ * fitted inside the same inner box at its natural aspect ratio.
  */
 function PartnerLogo({ partner }: { partner: Partner }) {
   const { logo, alt, href, name } = partner;
 
   const tile = (
-    <span className="flex h-24 items-center justify-center rounded-xl bg-logo-surface p-3 ring-1 ring-foreground/10 sm:h-28">
+    <span className="flex h-24 items-center justify-center rounded-xl bg-logo-surface px-4 py-3 sm:h-28">
       <Image
         src={logo.src}
         width={logo.width}

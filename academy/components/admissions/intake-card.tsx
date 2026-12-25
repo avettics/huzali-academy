@@ -42,7 +42,10 @@ export function IntakeSummary({
   );
 }
 
-/* A whole intake as a link to its application form. */
+/*
+ * A whole intake as a link to its application form, on the shared card
+ * surface (FeatureCard): token border, hover lift, global focus ring.
+ */
 export function IntakeCard({
   intake,
   headingLevel = "h2",
@@ -53,7 +56,7 @@ export function IntakeCard({
   return (
     <Link
       href={`/apply?intake=${encodeURIComponent(intake.slug)}`}
-      className="group block rounded-xl border border-border p-5 transition-colors hover:border-primary focus-visible:border-primary focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:p-6"
+      className="group block rounded-xl bg-card p-6 text-card-foreground ring-1 ring-border transition-shadow duration-200 hover:shadow-md hover:ring-primary/25"
     >
       <IntakeSummary intake={intake} as={headingLevel} />
       <ul className="mt-4 flex flex-col gap-2">
@@ -84,7 +87,7 @@ export function IntakeCard({
 }
 
 /*
- * An intake as the Admissions page presents it: a lilac panel (the site's
+ * An intake as the Admissions page presents it: a cream panel (the site's
  * card colour) with the intake, its place and dates and one clear "Apply
  * now" on the left, and on white, each programme with its fees on the
  * right. Stacks on small screens, programmes below the button.

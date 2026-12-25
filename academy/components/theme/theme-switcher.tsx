@@ -4,14 +4,8 @@ import { MonitorIcon, MoonIcon, SunIcon } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useSyncExternalStore } from "react";
 
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { cn } from "@/lib/utils";
 
 const THEMES = [
   { value: "light", label: "Light", icon: SunIcon },
@@ -22,13 +16,12 @@ const THEMES = [
 const subscribe = () => () => {};
 
 /*
- * Light / Dark / System, in the footer. The stored choice is only known in
- * the browser, so the server (and the first client render) show a neutral
- * "Theme" label and the label updates after hydration: no mismatch. The
- * icon follows the applied theme through CSS, so it is right from the
- * first paint.
+ * The stored choice is only known in the browser, so the server and the
+ * first client render show no selection and the choice appears after
+ * hydration: no mismatch. The applied theme itself is set on <html> before
+ * first paint by next-themes, so there is no flash.
  */
-export function ThemeSwitcher() {
+function useThemeChoice() {
   const { theme, setTheme } = useTheme();
   const hydrated = useSyncExternalStore(
     subscribe,
@@ -38,36 +31,39 @@ export function ThemeSwitcher() {
   const current = hydrated
     ? THEMES.find((option) => option.value === theme)
     : undefined;
+  return { current, setTheme };
+}
+
+/*
+ * Footer: one small bordered control holding Light / Dark / System as icon
+ * buttons, the current one switched on. A radio group underneath, so
+ * assistive tech hears one choice of three, Tab reaches it once and arrow
+ * keys move between the options.
+ */
+export function ThemeSwitcher({ className }: { className?: string }) {
+  const { current, setTheme } = useThemeChoice();
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-9 gap-2 px-2.5 text-[13px] font-medium text-muted-foreground hover:text-foreground"
-            aria-label={current ? `Theme: ${current.label}` : "Theme"}
-          />
-        }
-      >
-        <SunIcon aria-hidden="true" className="dark:hidden" />
-        <MoonIcon aria-hidden="true" className="hidden dark:block" />
-        <span>{current ? current.label : "Theme"}</span>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" side="top" className="min-w-36">
-        <DropdownMenuRadioGroup
-          value={current?.value ?? ""}
-          onValueChange={(value) => setTheme(String(value))}
+    <RadioGroup
+      aria-label="Theme"
+      value={current?.value ?? ""}
+      onValueChange={(value) => setTheme(String(value))}
+      className={cn(
+        "flex w-auto items-center gap-0.5 rounded-full border border-input p-0.5",
+        className,
+      )}
+    >
+      {THEMES.map(({ value, label, icon: Icon }) => (
+        <label
+          key={value}
+          title={label}
+          className="flex size-6 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground has-data-checked:bg-primary/10 has-data-checked:text-primary has-focus-visible:outline-2 has-focus-visible:outline-offset-1 has-focus-visible:outline-ring"
         >
-          {THEMES.map(({ value, label, icon: Icon }) => (
-            <DropdownMenuRadioItem key={value} value={value}>
-              <Icon aria-hidden="true" />
-              {label}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+          <RadioGroupItem value={value} className="sr-only" />
+          <Icon aria-hidden="true" className="size-3.5" />
+          <span className="sr-only">{label}</span>
+        </label>
+      ))}
+    </RadioGroup>
   );
 }

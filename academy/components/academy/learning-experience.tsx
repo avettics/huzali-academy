@@ -123,7 +123,7 @@ const photos: Photo[] = [
 
 /*
  * The Learning Experience: a photography-led section on white, after the
- * lilac Our Approach. The centred shared intro above a ten-photograph
+ * cream Our Approach. The centred shared intro above a ten-photograph
  * editorial gallery (see `photos`), 12px / 16px gaps, 8px corners, each
  * photograph with the shared ImageReveal and hover zoom. All load lazily
  * (well below the fold).

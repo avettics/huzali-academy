@@ -11,7 +11,7 @@ import { ourStoryHref } from "@/components/layout/navigation";
 /*
  * A short introduction to Our Story on the Academy overview, linking to the
  * full story page: the shared centred intro and one text link on the
- * alternate lilac surface (it follows the white Learning Experience).
+ * alternate cream surface (it follows the white Learning Experience).
  */
 export function StoryIntroduction() {
   return (

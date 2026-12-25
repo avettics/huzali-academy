@@ -9,7 +9,7 @@ import { Container } from "@/components/layout/container";
 import { Section } from "@/components/layout/section";
 import { SectionIntro } from "@/components/layout/section-intro";
 import { Stagger, StaggerItem } from "@/components/motion/stagger";
-import { Card, CardContent } from "@/components/ui/card";
+import { FeatureCard } from "@/components/layout/feature-card";
 
 type Principle = {
   title: string;
@@ -41,10 +41,10 @@ const principles: Principle[] = [
 
 /*
  * Our Approach: the Academy's educational philosophy, on the alternate
- * lilac surface after the white Who We Are. The left-aligned shared intro,
+ * cream surface after the white Who We Are. The left-aligned shared intro,
  * then the three principles as the homepage's progression cards (Why
  * Huzali's Card, classes, grid and stagger), white with the hairline ring
- * the homepage uses for cards on lilac (The Huzali Experience): 8px radius,
+ * the homepage uses for cards on cream (The Huzali Experience): 8px radius,
  * equal height per row, stacked below `md`. Informational, not
  * interactive: no hover, cursor or link, as on the homepage.
  */
@@ -69,17 +69,11 @@ export function OurApproach() {
         >
           {principles.map(({ title, text, icon: Icon }) => (
             <StaggerItem as="li" key={title}>
-              <Card size="sm" className="h-full">
-                <CardContent className="lg:px-6 lg:py-2">
-                  <Icon className="size-6 text-primary" aria-hidden="true" />
-                  <h3 className="mt-3 font-heading text-xl font-semibold tracking-tight text-foreground lg:text-2xl">
-                    {title}
-                  </h3>
-                  <p className="mt-1 text-sm leading-relaxed text-pretty text-muted-foreground lg:text-[15px]">
-                    {text}
-                  </p>
-                </CardContent>
-              </Card>
+              <FeatureCard
+                icon={<Icon aria-hidden="true" />}
+                title={title}
+                description={text}
+              />
             </StaggerItem>
           ))}
         </Stagger>

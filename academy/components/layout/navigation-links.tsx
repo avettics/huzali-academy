@@ -28,10 +28,10 @@ import { cn } from "@/lib/utils";
  * stays a Server Component.
  *
  * The current page is exposed to assistive technology through
- * `aria-current="page"` and shown in Huzali purple. It is set directly (not
+ * `aria-current="page"` and shown in Deep Plum. It is set directly (not
  * via NavigationMenuLink's `active` prop) so the primitive's `data-active`
  * styles can never apply. A section with sub-pages (The Academy) stays
- * purple on all of them through `data-current` on its trigger, which is a
+ * plum on all of them through `data-current` on its trigger, which is a
  * button and so never carries `aria-current`.
  *
  * Desktop links otherwise use the semantic foreground, so they follow the
@@ -43,7 +43,7 @@ const currentClassName =
   "aria-[current=page]:text-primary data-current:text-primary";
 
 const desktopLinkClassName = cn(
-  "inline-flex h-9 items-center justify-center rounded-(--radius-control) bg-transparent px-3 py-0 text-[13px] font-medium tracking-[0.01em] text-foreground transition-colors hover:bg-accent focus-visible:bg-accent",
+  "inline-flex h-9 items-center justify-center rounded-(--radius-control) bg-transparent px-2.5 py-0 text-[13px] xl:px-3 font-medium tracking-[0.01em] text-foreground transition-colors hover:bg-accent focus-visible:bg-accent",
   currentClassName,
 );
 

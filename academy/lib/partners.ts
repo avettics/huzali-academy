@@ -41,14 +41,14 @@ export const partners: Partner[] = [
     name: "The Mirror of Perspectives",
     logo: {
       src: "/partners/the-mirror-of-perspectives.webp",
-      width: 275,
-      height: 288,
+      width: 176,
+      height: 192,
     },
     alt: "The Mirror of Perspectives logo",
   },
   {
     name: "SUPERB",
-    logo: { src: "/partners/superb.webp", width: 287, height: 216 },
+    logo: { src: "/partners/superb.webp", width: 260, height: 192 },
     alt: "SUPERB logo",
   },
 ];

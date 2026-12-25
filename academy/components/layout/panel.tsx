@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 /*
  * The site's plain content panels: one radius (rounded-xl) and a small set of
  * surfaces, so every panel looks the same in light and dark themes.
- *   muted    the soft lilac/neutral alternate surface (most panels)
+ *   muted    the Warm Cream/neutral alternate surface (most panels)
  *   outline  a hairline border on the page background
  *   card     the card surface with a hairline ring
  *   plain    the page background, for a panel nested inside a muted one

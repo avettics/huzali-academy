@@ -107,7 +107,7 @@ export function TeamLeadership() {
 }
 
 /*
- * Instructors & Trainers: one compact card per course on soft lilac. Two
+ * Instructors & Trainers: one compact card per course on Warm Cream. Two
  * columns on phones and tablets, three from `lg`, in a narrower grid than
  * Leadership so the cards are smaller.
  */

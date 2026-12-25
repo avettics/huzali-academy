@@ -4,9 +4,9 @@ import { Container } from "@/components/layout/container";
 import { Section } from "@/components/layout/section";
 import { Reveal } from "@/components/motion/reveal";
 
-/** Inline text links inside page body copy (darker purple on lilac). */
+/** Inline text links inside page body copy (Deep Plum; 13.5:1 even on Warm Cream). */
 export const textLinkClassName =
-  "rounded-sm font-semibold text-primary underline-offset-4 transition-colors hover:text-primary-hover hover:underline in-[.bg-surface-alt]:text-primary-hover";
+  "rounded-sm font-semibold text-primary underline-offset-4 transition-colors hover:text-primary-hover hover:underline";
 
 /*
  * Standalone text links with a trailing arrow ("Explore our courses",
@@ -14,7 +14,7 @@ export const textLinkClassName =
  * Internal destinations take `ArrowRight` (size-4); external ones
  * `ArrowUpRight`.
  */
-export const arrowLinkClassName = `${textLinkClassName} inline-flex items-center gap-1.5`;
+export const arrowLinkClassName = `${textLinkClassName} inline-flex min-h-6 items-center gap-1.5`;
 
 /*
  * Page body: the simple introductory content section that follows a

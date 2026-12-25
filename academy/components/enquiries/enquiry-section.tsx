@@ -10,7 +10,7 @@ import { panelVariants } from "@/components/layout/panel";
 import { cn } from "@/lib/utils";
 
 /*
- * The enquiry form on a lilac panel. It needs the current privacy notice
+ * The enquiry form on a cream panel. It needs the current privacy notice
  * (set in the admin's settings), read per request; until one is set, or if
  * the API can't be reached, visitors are pointed to the email address.
  */

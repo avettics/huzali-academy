@@ -88,8 +88,7 @@ export function MobileNavigation({ support }: { support: boolean }) {
                     buttonVariants({
                       variant: "outline",
                       size: "cta",
-                      className:
-                        "w-full border-foreground/20 bg-transparent text-foreground hover:border-foreground/40 hover:bg-background hover:text-foreground",
+                      className: "w-full",
                     }),
                   )}
                 >

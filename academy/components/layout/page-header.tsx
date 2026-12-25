@@ -27,7 +27,7 @@ export const pageTitleId = "page-title";
 
 /*
  * Page Header: the standard introduction for every internal public page
- * (the homepage keeps its own Hero). A full-width soft-lilac band with the
+ * (the homepage keeps its own Hero). A full-width Warm Cream band with the
  * Beauty Signature decoration (Flowing Curves plus beauty line-art at the
  * outer edges) behind a centred h1 and one short description, all from the
  * shared centred SectionIntro, so the typography and spacing match every
@@ -84,7 +84,7 @@ function PageHeaderSurface({
 }
 
 /*
- * Flowing Curves: thin Huzali-purple lines at 12% opacity, sweeping across
+ * Flowing Curves: thin Deep Plum lines at 12% opacity, sweeping across
  * the upper and lower parts of the band so they frame the centred text
  * rather than run through it. Purely decorative: no layout, no pointer
  * events, hidden from assistive technology. `slice` scaling covers the band

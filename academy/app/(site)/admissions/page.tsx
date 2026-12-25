@@ -11,7 +11,6 @@ import { Section } from "@/components/layout/section";
 import { Reveal } from "@/components/motion/reveal";
 import { Stagger, StaggerItem } from "@/components/motion/stagger";
 import { SectionIntro } from "@/components/layout/section-intro";
-import { Card, CardContent } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
 import {
   getActiveIntakes,
@@ -20,7 +19,7 @@ import {
 } from "@/lib/admissions";
 import { coursesIndexHref } from "@/lib/courses";
 import { cn } from "@/lib/utils";
-import { Eyebrow } from "@/components/layout/eyebrow";
+import { FeatureCard } from "@/components/layout/feature-card";
 
 /*
  * Admissions: the page every "Apply Now" leads to. When intakes are taking
@@ -124,24 +123,18 @@ function OpenIntakes({ intakes }: { intakes: PublicIntake[] }) {
           title="How to apply"
           titleId="how-to-apply-title"
         />
-        {/* The Partnerships card on white: same Card, classes and stagger. */}
+        {/* The site's shared FeatureCard, with the step number as eyebrow. */}
         <Stagger
           as="ol"
           className="mt-10 grid auto-rows-fr gap-4 sm:grid-cols-2 lg:mt-12 lg:grid-cols-4 lg:gap-6"
         >
           {STEPS.map((step, index) => (
             <StaggerItem as="li" key={step.title}>
-              <Card size="sm" variant="muted" className="h-full">
-                <CardContent className="lg:px-6 lg:py-2">
-                  <Eyebrow>Step {index + 1}</Eyebrow>
-                  <h3 className="mt-3 font-heading text-xl font-semibold tracking-tight text-foreground lg:text-2xl">
-                    {step.title}
-                  </h3>
-                  <p className="mt-1 text-sm leading-relaxed text-pretty text-muted-foreground lg:text-[15px]">
-                    {step.text}
-                  </p>
-                </CardContent>
-              </Card>
+              <FeatureCard
+                eyebrow={`Step ${index + 1}`}
+                title={step.title}
+                description={step.text}
+              />
             </StaggerItem>
           ))}
         </Stagger>

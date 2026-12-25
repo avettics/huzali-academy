@@ -8,24 +8,26 @@ import { panelVariants } from "@/components/layout/panel";
 import { cn } from "@/lib/utils";
 
 /*
- * Verified impact content. Only confirmed facts: 30 girls trained in the
- * first edition (not "graduates") and a second edition in preparation.
+ * Verified impact content (confirmed by the owner, 2026-12-25): 54 girls
+ * trained in total across Editions 1 and 2 (not per edition, and not
+ * "graduates"); the third edition is in preparation. Historical impact only:
+ * it is not derived from, or written to, admissions or enrolment records.
  */
 const achievement = {
-  value: "30",
+  value: "54",
   label: "Girls trained",
-  context: "During our first edition",
+  context: "Across our first two editions",
 };
 
 const nextChapter = {
-  title: "The journey continues",
+  title: "Preparing for our third edition",
   description:
-    "Preparing for our second edition and more opportunities to learn and grow.",
+    "As we prepare for our third edition, we remain committed to empowering more girls through education and skills development.",
 };
 
 /*
  * Our Impact: an editorial, left-aligned introduction on the alternate
- * surface, then one white achievement panel: the first-edition figure beside
+ * surface, then one white achievement panel: the combined figure beside
  * the forward-looking message (stacked, with a horizontal divider, below `md`).
  */
 export function HomeImpact() {
@@ -40,7 +42,7 @@ export function HomeImpact() {
           eyebrow="Our Impact"
           title="Every skill is a step forward."
           titleId="home-impact-title"
-          description="From our first edition to the next, we're creating opportunities through practical beauty education."
+          description="Through our first two editions, Huzali Academy has trained 54 girls, equipping them with practical skills and creating opportunities for personal and professional growth."
         />
 
         <Reveal

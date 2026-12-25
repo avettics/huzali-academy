@@ -5,20 +5,23 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * BRAND PRIMITIVES (Huzali Academy Theme v1)
- * Raw brand colours. Components consume the semantic tokens below; these are
- * referenced directly only for deliberate brand/structural uses.
- *   purple / purple-deep / purple-deeper  primary brand colour + hover/pressed
- *   charcoal  wordmark, header navigation, strong editorial type, light focus
- *   gold      secondary / premium / achievement accent (never semantic primary)
- *   white     foundation surface and text on primary
+ * BRAND PRIMITIVES — the approved Huzali Academy palette (final). Components
+ * use the semantic tokens below; primitives are referenced directly only for
+ * deliberate brand uses. The official logo is never recoloured.
+ *   plum        Deep Plum, primary brand colour
+ *   plum-light  Light Plum, primary on dark surfaces
+ *   gold        Heritage Gold, secondary brand accent (never text on light)
+ *   cream       Warm Cream, the editorial alternate surface
+ *   zinc/charcoal/black  the neutral foundation
  */
 @theme {
-  --color-purple: #a435f0;
-  --color-purple-deep: #8b22d0;
-  --color-purple-deeper: #7a17bd;
-  --color-charcoal: #111111;
-  --color-gold: #d4af37;
+  --color-plum: #500b46;
+  --color-plum-light: #e9c5e2;
+  --color-gold: #d99b20;
+  --color-cream: #fdf8f2;
+  --color-zinc-soft: #f4f4f5;
+  --color-charcoal: #18181b;
+  --color-black: #09090b;
   --color-white: #ffffff;
 }
 
@@ -42,6 +45,8 @@
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);
   --color-logo-surface: var(--logo-surface);
+  --color-brand-gold: var(--brand-gold);
+  --color-gold-foreground: var(--gold-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -88,49 +93,45 @@
   color-scheme: light;
 
   /*
-   * SEMANTIC TOKENS — light theme (Huzali Academy Theme V1).
-   * Cool navy/slate neutrals; primary, ring, destructive and sidebar
-   * primary/ring are Huzali-specific (see comments). The semantic foreground
-   * (14.7:1 on background) is intentionally distinct from brand charcoal.
+   * SEMANTIC TOKENS — light theme. Neutral zinc foundation; Deep Plum for
+   * primary actions, links and selection; Heritage Gold as a small accent.
+   * Measured contrast on white (on Warm Cream / Soft Zinc where it matters):
+   * foreground 17.7:1, primary 14.2:1 (cream 13.5), white on primary 14.2:1,
+   * muted-foreground 5.3:1 (zinc 4.8), gold-foreground 5.2:1 (cream 4.9,
+   * zinc 4.7), input border 3.3:1, focus ring 14.2:1.
    */
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.282 0.087 267.935);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.282 0.087 267.935);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.282 0.087 267.935);
+  --background: #ffffff;
+  --foreground: #18181b;
+  --card: #ffffff;
+  --card-foreground: #18181b;
+  --popover: #ffffff;
+  --popover-foreground: #18181b;
 
-  /*
-   * Alternate section surface: a very soft lilac-neutral used for every other
-   * homepage section (full width), to separate sections without dividers.
-   */
-  --surface-alt: #f3f0f7;
+  /* Alternate section surface: Warm Cream, for every other section. */
+  --surface-alt: var(--color-cream);
 
-  /*
-   * Primary = Huzali purple. White text: 4.83:1 (base), 6.49:1 (hover),
-   * 7.82:1 (pressed). Charcoal text on purple is only 3.91:1, so primary
-   * surfaces always use the white foreground.
-   */
-  --primary: var(--color-purple);
+  --primary: var(--color-plum);
   --primary-foreground: #ffffff;
-  --primary-hover: var(--color-purple-deep);
-  --primary-pressed: var(--color-purple-deeper);
+  --primary-hover: #3e0836;
+  --primary-pressed: #32062c;
 
-  --secondary: oklch(0.955 0.025 298.615);
-  --secondary-foreground: oklch(0.266 0.151 281.039);
+  /* A whisper of Light Plum: hover surface of secondary (outline) actions. */
+  --secondary: #f7ebf5;
+  --secondary-foreground: var(--color-plum);
 
-  --muted: oklch(0.984 0.003 247.858);
-  --muted-foreground: oklch(0.516 0.054 272.586);
-
-  --accent: oklch(0.968 0.007 247.896);
-  --accent-foreground: oklch(0.282 0.087 267.935);
-
+  --muted: var(--color-zinc-soft);
   /*
-   * Lightness chosen so white text on destructive (5.27:1) and destructive
-   * text on its own 10% tint (4.51:1) both meet WCAG AA.
+   * The approved #71717a reaches only 4.4:1 on Soft Zinc, so text uses this
+   * fractionally deeper step of it (4.8:1 there, 5.3:1 on white).
    */
-  --destructive: oklch(0.555 0.2 23.91);
-  --destructive-foreground: oklch(1 0 0);
+  --muted-foreground: #6b6b73;
+
+  --accent: var(--color-zinc-soft);
+  --accent-foreground: #18181b;
+
+  /* White on destructive 4.8:1; destructive text on white 4.8:1. */
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
 
   /* Status colours: as text on white, success 5.2:1, warning 5.0:1. */
   --success: oklch(0.52 0.12 155);
@@ -138,32 +139,33 @@
   --warning: oklch(0.55 0.12 70);
   --warning-foreground: oklch(1 0 0);
 
-  --border: oklch(0.929 0.013 255.508);
-  --input: oklch(0.929 0.013 255.508);
+  /* Heritage Gold: decorative only on light (2.4:1); text uses the deeper gold. */
+  --brand-gold: var(--color-gold);
+  --gold-foreground: #95620b;
 
-  /* Partner logos keep their own colours on a light tile in both themes. */
-  --logo-surface: oklch(1 0 0);
-  /*
-   * Charcoal focus ring: 18.9:1 on white. (A translucent purple ring would be
-   * ~1.2:1; gold on white is 2.1:1.)
-   */
-  --ring: var(--color-charcoal);
+  /* Decorative borders; form inputs use the stronger --input (3.3:1). */
+  --border: #e4e4e7;
+  --input: #8e8e96;
 
-  --chart-1: oklch(0.55 0.25 279.6);
-  --chart-2: oklch(0.7 0.19 48);
-  --chart-3: oklch(0.77 0.2 131);
-  --chart-4: oklch(0.68 0.15 237);
-  --chart-5: oklch(0.66 0.21 354);
+  /* Partner logos sit on one white surface in both themes. */
+  --logo-surface: #ffffff;
 
-  /* Sidebar (reserved for admin.huzali.com; not used yet). */
-  --sidebar: oklch(0.984 0.003 247.858);
-  --sidebar-foreground: oklch(0.282 0.087 267.935);
+  --ring: var(--color-plum);
+
+  --chart-1: var(--color-plum);
+  --chart-2: var(--color-gold);
+  --chart-3: oklch(0.55 0.12 155);
+  --chart-4: oklch(0.55 0.13 250);
+  --chart-5: #71717a;
+
+  /* Sidebar (reserved; the Academy has none). */
+  --sidebar: #fafafa;
+  --sidebar-foreground: #18181b;
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-accent: oklch(0.968 0.007 247.896);
-  --sidebar-accent-foreground: oklch(0.282 0.087 267.935);
-  --sidebar-border: oklch(0.929 0.013 255.508);
-  /* Follows the focus ring; the border colour would be only 1.18:1. */
+  --sidebar-accent: var(--color-zinc-soft);
+  --sidebar-accent-foreground: #18181b;
+  --sidebar-border: #e4e4e7;
   --sidebar-ring: var(--ring);
 
   --radius: 0.25rem;
@@ -172,30 +174,24 @@
    * Shared interactive radius (10.4px). Interactive controls and pill-like
    * interactive surfaces (buttons, navigation hover surfaces) use it via
    * `rounded-(--radius-control)`; structural surfaces (cards, sheets,
-   * dialogs, images, sections) keep their own component radius. Equal to
-   * the `rounded-4xl` step, derived from the base radius.
+   * dialogs, images, sections) keep their own component radius.
    */
   --radius-control: calc(var(--radius) * 2.6);
 
   /* Height of the sticky site header; keeps anchor targets clear of it. */
   --site-header-height: 4rem;
 
-  --shadow-2xs: 0 1px 0 0 oklch(0.554 0.041 257.417 / 0.05);
-  --shadow-xs: 0 1px 2px 0 oklch(0.554 0.041 257.417 / 0.05);
+  --shadow-2xs: 0 1px 0 0 rgb(24 24 27 / 0.05);
+  --shadow-xs: 0 1px 2px 0 rgb(24 24 27 / 0.05);
   --shadow-sm:
-    0 1px 3px 0 oklch(0.554 0.041 257.417 / 0.1),
-    0 1px 2px -1px oklch(0.554 0.041 257.417 / 0.1);
+    0 1px 3px 0 rgb(24 24 27 / 0.1), 0 1px 2px -1px rgb(24 24 27 / 0.1);
   --shadow-md:
-    0 4px 6px -1px oklch(0.554 0.041 257.417 / 0.1),
-    0 2px 4px -2px oklch(0.554 0.041 257.417 / 0.1);
-  /* Used by the skip link and sheet. */
+    0 4px 6px -1px rgb(24 24 27 / 0.1), 0 2px 4px -2px rgb(24 24 27 / 0.1);
   --shadow-lg:
-    0 10px 15px -3px oklch(0.554 0.041 257.417 / 0.1),
-    0 4px 6px -4px oklch(0.554 0.041 257.417 / 0.1);
+    0 10px 15px -3px rgb(24 24 27 / 0.1), 0 4px 6px -4px rgb(24 24 27 / 0.1);
   --shadow-xl:
-    0 20px 25px -5px oklch(0 0 0 / 0.1),
-    0 8px 10px -6px oklch(0.554 0.041 257.417 / 0.1);
-  --shadow-2xl: 0 25px 50px -12px oklch(0.554 0.041 257.417 / 0.15);
+    0 20px 25px -5px rgb(24 24 27 / 0.1), 0 8px 10px -6px rgb(24 24 27 / 0.1);
+  --shadow-2xl: 0 25px 50px -12px rgb(24 24 27 / 0.15);
 }
 
 /*
@@ -214,86 +210,84 @@
 }
 
 /*
- * SEMANTIC TOKENS — dark theme, applied by next-themes (`.dark` on <html>)
- * when the visitor chooses Dark, or System on a dark operating system.
- * Refined neutral surfaces with only a trace of the brand hue (300), never
- * an inverted light theme and never a purple page. Purple is lightened so it
- * stays legible as text and as a button with dark text; gold stays a rare
- * accent. Measured contrast against --background (lowest surface, the
- * alternate section, in brackets): foreground 17.4:1 (16.2), muted-foreground
- * 9.0:1 (8.3), primary as text 7.4:1 (6.8), destructive 6.3:1 (5.9), success
- * 10.2:1, warning 11.7:1; primary-foreground on primary 7.0:1 (pressed 5.7).
+ * SEMANTIC TOKENS — dark theme, applied by next-themes (`.dark` on <html>).
+ * Zinc surfaces; Light Plum carries the brand (Deep Plum text on Light Plum
+ * buttons); Heritage Gold is legible as text here. Measured contrast on the
+ * background (on cards): foreground 19.1:1, primary 12.8:1 (11.4),
+ * muted-foreground 7.8:1 (6.9; 5.8 on muted), gold 8.2:1 (7.3), Deep Plum on
+ * primary 9.2:1, input border 3.6:1 on cards.
  */
 .dark {
   color-scheme: dark;
 
-  --background: oklch(0.165 0.006 300);
-  --foreground: oklch(0.965 0.004 300);
-  --card: oklch(0.2 0.007 300);
-  --card-foreground: oklch(0.965 0.004 300);
-  --popover: oklch(0.215 0.008 300);
-  --popover-foreground: oklch(0.965 0.004 300);
+  --background: var(--color-black);
+  --foreground: #fafafa;
+  --card: var(--color-charcoal);
+  --card-foreground: #fafafa;
+  --popover: var(--color-charcoal);
+  --popover-foreground: #fafafa;
 
-  /* Alternate section surface: a lifted neutral with a faint brand tint. */
-  --surface-alt: oklch(0.205 0.012 300);
+  --surface-alt: var(--color-charcoal);
 
-  --primary: oklch(0.72 0.15 305);
-  --primary-foreground: oklch(0.2 0.06 300);
-  --primary-hover: oklch(0.78 0.12 305);
-  --primary-pressed: oklch(0.67 0.16 305);
+  --primary: var(--color-plum-light);
+  --primary-foreground: var(--color-plum);
+  --primary-hover: #f3ddee;
+  --primary-pressed: #ddafd3;
 
-  --secondary: oklch(0.28 0.04 300);
-  --secondary-foreground: oklch(0.92 0.03 300);
+  /* Deep Plum blended into black: hover surface of secondary actions. */
+  --secondary: #290a26;
+  --secondary-foreground: var(--color-plum-light);
 
-  --muted: oklch(0.225 0.006 300);
-  --muted-foreground: oklch(0.76 0.012 300);
+  --muted: #27272a;
+  --muted-foreground: #a1a1aa;
 
-  --accent: oklch(0.27 0.01 300);
-  --accent-foreground: oklch(0.965 0.004 300);
+  --accent: #27272a;
+  --accent-foreground: #fafafa;
 
-  /* Black text on this red is 6.9:1 (white would be 3.04:1). */
-  --destructive: oklch(0.69 0.2 23.91);
-  --destructive-foreground: oklch(0 0 0);
+  /* Black text on this red is 7.2:1. */
+  --destructive: #f87171;
+  --destructive-foreground: #09090b;
 
   --success: oklch(0.78 0.14 155);
   --success-foreground: oklch(0.2 0.05 155);
   --warning: oklch(0.84 0.13 85);
   --warning-foreground: oklch(0.24 0.05 85);
 
-  --border: oklch(1 0 0 / 0.1);
-  --input: oklch(1 0 0 / 0.16);
-  /* Near-white focus ring, the dark counterpart of the charcoal light ring. */
-  --ring: oklch(0.965 0.004 300);
+  --brand-gold: var(--color-gold);
+  --gold-foreground: var(--color-gold);
 
-  /* Partner logos keep their own colours on a light tile in both themes. */
-  --logo-surface: oklch(0.97 0.003 300);
+  --border: #27272a;
+  --input: #6f6f78;
 
-  --chart-1: oklch(0.55 0.25 279.6);
-  --chart-2: oklch(0.7 0.19 48);
-  --chart-3: oklch(0.77 0.2 131);
-  --chart-4: oklch(0.68 0.15 237);
-  --chart-5: oklch(0.66 0.21 354);
+  --logo-surface: #ffffff;
 
-  --sidebar: oklch(0.18 0.006 300);
-  --sidebar-foreground: oklch(0.965 0.004 300);
+  --ring: var(--color-plum-light);
+
+  --chart-1: var(--color-plum-light);
+  --chart-2: var(--color-gold);
+  --chart-3: oklch(0.78 0.14 155);
+  --chart-4: oklch(0.72 0.12 250);
+  --chart-5: #a1a1aa;
+
+  --sidebar: var(--color-black);
+  --sidebar-foreground: #fafafa;
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-accent: oklch(0.27 0.01 300);
-  --sidebar-accent-foreground: oklch(0.965 0.004 300);
-  --sidebar-border: oklch(1 0 0 / 0.1);
+  --sidebar-accent: #27272a;
+  --sidebar-accent-foreground: #fafafa;
+  --sidebar-border: #27272a;
   --sidebar-ring: var(--ring);
 
-  --shadow-2xs: 0 1px 2px 0 oklch(0 0 0 / 0.3);
-  --shadow-xs: 0 1px 2px 0 oklch(0 0 0 / 0.3);
-  --shadow-sm:
-    0 1px 3px 0 oklch(0 0 0 / 0.35), 0 1px 2px -1px oklch(0 0 0 / 0.35);
+  --shadow-2xs: 0 1px 2px 0 rgb(0 0 0 / 0.3);
+  --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.3);
+  --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.35), 0 1px 2px -1px rgb(0 0 0 / 0.35);
   --shadow-md:
-    0 4px 6px -1px oklch(0 0 0 / 0.35), 0 2px 4px -2px oklch(0 0 0 / 0.35);
+    0 4px 6px -1px rgb(0 0 0 / 0.35), 0 2px 4px -2px rgb(0 0 0 / 0.35);
   --shadow-lg:
-    0 10px 15px -3px oklch(0 0 0 / 0.4), 0 4px 6px -4px oklch(0 0 0 / 0.4);
+    0 10px 15px -3px rgb(0 0 0 / 0.4), 0 4px 6px -4px rgb(0 0 0 / 0.4);
   --shadow-xl:
-    0 20px 25px -5px oklch(0 0 0 / 0.4), 0 8px 10px -6px oklch(0 0 0 / 0.4);
-  --shadow-2xl: 0 25px 50px -12px oklch(0 0 0 / 0.5);
+    0 20px 25px -5px rgb(0 0 0 / 0.4), 0 8px 10px -6px rgb(0 0 0 / 0.4);
+  --shadow-2xl: 0 25px 50px -12px rgb(0 0 0 / 0.5);
 }
 
 @layer base {
@@ -315,9 +309,9 @@
   }
 
   /*
-   * Accessible focus indicator: a solid 2px ring in --ring (charcoal on
-   * light surfaces, white on dark ones), offset from the element. Shown for
-   * keyboard focus only.
+   * Accessible focus indicator: a solid 2px ring in --ring (Deep Plum on
+   * light surfaces, Light Plum on dark ones), offset from the element.
+   * Shown for keyboard focus only.
    */
   :focus-visible {
     outline: 2px solid var(--ring);

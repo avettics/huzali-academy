@@ -62,9 +62,9 @@ export const mainNavigation: NavigationItem[] = [
   { ...routes.academy, children: academyPages },
   routes.courses,
   routes.admissions,
-  routes.gallery,
   routes.partnerships,
   routes.contact,
+  routes.gallery,
 ];
 
 export const navigationAction = routes.apply;
@@ -85,7 +85,7 @@ export const footerNavigation: NavigationGroup[] = [
   },
   {
     title: "Huzali",
-    items: [routes.academy, routes.awards, routes.partnerships],
+    items: [routes.academy, routes.partnerships],
   },
 ];
 
