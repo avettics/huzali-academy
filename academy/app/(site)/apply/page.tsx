@@ -33,7 +33,7 @@ import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Apply",
-  description: "Apply to Huzali Beauty Academy.",
+  description: "Apply to Huzali Academy.",
 };
 
 export default function ApplyPage({ searchParams }: PageProps<"/apply">) {
@@ -43,7 +43,7 @@ export default function ApplyPage({ searchParams }: PageProps<"/apply">) {
     <>
       <PageHeader
         title="Apply"
-        description="Join the next intake at Huzali Beauty Academy."
+        description="Join the next intake at Huzali Academy."
       />
       <Section
         spacing="compact"
@@ -199,9 +199,9 @@ function ApplyLoading() {
       aria-label="Loading intakes"
       className="flex flex-col gap-4"
     >
-      <div className="h-4 w-32 animate-pulse rounded bg-muted" />
-      <div className="h-8 w-2/3 animate-pulse rounded bg-muted" />
-      <div className="h-4 w-1/2 animate-pulse rounded bg-muted" />
+      <div className="h-4 w-32 animate-pulse rounded-lg bg-muted" />
+      <div className="h-8 w-2/3 animate-pulse rounded-lg bg-muted" />
+      <div className="h-4 w-1/2 animate-pulse rounded-lg bg-muted" />
       <div className="mt-6 h-11 animate-pulse rounded-(--radius-control) bg-muted" />
       <div className="h-11 animate-pulse rounded-(--radius-control) bg-muted" />
       <div className="h-11 animate-pulse rounded-(--radius-control) bg-muted" />

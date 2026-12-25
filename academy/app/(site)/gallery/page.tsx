@@ -9,7 +9,7 @@ import { PageHeader } from "@/components/layout/page-header";
  */
 
 const description =
-  "A look at practical training and student life at Huzali Beauty Academy.";
+  "A look at practical training and student life at Huzali Academy.";
 
 export const metadata: Metadata = {
   title: "Gallery",

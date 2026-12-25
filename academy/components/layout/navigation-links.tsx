@@ -34,8 +34,8 @@ import { cn } from "@/lib/utils";
  * purple on all of them through `data-current` on its trigger, which is a
  * button and so never carries `aria-current`.
  *
- * Desktop links are otherwise Huzali charcoal, independent of the semantic
- * foreground. Hover and keyboard focus use the neutral accent surface with
+ * Desktop links otherwise use the semantic foreground, so they follow the
+ * light or dark theme. Hover and keyboard focus use the neutral accent surface with
  * the shared interactive radius.
  */
 
@@ -43,7 +43,7 @@ const currentClassName =
   "aria-[current=page]:text-primary data-current:text-primary";
 
 const desktopLinkClassName = cn(
-  "inline-flex h-9 items-center justify-center rounded-(--radius-control) bg-transparent px-3 py-0 text-[13px] font-medium tracking-[0.01em] text-charcoal transition-colors hover:bg-accent focus-visible:bg-accent",
+  "inline-flex h-9 items-center justify-center rounded-(--radius-control) bg-transparent px-3 py-0 text-[13px] font-medium tracking-[0.01em] text-foreground transition-colors hover:bg-accent focus-visible:bg-accent",
   currentClassName,
 );
 
@@ -54,7 +54,7 @@ const desktopTriggerClassName = cn(
 );
 
 const desktopDropdownLinkClassName = cn(
-  "flex flex-col items-start gap-0.5 rounded-(--radius-control) px-3 py-2.5 text-charcoal hover:bg-accent focus-visible:bg-accent",
+  "flex flex-col items-start gap-0.5 rounded-(--radius-control) px-3 py-2.5 text-foreground hover:bg-accent focus-visible:bg-accent",
   currentClassName,
 );
 
@@ -77,8 +77,13 @@ function currentChildPage(
     : undefined;
 }
 
+/* A section is current on its own pages and on any of its sub-pages. */
 function isCurrentSection(pathname: string | undefined, item: NavigationItem) {
-  return Boolean(pathname && isCurrentHref(pathname, item.href));
+  if (!pathname) return false;
+  return (
+    isCurrentHref(pathname, item.href) ||
+    Boolean(item.children?.some((child) => isCurrentHref(pathname, child.href)))
+  );
 }
 
 type DesktopNavigationItemsProps = {

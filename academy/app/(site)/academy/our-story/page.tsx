@@ -10,7 +10,7 @@ import { PageHeader } from "@/components/layout/page-header";
 export const metadata: Metadata = {
   title: "Our Story",
   description:
-    "How Huzali Beauty Academy began: the founders and journey behind the Academy.",
+    "How Huzali Academy began: the founders and journey behind the Academy.",
 };
 
 export default function OurStoryPage() {
@@ -18,7 +18,7 @@ export default function OurStoryPage() {
     <>
       <PageHeader
         title="Born from resilience. Built to empower."
-        description="The courage and friendship behind Huzali Beauty Academy."
+        description="The courage and friendship behind Huzali Academy."
       />
 
       <OurStory />

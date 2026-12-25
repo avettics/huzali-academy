@@ -69,7 +69,7 @@ export function OurApproach() {
         >
           {principles.map(({ title, text, icon: Icon }) => (
             <StaggerItem as="li" key={title}>
-              <Card size="sm" className="h-full rounded-xl ring-border">
+              <Card size="sm" className="h-full">
                 <CardContent className="lg:px-6 lg:py-2">
                   <Icon className="size-6 text-primary" aria-hidden="true" />
                   <h3 className="mt-3 font-heading text-xl font-semibold tracking-tight text-foreground lg:text-2xl">

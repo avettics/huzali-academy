@@ -39,7 +39,7 @@ export function ExploreCourses() {
               eyebrow="Explore Our Courses"
               title="Find your next creative skill."
               titleId="explore-courses-title"
-              description="Discover practical beauty courses and explore the skills you can develop at Huzali Beauty Academy."
+              description="Discover practical beauty courses and explore the skills you can develop at Huzali Academy."
             />
 
             <Reveal delay={2} className="mt-6">

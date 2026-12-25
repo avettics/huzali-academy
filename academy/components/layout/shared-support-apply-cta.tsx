@@ -7,6 +7,7 @@ import { SectionIntro } from "@/components/layout/section-intro";
 import { Reveal } from "@/components/motion/reveal";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { panelVariants } from "@/components/layout/panel";
 
 /* Destinations. "Apply Now" leads to the Admissions information page. */
 const applyHref = "/admissions";
@@ -28,7 +29,12 @@ export function SharedSupportApplyCta() {
       className="bg-background"
     >
       <Container>
-        <div className="rounded-xl bg-surface-alt px-6 py-10 sm:px-10 sm:py-14 lg:px-16 lg:py-16">
+        <div
+          className={cn(
+            panelVariants({ padding: "none" }),
+            "px-6 py-10 sm:px-10 sm:py-14 lg:px-16 lg:py-16",
+          )}
+        >
           <SectionIntro
             align="center"
             eyebrow="Be part of the journey"

@@ -72,7 +72,7 @@ export function HomeExperience() {
         >
           {pillars.map(({ title, description, icon: Icon }) => (
             <StaggerItem as="li" key={title}>
-              <Card className="h-full rounded-xl ring-border">
+              <Card className="h-full">
                 <CardContent>
                   <Icon className="size-6 text-primary" aria-hidden="true" />
                   <h3 className="mt-4 text-lg font-semibold tracking-tight text-foreground">

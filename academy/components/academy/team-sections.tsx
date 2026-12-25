@@ -91,7 +91,7 @@ export function TeamLeadership() {
           eyebrow="Our Leadership"
           title="The vision behind Huzali."
           titleId="team-leadership-title"
-          description="Meet the people whose vision, dedication and leadership help shape Huzali Beauty Academy."
+          description="Meet the people whose vision, dedication and leadership help shape Huzali Academy."
         />
 
         <ProfileGrid

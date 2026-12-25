@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils";
  */
 
 const description =
-  "Have a question about Huzali Beauty Academy, its training programmes or ways to support our mission? We'd love to hear from you.";
+  "Have a question about Huzali Academy, its training programmes or ways to support our mission? We'd love to hear from you.";
 
 export const metadata: Metadata = {
   title: "Contact",

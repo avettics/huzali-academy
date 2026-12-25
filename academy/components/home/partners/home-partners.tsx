@@ -14,9 +14,10 @@ import {
 /*
  * Our Partners: a quiet credibility strip on a light neutral surface. One
  * restrained centred line (the section heading, in Manrope), a link to the
- * partnerships page, then one row of muted partner logos at a shared height
- * (wrapping into balanced rows on smaller screens). Until partners are
- * confirmed, the row shows temporary placeholder logos (see
+ * partnerships page, then the partner logos in equal tiles. Each logo keeps
+ * its own colours and proportions (no filters) on the light logo surface,
+ * which stays light in dark mode so every logo reads as its owner made it.
+ * With no confirmed partners the row falls back to placeholders (see
  * lib/partners.ts).
  */
 export function HomePartners() {
@@ -46,18 +47,10 @@ export function HomePartners() {
           <Reveal
             as="ul"
             delay={1}
-            className="mt-8 flex flex-wrap items-center justify-center gap-y-8 sm:mt-10"
+            className="mt-8 flex flex-wrap items-stretch justify-center gap-4 sm:mt-10 sm:gap-6"
           >
-            {/*
-             * Fixed columns, each logo centred in its cell: 2 per row on
-             * phones, 3 from `md`, 6 from `lg`. Flex (not grid) keeps an
-             * incomplete last row centred whatever the partner count.
-             */}
             {displayedPartners.map((partner) => (
-              <li
-                key={partner.name}
-                className="flex basis-1/2 justify-center px-3 md:basis-1/3 lg:basis-1/6"
-              >
+              <li key={partner.name} className="w-36 sm:w-44">
                 <PartnerLogo partner={partner} />
               </li>
             ))}
@@ -68,19 +61,24 @@ export function HomePartners() {
   );
 }
 
-/* Shared height, natural width: logos keep their aspect ratio. */
+/*
+ * One tile per partner: a fixed-height light surface with a hairline ring,
+ * the logo centred inside at its natural aspect ratio.
+ */
 function PartnerLogo({ partner }: { partner: Partner }) {
   const { logo, alt, href, name } = partner;
 
-  const image = (
-    <Image
-      src={logo.src}
-      width={logo.width}
-      height={logo.height}
-      alt={alt}
-      sizes="160px"
-      className="h-8 w-auto max-w-full object-contain opacity-70 grayscale sm:h-9 lg:h-10"
-    />
+  const tile = (
+    <span className="flex h-24 items-center justify-center rounded-xl bg-logo-surface p-3 ring-1 ring-foreground/10 sm:h-28">
+      <Image
+        src={logo.src}
+        width={logo.width}
+        height={logo.height}
+        alt={alt}
+        unoptimized
+        className="h-full w-auto max-w-full object-contain"
+      />
+    </span>
   );
 
   return href ? (
@@ -88,13 +86,13 @@ function PartnerLogo({ partner }: { partner: Partner }) {
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="block rounded-(--radius-control)"
+      className="block rounded-xl"
       title={name}
     >
-      {image}
+      {tile}
       <span className="sr-only">(opens in a new tab)</span>
     </a>
   ) : (
-    image
+    tile
   );
 }

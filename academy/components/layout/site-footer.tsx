@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 
+import { BrandLogo } from "@/components/brand/brand-logo";
 import { socialIcons } from "@/components/brand/social-icons";
 import { Container } from "@/components/layout/container";
 import {
   footerNavigation,
   socialNavigation,
 } from "@/components/layout/navigation";
+import { ThemeSwitcher } from "@/components/theme/theme-switcher";
 import { onlineFeaturesEnabled } from "@/lib/api/client";
 import { contactEmail, contactPhone } from "@/lib/contact";
 
@@ -72,20 +74,14 @@ export function Footer() {
       <Container className="py-5 sm:py-6">
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-[1.8fr_repeat(3,1fr)] lg:gap-8">
           <div className="sm:col-span-2 lg:col-span-1">
-            {/*
-             * Understated footer signature naming the Academy domain. Smaller
-             * and quieter than the header "Huzali" wordmark (25px).
-             */}
+            {/* The official logo alone: it carries the name and tagline. */}
             <Link
               href="/"
-              className="inline-block font-heading text-lg font-medium leading-none tracking-[-0.01em] whitespace-nowrap text-charcoal"
+              aria-label="Huzali Academy home"
+              className="inline-block rounded-lg"
             >
-              Huzali
+              <BrandLogo className="h-24 sm:h-28" />
             </Link>
-
-            <p className="mt-2.5 text-sm text-muted-foreground">
-              Beauty. Skills. Opportunity.
-            </p>
 
             <SocialIcons />
           </div>
@@ -132,7 +128,7 @@ export function Footer() {
         <div className="mt-5 border-t border-border/60 pt-3">
           <div className="flex flex-col items-center gap-1.5 text-center text-[12px] text-muted-foreground sm:flex-row sm:justify-between sm:text-left">
             <p>
-              © 2026 Huzali Beauty Academy. All rights reserved.
+              © 2026 Huzali Academy. All rights reserved.
               {onlineFeaturesEnabled ? (
                 <>
                   {" "}
@@ -146,19 +142,23 @@ export function Footer() {
               ) : null}
             </p>
 
-            <p>
-              Built by{" "}
-              <Link
-                href="https://avettics.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`inline-flex items-center gap-1 font-medium ${footerLinkClassName}`}
-              >
-                <span>Avettics Limited</span>
-                <span className="sr-only">(opens in a new tab)</span>
-                <ExternalArrow />
-              </Link>
-            </p>
+            <div className="flex flex-col items-center gap-1.5 sm:flex-row sm:gap-4">
+              {/* Light, dark or system appearance, remembered in this browser. */}
+              <ThemeSwitcher />
+              <p>
+                Built by{" "}
+                <Link
+                  href="https://avettics.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`inline-flex items-center gap-1 font-medium ${footerLinkClassName}`}
+                >
+                  <span>Avettics Limited</span>
+                  <span className="sr-only">(opens in a new tab)</span>
+                  <ExternalArrow />
+                </Link>
+              </p>
+            </div>
           </div>
         </div>
       </Container>

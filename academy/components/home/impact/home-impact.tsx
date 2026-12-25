@@ -4,6 +4,8 @@ import { Container } from "@/components/layout/container";
 import { Section } from "@/components/layout/section";
 import { SectionIntro } from "@/components/layout/section-intro";
 import { Reveal } from "@/components/motion/reveal";
+import { panelVariants } from "@/components/layout/panel";
+import { cn } from "@/lib/utils";
 
 /*
  * Verified impact content. Only confirmed facts: 30 girls trained in the
@@ -43,7 +45,10 @@ export function HomeImpact() {
 
         <Reveal
           delay={1}
-          className="mt-10 grid rounded-xl bg-card ring-1 ring-border md:grid-cols-2 lg:mt-12"
+          className={cn(
+            panelVariants({ tone: "card", padding: "none" }),
+            "mt-10 grid md:grid-cols-2 lg:mt-12",
+          )}
         >
           <div className="p-6 sm:p-8 lg:p-10">
             <h3>

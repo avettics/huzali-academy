@@ -5,6 +5,8 @@ import { buttonVariants } from "@/components/ui/button";
 
 import { formatDate, formatFee, type PublicIntake } from "@/lib/admissions";
 import { cn } from "@/lib/utils";
+import { panelVariants } from "@/components/layout/panel";
+import { Eyebrow } from "@/components/layout/eyebrow";
 
 /*
  * An intake taking applications, as the API reports it: edition, name,
@@ -23,9 +25,7 @@ export function IntakeSummary({
   );
   return (
     <>
-      <p className="text-xs font-semibold tracking-[0.2em] text-primary uppercase">
-        {intake.edition}
-      </p>
+      <Eyebrow>{intake.edition}</Eyebrow>
       <Heading
         className={cn(
           "mt-3 font-heading font-semibold tracking-tight text-foreground",
@@ -90,7 +90,11 @@ export function IntakeCard({
  * right. Stacks on small screens, programmes below the button.
  */
 export function IntakePanel({ intake }: { intake: PublicIntake }) {
-  const place = [intake.location.name, intake.location.area, intake.location.city]
+  const place = [
+    intake.location.name,
+    intake.location.area,
+    intake.location.city,
+  ]
     .filter(Boolean)
     .filter((v, i, all) => all.indexOf(v) === i)
     .join(", ");
@@ -98,12 +102,13 @@ export function IntakePanel({ intake }: { intake: PublicIntake }) {
   return (
     <article
       aria-labelledby={headingId}
-      className="grid gap-8 rounded-xl bg-surface-alt p-6 sm:p-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-12 lg:p-10"
+      className={cn(
+        panelVariants({ padding: "spacious" }),
+        "grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-12",
+      )}
     >
       <div className="flex flex-col">
-        <p className="text-xs font-semibold tracking-[0.2em] text-primary-hover uppercase">
-          {intake.edition}
-        </p>
+        <Eyebrow>{intake.edition}</Eyebrow>
         <h3
           id={headingId}
           className="mt-3 font-heading text-2xl leading-tight font-semibold tracking-tight text-balance text-foreground sm:text-3xl"
@@ -112,11 +117,17 @@ export function IntakePanel({ intake }: { intake: PublicIntake }) {
         </h3>
         <ul className="mt-5 flex flex-col gap-2.5 text-base text-muted-foreground">
           <li className="flex items-start gap-2.5">
-            <MapPin aria-hidden="true" className="mt-1 size-4 shrink-0 text-primary-hover" />
+            <MapPin
+              aria-hidden="true"
+              className="mt-1 size-4 shrink-0 text-primary-hover"
+            />
             {place}
           </li>
           <li className="flex items-start gap-2.5">
-            <CalendarDays aria-hidden="true" className="mt-1 size-4 shrink-0 text-primary-hover" />
+            <CalendarDays
+              aria-hidden="true"
+              className="mt-1 size-4 shrink-0 text-primary-hover"
+            />
             <span>
               Applications close{" "}
               <span className="font-semibold text-foreground">
@@ -127,20 +138,26 @@ export function IntakePanel({ intake }: { intake: PublicIntake }) {
         </ul>
         <Link
           href={`/apply?intake=${encodeURIComponent(intake.slug)}`}
-          className={cn(buttonVariants({ size: "cta" }), "mt-8 w-full sm:w-auto sm:self-start")}
+          className={cn(
+            buttonVariants({ size: "cta" }),
+            "mt-8 w-full sm:w-auto sm:self-start",
+          )}
         >
           Apply now
           <ArrowRight aria-hidden="true" />
         </Link>
       </div>
 
-      <div className="rounded-xl bg-background p-5 sm:p-6">
-        <p className="text-xs font-semibold tracking-[0.2em] text-primary uppercase">
+      <div className={panelVariants({ tone: "plain" })}>
+        <Eyebrow>
           {intake.programmes.length === 1 ? "Programme" : "Programmes"}
-        </p>
+        </Eyebrow>
         <ul className="mt-2 divide-y divide-border">
           {intake.programmes.map((programme) => (
-            <li key={programme.slug} className="flex flex-col gap-3 py-4 first:pt-3 last:pb-0">
+            <li
+              key={programme.slug}
+              className="flex flex-col gap-3 py-4 first:pt-3 last:pb-0"
+            >
               <div>
                 <p className="font-heading text-xl font-semibold tracking-tight text-foreground">
                   {programme.name}

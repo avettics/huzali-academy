@@ -1,6 +1,6 @@
-# Huzali Beauty Academy
+# Huzali Academy
 
-Public website for Huzali Beauty Academy, built with Next.js (App Router),
+Public website for Huzali Academy, built with Next.js (App Router),
 React, TypeScript and Tailwind CSS v4, with shadcn/ui primitives on Base UI.
 
 ## Getting started

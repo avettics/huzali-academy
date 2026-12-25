@@ -17,7 +17,7 @@ export type NavigationGroup = {
 
 /*
  * Single source of truth for Huzali Academy's public destinations. Home has
- * no navigation item: the Huzali wordmark is the route back to "/".
+ * no navigation item: the Huzali Academy logo is the route back to "/".
  */
 const routes = {
   academy: { label: "The Academy", href: "/academy" },
@@ -27,6 +27,8 @@ const routes = {
   partnerships: { label: "Partnerships", href: "/partnerships" },
   contact: { label: "Contact", href: "/contact" },
   apply: { label: "Apply Now", href: "/admissions" },
+  support: { label: "Support the Academy", href: "/support" },
+  awards: { label: "Our Awards", href: "/awards" },
 } satisfies Record<string, NavigationItem>;
 
 export const ourStoryHref = "/academy/our-story";
@@ -36,7 +38,7 @@ const academyPages: NavigationItem[] = [
   {
     label: "Overview",
     href: routes.academy.href,
-    description: "Discover Huzali Beauty Academy.",
+    description: "Discover Huzali Academy.",
   },
   {
     label: "Our Story",
@@ -46,7 +48,12 @@ const academyPages: NavigationItem[] = [
   {
     label: "Our Team",
     href: "/academy/our-team",
-    description: "Meet the people behind Huzali Beauty Academy.",
+    description: "Meet the people behind Huzali Academy.",
+  },
+  {
+    label: routes.awards.label,
+    href: routes.awards.href,
+    description: "Recognition of the Academy’s work.",
   },
 ];
 
@@ -62,6 +69,15 @@ export const mainNavigation: NavigationItem[] = [
 
 export const navigationAction = routes.apply;
 
+/*
+ * Support the Academy, shown before Apply Now only while the API reports
+ * that support contributions are being taken. The Support Payments feature
+ * (its /support page and availability check) is on its own branch; until
+ * the branches are combined the header passes `support={false}`, so no link
+ * to a page that doesn't exist here is ever rendered.
+ */
+export const supportAction = routes.support;
+
 export const footerNavigation: NavigationGroup[] = [
   {
     title: "Academy",
@@ -69,7 +85,7 @@ export const footerNavigation: NavigationGroup[] = [
   },
   {
     title: "Huzali",
-    items: [routes.academy, routes.partnerships],
+    items: [routes.academy, routes.awards, routes.partnerships],
   },
 ];
 

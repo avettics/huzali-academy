@@ -7,14 +7,14 @@ import {
 import { PageHeader } from "@/components/layout/page-header";
 
 /*
- * Our Team: Huzali Beauty Academy personnel only. The Page Header, then the
+ * Our Team: Huzali Academy personnel only. The Page Header, then the
  * leadership team and instructors & trainers (see
  * components/academy/team-sections.tsx; unconfirmed profiles are labelled
  * as placeholders).
  */
 
 const description =
-  "Meet the people whose passion, experience and dedication help make learning possible at Huzali Beauty Academy.";
+  "Meet the people whose passion, experience and dedication help make learning possible at Huzali Academy.";
 
 export const metadata: Metadata = {
   title: "Our Team",

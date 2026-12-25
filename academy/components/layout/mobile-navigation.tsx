@@ -5,7 +5,10 @@ import { useState } from "react";
 import { ArrowRight, Menu, XIcon } from "lucide-react";
 
 import { MobileNavigationLinks } from "@/components/layout/navigation-links";
-import { navigationAction } from "@/components/layout/navigation";
+import {
+  navigationAction,
+  supportAction,
+} from "@/components/layout/navigation";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Sheet,
@@ -22,7 +25,7 @@ import { cn } from "@/lib/utils";
  */
 const touchTargetClassName = "relative after:absolute after:-inset-1.5";
 
-export function MobileNavigation() {
+export function MobileNavigation({ support }: { support: boolean }) {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
 
@@ -75,7 +78,24 @@ export function MobileNavigation() {
           >
             <MobileNavigationLinks onNavigate={close} />
 
-            <div className="mt-6 border-t border-border pt-6">
+            <div className="mt-6 flex flex-col gap-3 border-t border-border pt-6">
+              {/* Secondary action first, then the primary Apply Now. */}
+              {support ? (
+                <Link
+                  href={supportAction.href}
+                  onNavigate={close}
+                  className={cn(
+                    buttonVariants({
+                      variant: "outline",
+                      size: "cta",
+                      className:
+                        "w-full border-foreground/20 bg-transparent text-foreground hover:border-foreground/40 hover:bg-background hover:text-foreground",
+                    }),
+                  )}
+                >
+                  {supportAction.label}
+                </Link>
+              ) : null}
               {/* A navigation action, so a real link styled as the primary button. */}
               <Link
                 href={navigationAction.href}

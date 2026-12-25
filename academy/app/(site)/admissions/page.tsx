@@ -20,6 +20,7 @@ import {
 } from "@/lib/admissions";
 import { coursesIndexHref } from "@/lib/courses";
 import { cn } from "@/lib/utils";
+import { Eyebrow } from "@/components/layout/eyebrow";
 
 /*
  * Admissions: the page every "Apply Now" leads to. When intakes are taking
@@ -32,7 +33,7 @@ import { cn } from "@/lib/utils";
  */
 
 const description =
-  "Your journey into beauty begins here. Explore our courses and learn how to take the next step towards joining Huzali Beauty Academy.";
+  "Your journey into beauty begins here. Explore our courses and learn how to take the next step towards joining Huzali Academy.";
 
 export const metadata: Metadata = {
   title: "Admissions",
@@ -130,14 +131,9 @@ function OpenIntakes({ intakes }: { intakes: PublicIntake[] }) {
         >
           {STEPS.map((step, index) => (
             <StaggerItem as="li" key={step.title}>
-              <Card
-                size="sm"
-                className="h-full rounded-xl bg-surface-alt ring-0"
-              >
+              <Card size="sm" variant="muted" className="h-full">
                 <CardContent className="lg:px-6 lg:py-2">
-                  <p className="text-xs font-semibold tracking-[0.2em] text-primary-hover uppercase">
-                    Step {index + 1}
-                  </p>
+                  <Eyebrow>Step {index + 1}</Eyebrow>
                   <h3 className="mt-3 font-heading text-xl font-semibold tracking-tight text-foreground lg:text-2xl">
                     {step.title}
                   </h3>
@@ -233,7 +229,7 @@ function IntakesLoading() {
       aria-label="Loading intakes"
       className="mx-auto flex max-w-3xl flex-col gap-4"
     >
-      <div className="mx-auto h-8 w-2/3 animate-pulse rounded bg-muted" />
+      <div className="mx-auto h-8 w-2/3 animate-pulse rounded-lg bg-muted" />
       <div className="mt-4 h-48 animate-pulse rounded-xl bg-muted" />
     </div>
   );

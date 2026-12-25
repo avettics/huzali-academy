@@ -141,7 +141,7 @@ export function LearningExperience() {
           eyebrow="The Learning Experience"
           title="Learning by doing."
           titleId="learning-experience-title"
-          description="At Huzali Beauty Academy, students develop their skills through practical lessons, guided demonstrations and opportunities to put what they learn into practice."
+          description="At Huzali Academy, students develop their skills through practical lessons, guided demonstrations and opportunities to put what they learn into practice."
         />
 
         <div className="mt-10 grid grid-cols-2 gap-3 md:grid-cols-24 md:gap-4 lg:mt-12">

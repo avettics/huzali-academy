@@ -91,10 +91,7 @@ export function WhyHuzali() {
         >
           {progression.map(({ step, line, icon: Icon }) => (
             <StaggerItem as="li" key={step}>
-              <Card
-                size="sm"
-                className="h-full rounded-xl bg-surface-alt ring-0"
-              >
+              <Card size="sm" variant="muted" className="h-full">
                 <CardContent className="lg:px-6 lg:py-2">
                   <Icon className="size-6 text-primary" aria-hidden="true" />
                   <h3 className="mt-3 font-heading text-xl font-semibold tracking-tight text-foreground lg:text-2xl">

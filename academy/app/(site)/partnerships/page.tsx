@@ -21,7 +21,7 @@ import { cn } from "@/lib/utils";
  */
 
 const description =
-  "Partner with Huzali Beauty Academy to expand access to practical beauty education and support the next generation of beauty professionals.";
+  "Partner with Huzali Academy to expand access to practical beauty education and support the next generation of beauty professionals.";
 
 export const metadata: Metadata = {
   title: "Partnerships",
@@ -62,10 +62,7 @@ export default function PartnershipsPage() {
           >
             {partnerCategories.map(({ title, description, icon: Icon }) => (
               <StaggerItem as="li" key={title}>
-                <Card
-                  size="sm"
-                  className="h-full rounded-xl bg-surface-alt ring-0"
-                >
+                <Card size="sm" variant="muted" className="h-full">
                   <CardContent className="lg:px-6 lg:py-2">
                     <Icon className="size-6 text-primary" aria-hidden="true" />
                     <h3 className="mt-3 font-heading text-xl font-semibold tracking-tight text-foreground lg:text-2xl">

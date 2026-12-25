@@ -15,7 +15,7 @@ import { contactEmail, contactPhone } from "@/lib/contact";
  */
 
 const description =
-  "How Huzali Beauty Academy collects, uses and protects the personal information you share through this website.";
+  "How Huzali Academy collects, uses and protects the personal information you share through this website.";
 
 export const metadata: Metadata = {
   title: "Privacy notice",
@@ -39,7 +39,7 @@ export default function PrivacyNoticePage() {
 
       <PageBody>
         <p>
-          Huzali Beauty Academy (“we”, “us”) respects your privacy. This notice
+          Huzali Academy (“we”, “us”) respects your privacy. This notice
           explains what personal information we collect through this website,
           why we collect it and the choices you have. We handle personal
           information in line with Kenya’s Data Protection Act, 2019.

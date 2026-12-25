@@ -103,7 +103,7 @@ const birth: Chapter = {
     "Husna and Eunice wanted an organization where women and young people could discover what they are capable of, and see beauty as a profession that can support an independent life, not only as a passion.",
     "They saw how professional skills could open doors to employment, entrepreneurship and personal growth.",
     "They also knew that talent alone is often not enough. Aspiring beauty professionals need practical training, guidance, equipment, exposure and encouragement before they can enter the industry with confidence.",
-    "That understanding shaped Huzali's wider mission and led to the creation of Huzali Beauty Academy.",
+    "That understanding shaped Huzali's wider mission and led to the creation of Huzali Academy.",
   ],
 };
 
@@ -121,7 +121,7 @@ const opportunity: Chapter = {
   title: "From Beauty to Opportunity",
   photo: trainingDemonstration,
   paragraphs: [
-    "Huzali Beauty Academy puts the organization's purpose into practice.",
+    "Huzali Academy puts the organization's purpose into practice.",
     "It was created to give vulnerable girls and young women practical beauty skills, and it aims to offer more than technical training.",
     "The Academy is built on the idea that learning a skill can be the start of a larger change in someone's life.",
     "Through hands-on training, students are encouraged to develop their creativity and confidence, strengthen their skills and explore employment and entrepreneurship.",
