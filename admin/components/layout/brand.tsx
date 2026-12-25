@@ -3,8 +3,8 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 /*
- * The established Huzali wordmark (Playfair Display "Huzali", as on the
- * Academy site; no logo asset exists yet) with an "Admin" label. In the
+ * "Huzali Admin" as one heading: both words in the Playfair Display
+ * wordmark style, same size, weight and colour, on one line. In the
  * collapsed sidebar only the "H" monogram shows.
  */
 export function Brand({ className, collapsible = false }: { className?: string; collapsible?: boolean }) {
@@ -24,12 +24,12 @@ export function Brand({ className, collapsible = false }: { className?: string; 
         H
       </span>
       <span
-        className={cn("flex min-w-0 items-baseline gap-1.5", collapsible && "group-data-[collapsible=icon]:hidden")}
+        className={cn(
+          "min-w-0 font-brand text-[22px] leading-none font-medium tracking-[-0.02em] whitespace-nowrap text-foreground",
+          collapsible && "group-data-[collapsible=icon]:hidden",
+        )}
       >
-        <span className="font-brand text-[22px] leading-none font-medium tracking-[-0.02em] text-foreground">
-          Huzali
-        </span>
-        <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Admin</span>
+        Huzali Admin
       </span>
     </Link>
   );
