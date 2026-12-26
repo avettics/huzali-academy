@@ -9,6 +9,6 @@ export const contactPhone = {
 };
 
 export const contactEmail = {
-  display: "huzalibeauty@gmail.com",
-  href: "mailto:huzalibeauty@gmail.com",
+  display: "hello@huzali.academy",
+  href: "mailto:hello@huzali.academy",
 };
