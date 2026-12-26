@@ -123,11 +123,12 @@ export function SupportForm({
   if (!settings.available || !settings.privacyNotice) return unavailable;
   return (
     <>
-      {settings.message ? (
-        <p className="mb-8 text-base leading-relaxed whitespace-pre-line text-muted-foreground">
-          {settings.message}
-        </p>
-      ) : null}
+      <h3 className="font-heading text-2xl leading-tight font-semibold tracking-tight text-balance text-foreground">
+        Make a contribution
+      </h3>
+      <p className="mt-2 mb-8 text-base leading-relaxed text-pretty text-muted-foreground">
+        Your contribution helps girls and young women train at the Academy.
+      </p>
       <ContributionForm
         id={id}
         settings={settings}
@@ -296,9 +297,13 @@ function ContributionForm({
                   <RadioGroupItem
                     id={`${id}-amount-${amount}`}
                     value={String(amount)}
+                    aria-labelledby={`${id}-amount-${amount}-name`}
                     aria-invalid={invalid("amount")}
                   />
-                  <span className="font-semibold tabular-nums">
+                  <span
+                    id={`${id}-amount-${amount}-name`}
+                    className="font-semibold tabular-nums"
+                  >
                     {formatShillings(amount, settings.currency)}
                   </span>
                 </Field>
@@ -312,9 +317,15 @@ function ContributionForm({
                 <RadioGroupItem
                   id={`${id}-amount-${CUSTOM}`}
                   value={CUSTOM}
+                  aria-labelledby={`${id}-amount-${CUSTOM}-name`}
                   aria-invalid={invalid("amount")}
                 />
-                <span className="font-semibold">Other amount</span>
+                <span
+                  id={`${id}-amount-${CUSTOM}-name`}
+                  className="font-semibold"
+                >
+                  Other amount
+                </span>
               </Field>
             </FieldLabel>
           </RadioGroup>
@@ -382,11 +393,13 @@ function ContributionForm({
             id={`${id}-privacyAcknowledged`}
             name="privacyAcknowledged"
             className="bg-background"
+            aria-labelledby={`${id}-privacyAcknowledged-label`}
             aria-invalid={invalid("privacyAcknowledged")}
             aria-describedby={describedBy("privacyAcknowledged")}
           />
           <FieldContent>
             <FieldLabel
+              id={`${id}-privacyAcknowledged-label`}
               htmlFor={`${id}-privacyAcknowledged`}
               className="font-normal"
             >

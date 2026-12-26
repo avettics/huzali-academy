@@ -60,6 +60,15 @@ export default function PrivacyNoticePage() {
           </li>
           <li>
             <strong className="text-foreground">
+              When you support the Academy:
+            </strong>{" "}
+            your full name and email address, the amount you give, the payment
+            method, the payment reference and the confirmation from our payment
+            provider, including any refund. You don’t need an account to
+            contribute.
+          </li>
+          <li>
+            <strong className="text-foreground">
               When you contact us or ask to partner:
             </strong>{" "}
             your name, email address, your phone number if you give it, your
@@ -76,6 +85,10 @@ export default function PrivacyNoticePage() {
         <ul className={listClassName}>
           <li>To review your application and contact you about it.</li>
           <li>To confirm your payments and keep accurate financial records.</li>
+          <li>
+            To confirm and acknowledge your contribution, record any refund and
+            answer your questions about it.
+          </li>
           <li>To reply to your message or partnership request.</li>
           <li>To keep our website and records secure.</li>
         </ul>

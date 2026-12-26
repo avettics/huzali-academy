@@ -1014,7 +1014,6 @@ export interface paths {
                 minimumMinor: number;
                 maximumMinor: number;
                 presetAmountsMinor: number[];
-                message: string | null;
                 privacyNotice: {
                   version: string;
                   url: string;
@@ -6521,6 +6520,21 @@ export interface paths {
                   }[];
                   inProgress: number;
                   openIssues: number;
+                  /** @description Last 30 days per currency: payments received (confirmed or later refunded), refunds the provider processed, and received less refunded. Currencies are never combined. */
+                  cashLastThirtyDays: {
+                    currency: string;
+                    receivedMinor: number;
+                    payments: number;
+                    refundedMinor: number;
+                    refunds: number;
+                    netMinor: number;
+                  }[];
+                  /** @description Registration fees still owed per currency: outstanding fees less their live allocations. */
+                  outstandingRegistration: {
+                    currency: string;
+                    amountMinor: number;
+                    fees: number;
+                  }[];
                 } | null;
                 intakes: {
                   published: {
@@ -6530,6 +6544,10 @@ export interface paths {
                     opensOn: string | null;
                     closesOn: string | null;
                     applications: number;
+                    /** @description Places in the intake; null means no limit. */
+                    capacity: number | null;
+                    /** @description Pending and active enrolments, as enrolment counts them. */
+                    placesTaken: number;
                     /** @enum {string} */
                     window: "open" | "not_yet_open" | "ended" | "no_dates";
                   }[];
@@ -7635,9 +7653,6 @@ export interface paths {
                   | "rateLimits.supportSubmissions"
                   | "rateLimits.supportLookups"
                   | "support.enabled"
-                  | "support.minimumMinor"
-                  | "support.presetAmountsMinor"
-                  | "support.message"
                   | "dataRetention.closedApplicationMonths";
                 value: unknown;
                 default: unknown;
