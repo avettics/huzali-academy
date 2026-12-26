@@ -53,7 +53,7 @@ export function EnquiriesPage() {
           cell: ({ row }) => (
             <div className="flex flex-col gap-0.5">
               <Link
-                href={`/website/enquiries/${row.original.id}`}
+                href={`/academy/enquiries/${row.original.id}`}
                 className="font-medium underline-offset-4 hover:underline"
               >
                 {row.original.fullName}

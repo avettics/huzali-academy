@@ -2,7 +2,7 @@ import { RequirePermission } from "@/components/shared/require-permission";
 
 import { AdministratorsPage } from "./administrators-page";
 
-export const metadata = { title: "Administrators" };
+export const metadata = { title: "Users" };
 
 export default function Page() {
   return (

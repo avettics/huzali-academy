@@ -1,9 +1,19 @@
 "use client";
 
 import type { UseQueryResult } from "@tanstack/react-query";
-import { ArrowRightIcon, CheckCheckIcon, ChevronRightIcon } from "lucide-react";
+import {
+  ArrowRightIcon,
+  CheckCheckIcon,
+  ChevronRightIcon,
+  ClipboardListIcon,
+  HourglassIcon,
+  ReceiptIcon,
+  UsersIcon,
+  WalletIcon,
+} from "lucide-react";
 import Link from "next/link";
 
+import { StatCards, type StatFigure } from "@/components/dashboard/stat-card";
 import { Page, PageHeader, Reference } from "@/components/shared/page";
 import { EmptyState, ErrorState } from "@/components/shared/states";
 import { StatusBadge, type StatusTone } from "@/components/shared/status-badge";
@@ -22,22 +32,21 @@ import { cn } from "@/lib/utils";
 import { ENQUIRY_KIND, ENQUIRY_STATUS } from "@/lib/website/status";
 
 /*
- * The dashboard, in order of what needs acting on: key figures, what needs
+ * The Academy overview (the former dashboard), in order of what needs acting on: key figures, what needs
  * attention, admissions, finance, intakes and capacity, enrolment,
  * enquiries, then recent activity. Everything is real data from
  * GET /v1/admin/overview (and the audit log), refreshed every minute; a part
  * the administrator has no permission for is left out entirely, never shown
  * as zero. Money is always per currency, never added across currencies.
  */
-export function DashboardOverview() {
+export function AcademyOverview() {
   const { data: identity } = useAdminIdentity();
   const overview = useOverview();
-  const firstName = identity.displayName.trim().split(/\s+/)[0];
   const canReadAudit = hasPermission(identity, "platform.audit.read");
 
   return (
     <Page>
-      <PageHeader title={`Welcome, ${firstName}`} description="Here’s what’s happening across Huzali." />
+      <PageHeader title="Academy overview" description="Huzali Academy at a glance." />
       <OverviewContent query={overview} canReadAudit={canReadAudit} />
     </Page>
   );
@@ -131,81 +140,72 @@ function Pair({
 }
 
 /* ------------------------------------------------------------------ */
-/* Key figures: one compact strip, each figure linking to its page.     */
+/* Key figures                                                          */
 
-function KeyFigures({ overview }: { overview: Overview }) {
+/* The Academy's key figures (also on the platform overview); only parts this administrator may see. */
+export function academyFigures(overview: Overview): StatFigure[] {
   const { admissions, payments, enrollments } = overview;
-  const figures: { key: string; label: string; value: React.ReactNode; note: string; href: string }[] = [];
+  const figures: StatFigure[] = [];
   if (admissions) {
     figures.push(
       {
         key: "new",
+        icon: ClipboardListIcon,
         label: "New applications",
         value: admissions.new,
-        note: `${admissions.lastSevenDays} in the last 7 days`,
-        href: "/admissions/applications",
+        note: `${admissions.lastSevenDays} in 7 days`,
+        href: "/academy/admissions",
       },
       {
         key: "decision",
-        label: "Awaiting a decision",
+        icon: HourglassIcon,
+        label: "Awaiting decision",
         value: admissions.awaitingDecision,
         note: `${admissions.underReview} under review · ${admissions.waitlisted} waitlisted`,
-        href: "/admissions/applications",
+        href: "/academy/admissions",
       },
     );
   }
   if (enrollments) {
     figures.push({
       key: "students",
+      icon: UsersIcon,
       label: "Active students",
       value: enrollments.active,
       note: `${enrollments.pending} starting · ${enrollments.deferred} deferred`,
-      href: "/admissions/enrollments",
+      href: "/academy/students",
     });
   }
   if (payments) {
     figures.push(
       {
         key: "net",
-        label: "Net received, 30 days",
+        icon: WalletIcon,
+        label: "Net received",
         value: <Amounts rows={payments.cashLastThirtyDays.map((r) => [r.currency, r.netMinor])} />,
-        note: "Received less refunds",
-        href: "/finance/payments",
+        note: "30 days, after refunds",
+        href: "/academy/finance/payments",
       },
       {
         key: "owed",
-        label: "Registration fees owed",
+        icon: ReceiptIcon,
+        label: "Fees owed",
         value: <Amounts rows={payments.outstandingRegistration.map((r) => [r.currency, r.amountMinor])} />,
         note: plural(
           payments.outstandingRegistration.reduce((sum, r) => sum + r.fees, 0),
           "fee unpaid",
           "fees unpaid",
         ),
-        href: "/finance/payments",
+        href: "/academy/finance/payments",
       },
     );
   }
-  if (figures.length === 0) return null;
-  return (
-    <Card className="py-0">
-      <dl className="grid grid-cols-1 divide-y sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] lg:divide-x">
-        {figures.map((figure) => (
-          <div
-            key={figure.key}
-            className="relative flex flex-col gap-1 px-5 py-4 transition-colors focus-within:bg-muted/40 hover:bg-muted/40"
-          >
-            <dt className="text-sm text-muted-foreground">
-              <Link href={figure.href} className="after:absolute after:inset-0 focus-visible:outline-none">
-                {figure.label}
-              </Link>
-            </dt>
-            <dd className="text-2xl font-semibold tabular-nums">{figure.value}</dd>
-            <dd className="text-xs text-muted-foreground">{figure.note}</dd>
-          </div>
-        ))}
-      </dl>
-    </Card>
-  );
+  return figures;
+}
+
+/* Key figures: shadcn stat cards, each opening its page. */
+export function KeyFigures({ overview }: { overview: Overview }) {
+  return <StatCards figures={academyFigures(overview)} />;
 }
 
 /* One amount per currency, each on its own line; zero when there is none. */
@@ -224,7 +224,7 @@ function Amounts({ rows }: { rows: [currency: string, minor: number][] }) {
 /* Sections                                                             */
 
 /* Everything waiting for someone, most urgent first; the same list as the header's bell. */
-function NeedsAttention({ overview }: { overview: Overview }) {
+export function NeedsAttention({ overview }: { overview: Overview }) {
   const items = attentionItems(overview);
   return (
     <Section title="Needs attention" description="Updated every minute.">
@@ -264,8 +264,8 @@ function AdmissionsSection({ admissions }: { admissions: NonNullable<Overview["a
   return (
     <Section
       title="Admissions"
-      description="Where applications stand, and the newest ones."
-      link={{ href: "/admissions/applications", label: "All applications" }}
+      description="Status and newest applications."
+      link={{ href: "/academy/admissions", label: "All applications" }}
     >
       <Counts
         items={[
@@ -281,7 +281,7 @@ function AdmissionsSection({ admissions }: { admissions: NonNullable<Overview["a
           return (
             <ListRow
               key={application.id}
-              href={`/admissions/applications/${application.id}`}
+              href={`/academy/admissions/${application.id}`}
               title={application.fullName ?? "Details removed"}
               meta={
                 <>
@@ -330,8 +330,8 @@ function FinanceSection({ payments }: { payments: Payments }) {
   return (
     <Section
       title="Finance"
-      description="Last 30 days, per currency. Refunds count when the provider processes them."
-      link={{ href: "/finance/payments", label: "Payments" }}
+      description="Last 30 days, per currency."
+      link={{ href: "/academy/finance/payments", label: "Payments" }}
     >
       {rows.length === 0 ? (
         <p className="text-sm text-muted-foreground">No payments, refunds or unpaid fees yet.</p>
@@ -422,11 +422,7 @@ function IntakesSection({ intakes }: { intakes: NonNullable<Overview["intakes"]>
   return (
     <Section
       title="Intakes and places"
-      description={
-        intakes.drafts > 0
-          ? `Published, soonest closing first. ${plural(intakes.drafts, "more", "more")} in draft.`
-          : "Published, soonest closing first."
-      }
+      description={intakes.drafts > 0 ? `Closing soonest first · ${intakes.drafts} draft` : "Closing soonest first"}
       link={{ href: "/academy/intakes", label: "Intakes" }}
     >
       <List empty="No intake is published, so the website isn’t taking applications.">
@@ -470,8 +466,8 @@ function EnrollmentSection({ enrollments }: { enrollments: NonNullable<Overview[
   return (
     <Section
       title="Enrolment"
-      description="Students by enrolment state."
-      link={{ href: "/admissions/enrollments", label: "Enrolments" }}
+      description="Students by state."
+      link={{ href: "/academy/students", label: "Enrolments" }}
     >
       <dl className="flex flex-col divide-y text-sm">
         {(
@@ -496,8 +492,8 @@ function EnquiriesSection({ enquiries }: { enquiries: NonNullable<Overview["enqu
   return (
     <Section
       title="Enquiries"
-      description="Requests and messages still being handled."
-      link={{ href: "/website/enquiries", label: "All enquiries" }}
+      description="Open requests and messages."
+      link={{ href: "/academy/enquiries", label: "All enquiries" }}
     >
       <Counts
         items={[
@@ -511,7 +507,7 @@ function EnquiriesSection({ enquiries }: { enquiries: NonNullable<Overview["enqu
           return (
             <ListRow
               key={enquiry.id}
-              href={`/website/enquiries/${enquiry.id}`}
+              href={`/academy/enquiries/${enquiry.id}`}
               title={enquiry.fullName}
               meta={
                 <>
@@ -528,13 +524,13 @@ function EnquiriesSection({ enquiries }: { enquiries: NonNullable<Overview["enqu
   );
 }
 
-function RecentActivity() {
+export function RecentActivity() {
   const activity = useRecentActivity(true);
   return (
     <Section
       title="Recent activity"
-      description="The latest changes, from the audit log."
-      link={{ href: "/administration/audit", label: "Audit log" }}
+      description="Latest changes."
+      link={{ href: "/platform/audit", label: "Audit log" }}
     >
       {activity.isPending ? (
         <div className="flex flex-col gap-2" aria-busy="true" aria-label="Loading recent activity">
@@ -577,7 +573,7 @@ function RecentActivity() {
 /* ------------------------------------------------------------------ */
 /* Building blocks                                                      */
 
-function Section({
+export function Section({
   title,
   description,
   link,

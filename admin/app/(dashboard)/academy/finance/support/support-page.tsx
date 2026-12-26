@@ -54,7 +54,7 @@ export function SupportPage() {
           cell: ({ row }) => (
             <div className="flex flex-col gap-0.5">
               <Link
-                href={`/finance/support/${row.original.id}`}
+                href={`/academy/finance/support/${row.original.id}`}
                 className="font-medium underline-offset-4 hover:underline"
               >
                 {row.original.fullName}

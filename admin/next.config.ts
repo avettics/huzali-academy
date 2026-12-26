@@ -60,6 +60,18 @@ const securityHeaders = [
   { key: "X-Robots-Tag", value: "noindex, nofollow" },
 ];
 
+/* Old address prefix → new address prefix (lib/permissions/navigation.ts). */
+const OLD_ADDRESSES: [from: string, to: string][] = [
+  ["/admissions/applications", "/academy/admissions"],
+  ["/admissions/enrollments", "/academy/students"],
+  ["/finance/payments", "/academy/finance/payments"],
+  ["/finance/support", "/academy/finance/support"],
+  ["/website/enquiries", "/academy/enquiries"],
+  ["/administration/administrators", "/platform/users"],
+  ["/administration/audit", "/platform/audit"],
+  ["/administration/settings", "/platform/settings"],
+];
+
 const nextConfig: NextConfig = {
   // Separate build folders let the end-to-end tests build each configuration side by side.
   distDir: process.env.NEXT_DIST_DIR || ".next",
@@ -73,6 +85,19 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
+  },
+  /*
+   * Addresses from before the Academy / Beauty / Platform layout keep
+   * working: permanent redirects (308), carrying record IDs (`:path*`) and
+   * query strings (always kept). They run before sign-in and reveal nothing
+   * but the new address; the page itself still checks access.
+   */
+  async redirects() {
+    return OLD_ADDRESSES.map(([from, to]) => ({
+      source: `${from}/:path*`,
+      destination: `${to}/:path*`,
+      permanent: true,
+    }));
   },
   turbopack: {
     rules: {

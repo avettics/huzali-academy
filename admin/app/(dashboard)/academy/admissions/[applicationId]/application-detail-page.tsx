@@ -128,7 +128,7 @@ function ApplicationView({ detail }: { detail: ApplicationDetail }) {
               {sharedPhone.map((other, index) => (
                 <span key={other.id}>
                   {index > 0 && ", "}
-                  <Link href={`/admissions/applications/${other.id}`} className="underline underline-offset-4">
+                  <Link href={`/academy/admissions/${other.id}`} className="underline underline-offset-4">
                     {other.reference}
                   </Link>
                 </span>
@@ -232,7 +232,7 @@ function ApplicationView({ detail }: { detail: ApplicationDetail }) {
                       </StatusBadge>
                       <span>{enrollment.className ?? "No class yet"}</span>
                       {canEnrol && (
-                        <Link href="/admissions/enrollments" className="underline underline-offset-4">
+                        <Link href="/academy/students" className="underline underline-offset-4">
                           Manage
                         </Link>
                       )}
@@ -365,7 +365,7 @@ function OnlinePayments({ applicationId }: { applicationId: string }) {
         <CardTitle>Online payments</CardTitle>
         <CardDescription>
           Paystack checkouts the applicant started. All payments are in{" "}
-          <Link href="/finance/payments" className="underline underline-offset-4">
+          <Link href="/academy/finance/payments" className="underline underline-offset-4">
             Finance → Payments
           </Link>
           .

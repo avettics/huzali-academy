@@ -2,7 +2,7 @@ import { RequirePermission } from "@/components/shared/require-permission";
 
 import { PaymentsPage } from "./payments-page";
 
-export const metadata = { title: "Payments" };
+export const metadata = { title: "Registration payments" };
 
 export default function Page() {
   return (

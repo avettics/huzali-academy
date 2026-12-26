@@ -6,10 +6,10 @@ import { LoadingState } from "@/components/shared/states";
 
 import { EnrollmentsPage } from "./enrollments-page";
 
-export const metadata = { title: "Enrollments" };
+export const metadata = { title: "Students" };
 
 /* The optional ?intake= filter is URL data: read inside Suspense so the shell stays instant. */
-export default function Page({ searchParams }: PageProps<"/admissions/enrollments">) {
+export default function Page({ searchParams }: PageProps<"/academy/students">) {
   return (
     <RequirePermission permission="academy.enrollments.manage">
       <Suspense
@@ -25,7 +25,7 @@ export default function Page({ searchParams }: PageProps<"/admissions/enrollment
   );
 }
 
-async function Filtered({ searchParams }: Pick<PageProps<"/admissions/enrollments">, "searchParams">) {
+async function Filtered({ searchParams }: Pick<PageProps<"/academy/students">, "searchParams">) {
   const { intake } = await searchParams;
   return <EnrollmentsPage intakeId={typeof intake === "string" ? intake : undefined} />;
 }

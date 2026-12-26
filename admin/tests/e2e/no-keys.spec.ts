@@ -10,7 +10,7 @@ test.describe("without Clerk keys", () => {
       await expect(page.getByText("Sign-in isn’t available")).toBeVisible();
       await expect(page.getByText(/hasn’t been configured/)).toBeVisible();
       await expect(page.locator('[data-slot="sidebar"]')).toHaveCount(0);
-      await expect(page.getByRole("link", { name: "Dashboard" })).toHaveCount(0);
+      await expect(page.getByRole("link", { name: "Overview", exact: true })).toHaveCount(0);
       await expect(page.getByText(/Welcome,/)).toHaveCount(0);
     });
   }

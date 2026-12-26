@@ -1,7 +1,7 @@
-import { DashboardOverview } from "./dashboard-overview";
+import { PlatformOverview } from "./platform-overview";
 
-export const metadata = { title: "Dashboard" };
+export const metadata = { title: "Overview" };
 
-export default function DashboardPage() {
-  return <DashboardOverview />;
+export default function OverviewPage() {
+  return <PlatformOverview />;
 }

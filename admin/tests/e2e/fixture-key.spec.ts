@@ -6,7 +6,7 @@ import { expect, test } from "@playwright/test";
  * before anything renders. This is not a live sign-in test.
  */
 test.describe("with Clerk configured (fixture key, unreachable host)", () => {
-  for (const path of ["/", "/admissions/applications", "/administration/administrators"]) {
+  for (const path of ["/", "/academy/admissions", "/platform/users"]) {
     test(`${path} without a session is redirected and renders nothing protected`, async ({ request }) => {
       const response = await request.get(path, {
         maxRedirects: 0,

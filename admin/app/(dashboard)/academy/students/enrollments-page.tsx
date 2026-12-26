@@ -57,7 +57,7 @@ export function EnrollmentsPage({ intakeId }: { intakeId?: string }) {
           cell: ({ row }) => (
             <div className="flex flex-col gap-1">
               <Link
-                href={`/admissions/applications/${row.original.application.id}`}
+                href={`/academy/admissions/${row.original.application.id}`}
                 className="font-medium underline-offset-4 hover:underline"
               >
                 {row.original.fullName}
@@ -136,7 +136,7 @@ export function EnrollmentsPage({ intakeId }: { intakeId?: string }) {
   return (
     <Page>
       <PageHeader
-        title="Enrollments"
+        title="Students"
         description="Students enrolled from accepted applications. Enrol someone from their application page; place them in classes here."
       />
       <Tabs value={tab} onValueChange={(value) => setTab(value as Tab)}>
@@ -175,7 +175,7 @@ export function EnrollmentsPage({ intakeId }: { intakeId?: string }) {
               placeholder="Name or reference"
             />
             {intakeId && (
-              <Button variant="outline" size="sm" nativeButton={false} render={<Link href="/admissions/enrollments" />}>
+              <Button variant="outline" size="sm" nativeButton={false} render={<Link href="/academy/students" />}>
                 Intake: {intakeName ?? "selected"}
                 <XIcon data-icon="inline-end" aria-label="Show all intakes" />
               </Button>

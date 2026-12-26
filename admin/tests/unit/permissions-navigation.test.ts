@@ -2,8 +2,8 @@ import { LayoutDashboardIcon, ListIcon } from "lucide-react";
 import { describe, expect, it } from "vitest";
 
 import {
+  activeHrefFor,
   breadcrumbsFor,
-  isActivePath,
   NAVIGATION,
   visibleNavigation,
   type NavSection,
@@ -23,7 +23,7 @@ const sections: NavSection[] = [
         pages: [
           {
             title: "Applications",
-            href: "/admissions/applications",
+            href: "/academy/admissions",
             permission: "academy.applications.read",
             ready: true,
           },
@@ -35,7 +35,7 @@ const sections: NavSection[] = [
           },
           {
             title: "Enrollments",
-            href: "/admissions/enrollments",
+            href: "/academy/students",
             permission: "academy.enrollments.manage",
             ready: false,
           },
@@ -61,7 +61,7 @@ const sections: NavSection[] = [
       {
         title: "Administration",
         icon: ListIcon,
-        pages: [{ title: "Audit log", href: "/administration/audit", permission: "platform.audit.read", ready: true }],
+        pages: [{ title: "Audit log", href: "/platform/audit", permission: "platform.audit.read", ready: true }],
       },
     ],
   },
@@ -131,7 +131,7 @@ describe("visibleNavigation", () => {
     ]);
   });
 
-  it("exposes only finished pages: no unfinished module is reachable", () => {
+  it("exposes only finished pages; Beauty's planned areas are unavailable items, never links", () => {
     const everything = fixtureIdentity([
       "academy.locations.manage",
       "academy.programmes.manage",
@@ -145,60 +145,113 @@ describe("visibleNavigation", () => {
       "academy.enrollments.manage",
       "platform.enquiries.manage",
       "platform.settings.manage",
+      "platform.support.manage",
       "platform.audit.read",
       "platform.users.manage",
     ]);
-    expect(titles(visibleNavigation(everything))).toEqual([
-      "Dashboard",
-      "Academy setup/Locations",
-      "Academy setup/Editions",
-      "Academy setup/Programmes",
-      "Academy setup/Intakes",
-      "Admissions/Applications",
-      "Admissions/Enrollments",
-      "Payments",
+    const visible = visibleNavigation(everything);
+    expect(titles(visible)).toEqual([
+      "Overview",
+      "Overview",
+      "Admissions",
+      "Students",
+      "Programmes",
+      "Intakes",
+      "Finance/Registration payments",
+      "Finance/Support payments",
       "Enquiries",
-      "Platform/Administrators",
-      "Platform/Settings",
-      "Platform/Audit log",
+      "Setup/Locations",
+      "Setup/Editions",
+      "Overview",
+      "Bookings",
+      "Services",
+      "Professionals",
+      "Customers",
+      "Schedule",
+      "Finance",
+      "Enquiries",
+      "Users",
+      "Audit log",
+      "Settings",
     ]);
+    const beauty = visible.find((s) => s.title === "Beauty")!;
+    expect(beauty.badge).toBe("Coming soon");
+    expect(beauty.modules.filter((m) => m.href).map((m) => m.href)).toEqual(["/beauty"]);
+    expect(beauty.modules.filter((m) => m.unavailable)).toHaveLength(7);
+    expect(beauty.modules.every((m) => Boolean(m.unavailable) === !m.href)).toBe(true);
   });
 
-  it("keeps the sections Academy, Finance, Website and Administration, in working order", () => {
+  it("shows an administrator with no permissions only the overviews and Beauty's outline", () => {
+    const visible = visibleNavigation(fixtureIdentity());
+    expect(visible.map((s) => s.title)).toEqual([undefined, "Academy", "Beauty"]);
+    expect(visible[1].modules.map((m) => m.title)).toEqual(["Overview"]);
+  });
+
+  it("keeps the sections Overview, Academy, Beauty and Platform, in working order", () => {
     const structure = NAVIGATION.flatMap((s) =>
       s.modules.map((m) => [m.title, ...(m.pages ?? []).map((p) => p.title)]),
     );
-    expect(NAVIGATION.map((s) => s.title)).toEqual([undefined, "Academy", "Finance", "Website", "Administration"]);
+    expect(NAVIGATION.map((s) => s.title)).toEqual([undefined, "Academy", "Beauty", "Platform"]);
     expect(structure).toEqual([
-      ["Dashboard"],
-      ["Academy setup", "Locations", "Editions", "Programmes", "Intakes"],
-      ["Admissions", "Applications", "Enrollments"],
-      ["Payments"],
-      ["Support payments"],
+      ["Overview"],
+      ["Overview"],
+      ["Admissions"],
+      ["Students"],
+      ["Programmes"],
+      ["Intakes"],
+      ["Finance", "Registration payments", "Support payments"],
       ["Enquiries"],
-      ["Platform", "Administrators", "Settings", "Audit log"],
+      ["Setup", "Locations", "Editions"],
+      ["Overview"],
+      ["Bookings"],
+      ["Services"],
+      ["Professionals"],
+      ["Customers"],
+      ["Schedule"],
+      ["Finance"],
+      ["Enquiries"],
+      ["Users"],
+      ["Audit log"],
+      ["Settings"],
     ]);
   });
 });
 
 describe("breadcrumbs and active state", () => {
-  it("derives breadcrumbs from the navigation", () => {
-    expect(breadcrumbsFor("/")).toEqual([{ title: "Dashboard", href: "/" }]);
-    expect(breadcrumbsFor("/admissions/applications")).toEqual([
-      { title: "Admissions" },
-      { title: "Applications", href: "/admissions/applications" },
+  it("derives breadcrumbs from the navigation, section first", () => {
+    expect(breadcrumbsFor("/")).toEqual([{ title: "Overview", href: "/" }]);
+    expect(breadcrumbsFor("/academy")).toEqual([
+      { title: "Academy", href: undefined },
+      { title: "Overview", href: "/academy" },
     ]);
-    expect(breadcrumbsFor("/admissions/applications/abc/")).toEqual([
-      { title: "Admissions" },
-      { title: "Applications", href: "/admissions/applications" },
+    expect(breadcrumbsFor("/academy/admissions/abc/")).toEqual([
+      { title: "Academy", href: "/academy" },
+      { title: "Admissions", href: "/academy/admissions" },
+    ]);
+    expect(breadcrumbsFor("/academy/finance/support/xyz")).toEqual([
+      { title: "Academy", href: "/academy" },
+      { title: "Finance" },
+      { title: "Support payments", href: "/academy/finance/support" },
+    ]);
+    expect(breadcrumbsFor("/platform/users")).toEqual([
+      { title: "Platform", href: undefined },
+      { title: "Users", href: "/platform/users" },
+    ]);
+    expect(breadcrumbsFor("/beauty")).toEqual([
+      { title: "Beauty", href: undefined },
+      { title: "Overview", href: "/beauty" },
     ]);
     expect(breadcrumbsFor("/unknown")).toEqual([]);
   });
 
-  it("marks the current page and its parents active, and the dashboard only at /", () => {
-    expect(isActivePath("/", "/")).toBe(true);
-    expect(isActivePath("/admissions/applications", "/")).toBe(false);
-    expect(isActivePath("/admissions/applications/123", "/admissions/applications")).toBe(true);
-    expect(isActivePath("/admissions/applications-archive", "/admissions/applications")).toBe(false);
+  it("makes exactly one link current: the closest one", () => {
+    expect(activeHrefFor("/")).toBe("/");
+    expect(activeHrefFor("/academy")).toBe("/academy");
+    expect(activeHrefFor("/academy/admissions/123")).toBe("/academy/admissions");
+    expect(activeHrefFor("/academy/finance/support/abc")).toBe("/academy/finance/support");
+    expect(activeHrefFor("/academy/locations")).toBe("/academy/locations");
+    // An unknown Academy page falls back to the Academy overview, never to /.
+    expect(activeHrefFor("/academy/admissions-archive")).toBe("/academy");
+    expect(activeHrefFor("/unknown")).toBeUndefined();
   });
 });

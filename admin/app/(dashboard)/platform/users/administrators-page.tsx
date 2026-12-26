@@ -191,7 +191,7 @@ export function AdministratorsPage() {
   return (
     <Page>
       <PageHeader
-        title="Administrators"
+        title="Users"
         description="Who can use Huzali Admin, and what each person may do. Access is by invitation only."
         actions={
           <Button onClick={() => setInviting(true)}>

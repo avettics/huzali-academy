@@ -46,8 +46,8 @@ test("an administrator signs in, sees the dashboard and applications, and signs 
   test.skip(!admin.email || !admin.password, "needs E2E_CLERK_EMAIL/PASSWORD");
   await signIn(page, admin);
   await expect(page.getByRole("heading", { name: /Welcome/ })).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByRole("link", { name: "Dashboard" }).first()).toBeVisible();
-  await page.goto("/admissions/applications");
+  await expect(page.getByRole("link", { name: "Overview", exact: true }).first()).toBeVisible();
+  await page.goto("/academy/admissions");
   await expect(page.getByRole("heading", { name: "Applications", level: 1 })).toBeVisible({ timeout: 20_000 });
   await page.getByRole("button", { name: "Account menu" }).click();
   await page.getByRole("menuitem", { name: "Sign out" }).click();
@@ -65,8 +65,8 @@ for (const [name, label] of [
     await expect(page.getByRole("heading", { name: "You don’t have access" })).toBeVisible({ timeout: 20_000 });
     await expect(page.getByText("isn’t an active Huzali administrator")).toBeVisible();
     // No admin data or navigation is shown, even when a page is opened directly.
-    await page.goto("/admissions/applications");
+    await page.goto("/academy/admissions");
     await expect(page.getByRole("heading", { name: "You don’t have access" })).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByRole("link", { name: "Dashboard" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Overview", exact: true })).toHaveCount(0);
   });
 }

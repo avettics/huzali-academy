@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { Badge } from "@/components/ui/badge";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import {
   DropdownMenu,
@@ -25,27 +26,40 @@ import {
   SidebarMenuSubItem,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { isActivePath, type NavModule, type NavSection } from "@/lib/permissions/navigation";
+import { activeHrefFor, type NavModule, type NavSection } from "@/lib/permissions/navigation";
 
 /* Active items use the brand colour for text and icon; hover stays neutral. */
 const activeBrand = "data-active:text-sidebar-primary data-active:[&_svg]:text-sidebar-primary";
 
 /*
  * sidebar-07's collapsible navigation, driven by the permission-filtered
- * navigation config. One change from the block: in the collapsed icon
- * rail, a module's pages open in a menu beside the icon (in the block they
- * are unreachable until the sidebar is expanded again).
+ * navigation config. Changes from the block: in the collapsed icon rail, a
+ * module's pages open in a menu beside the icon (in the block they are
+ * unreachable until the sidebar is expanded again); a section may carry one
+ * badge ("Coming soon"); and planned modules are shown greyed out, as plain
+ * text with no link or tab stop. Exactly one item is current: the closest
+ * link to the page (so the Academy overview is not lit on every Academy page).
  */
 export function NavMain({ sections }: { sections: NavSection[] }) {
   const pathname = usePathname();
+  const activeHref = activeHrefFor(pathname, sections);
   return (
     <>
       {sections.map((section, index) => (
         <SidebarGroup key={section.title ?? index}>
-          {section.title && <SidebarGroupLabel>{section.title}</SidebarGroupLabel>}
+          {section.title && (
+            <SidebarGroupLabel className="gap-2">
+              {section.title}
+              {section.badge && (
+                <Badge variant="secondary" className="h-4.5 px-1.5 text-[0.6875rem]">
+                  {section.badge}
+                </Badge>
+              )}
+            </SidebarGroupLabel>
+          )}
           <SidebarMenu>
             {section.modules.map((module) => (
-              <NavModuleItem key={module.title} module={module} pathname={pathname} />
+              <NavModuleItem key={module.title} module={module} activeHref={activeHref} />
             ))}
           </SidebarMenu>
         </SidebarGroup>
@@ -54,13 +68,33 @@ export function NavMain({ sections }: { sections: NavSection[] }) {
   );
 }
 
-function NavModuleItem({ module, pathname }: { module: NavModule; pathname: string }) {
+function NavModuleItem({ module, activeHref }: { module: NavModule; activeHref: string | undefined }) {
   const { state, isMobile } = useSidebar();
   const router = useRouter();
   const Icon = module.icon;
 
+  if (module.unavailable) {
+    // Not a link and not focusable: planned areas are shown for orientation only.
+    return (
+      <SidebarMenuItem>
+        <SidebarMenuButton
+          render={<div />}
+          aria-disabled="true"
+          className="cursor-default"
+          title={`${module.title}: coming soon`}
+        >
+          <Icon aria-hidden="true" />
+          <span>
+            {module.title}
+            <span className="sr-only">, coming soon</span>
+          </span>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+    );
+  }
+
   if (module.href) {
-    const active = isActivePath(pathname, module.href);
+    const active = module.href === activeHref;
     return (
       <SidebarMenuItem>
         <SidebarMenuButton
@@ -77,7 +111,7 @@ function NavModuleItem({ module, pathname }: { module: NavModule; pathname: stri
   }
 
   const pages = module.pages ?? [];
-  const containsActive = pages.some((page) => isActivePath(pathname, page.href));
+  const containsActive = pages.some((page) => page.href === activeHref);
 
   if (state === "collapsed" && !isMobile) {
     return (
@@ -104,27 +138,27 @@ function NavModuleItem({ module, pathname }: { module: NavModule; pathname: stri
     );
   }
 
-  return <ExpandableModule navModule={module} icon={Icon} containsActive={containsActive} pathname={pathname} />;
+  return <ExpandableModule navModule={module} icon={Icon} containsActive={containsActive} activeHref={activeHref} />;
 }
 
 /*
- * A module that expands to its pages. Every module starts open, so all
- * pages are visible at a glance; the administrator may collapse one, and
- * it opens itself again when one of its pages becomes current.
+ * A collapsible group of pages (Finance, Setup). It starts closed unless one
+ * of its pages is current, and opens itself whenever one becomes current;
+ * the administrator may open or close it at any time.
  */
 function ExpandableModule({
   navModule: module,
   icon: Icon,
   containsActive,
-  pathname,
+  activeHref,
 }: {
   navModule: NavModule;
   icon: NavModule["icon"];
   containsActive: boolean;
-  pathname: string;
+  activeHref: string | undefined;
 }) {
   const pages = module.pages ?? [];
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(containsActive);
   const [wasActive, setWasActive] = useState(containsActive);
   if (containsActive !== wasActive) {
     setWasActive(containsActive);
@@ -132,7 +166,9 @@ function ExpandableModule({
   }
   return (
     <Collapsible open={open} onOpenChange={setOpen} className="group/collapsible" render={<SidebarMenuItem />}>
-      <CollapsibleTrigger render={<SidebarMenuButton tooltip={module.title} />}>
+      <CollapsibleTrigger
+        render={<SidebarMenuButton tooltip={module.title} isActive={containsActive && !open} className={activeBrand} />}
+      >
         <Icon />
         <span>{module.title}</span>
         <ChevronRightIcon className="ml-auto transition-transform duration-200 group-data-open/collapsible:rotate-90" />
@@ -140,7 +176,7 @@ function ExpandableModule({
       <CollapsibleContent>
         <SidebarMenuSub>
           {pages.map((page) => {
-            const active = isActivePath(pathname, page.href);
+            const active = page.href === activeHref;
             return (
               <SidebarMenuSubItem key={page.href}>
                 <SidebarMenuSubButton

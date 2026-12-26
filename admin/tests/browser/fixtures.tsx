@@ -4,12 +4,11 @@
  * the API, and they are not evidence that live authentication works.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { ClipboardListIcon, GraduationCapIcon, LayoutDashboardIcon, ShieldCheckIcon, WalletIcon } from "lucide-react";
 import { ThemeProvider } from "next-themes";
 
 import { ShellFrame } from "@/components/layout/shell-frame";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import type { NavSection } from "@/lib/permissions/navigation";
+import { NAVIGATION, type NavSection } from "@/lib/permissions/navigation";
 import type { AdminIdentity, Permission } from "@/lib/permissions/permissions";
 
 export const FIXTURE_PERMISSIONS: Permission[] = [
@@ -59,55 +58,8 @@ export const fixtureCatalogue = [
   { key: "platform.audit.read", namespace: "platform", description: "Read the audit log." },
 ];
 
-/*
- * Navigation with the planned pages marked ready, to show the expandable
- * groups and collapsed menus. In the real app a page stays hidden until it
- * is built (see the "real navigation config" test for what is live).
- */
-export const fixtureNavigation: NavSection[] = [
-  { modules: [{ title: "Dashboard", icon: LayoutDashboardIcon, href: "/", ready: true }] },
-  {
-    title: "Academy",
-    modules: [
-      {
-        title: "Admissions",
-        icon: ClipboardListIcon,
-        pages: [
-          { title: "Applications", href: "/admissions/applications", ready: true },
-          { title: "Enrollments", href: "/admissions/enrollments", ready: true },
-        ],
-      },
-      {
-        title: "Academy setup",
-        icon: GraduationCapIcon,
-        pages: [
-          { title: "Intakes", href: "/academy/intakes", ready: true },
-          { title: "Programmes", href: "/academy/programmes", ready: true },
-          { title: "Editions", href: "/academy/editions", ready: true },
-          { title: "Locations", href: "/academy/locations", ready: true },
-        ],
-      },
-    ],
-  },
-  {
-    title: "Finance",
-    modules: [{ title: "Payments", icon: WalletIcon, href: "/finance/payments", ready: true }],
-  },
-  {
-    title: "Administration",
-    modules: [
-      {
-        title: "Platform",
-        icon: ShieldCheckIcon,
-        pages: [
-          { title: "Administrators", href: "/administration/administrators", ready: true },
-          { title: "Settings", href: "/administration/settings", ready: true },
-          { title: "Audit log", href: "/administration/audit", ready: true },
-        ],
-      },
-    ],
-  },
-];
+/* The real navigation, unfiltered: every module and page, as an administrator holding everything sees it. */
+export const fixtureNavigation: NavSection[] = NAVIGATION;
 
 export function makeFixtureQueryClient() {
   return new QueryClient({

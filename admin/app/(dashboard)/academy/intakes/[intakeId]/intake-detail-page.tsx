@@ -153,7 +153,7 @@ function IntakeDetail({ detail }: { detail: IntakeDetail }) {
               <Button
                 variant="outline"
                 nativeButton={false}
-                render={<Link href={`/admissions/applications?intake=${intake.id}`} />}
+                render={<Link href={`/academy/admissions?intake=${intake.id}`} />}
               >
                 <FileTextIcon data-icon="inline-start" />
                 View applications

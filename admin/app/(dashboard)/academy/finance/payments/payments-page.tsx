@@ -213,7 +213,7 @@ export function PaymentsPage() {
   return (
     <Page>
       <PageHeader
-        title="Payments"
+        title="Registration payments"
         description="Payments received online through Paystack. A payment counts only when Paystack confirms it for the exact amount owed."
       />
       <Tabs defaultValue="payments">
@@ -290,7 +290,7 @@ export function PaymentsPage() {
 function ApplicationLink({ id, reference }: { id: string; reference: string }) {
   const canRead = useCan("academy.applications.read");
   return canRead ? (
-    <Link href={`/admissions/applications/${id}`} className="hover:underline">
+    <Link href={`/academy/admissions/${id}`} className="hover:underline">
       <Reference>{reference}</Reference>
     </Link>
   ) : (
