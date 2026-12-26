@@ -11,7 +11,6 @@ export function Brand({ className, collapsible = false }: { className?: string; 
   return (
     <Link
       href="/"
-      aria-label="Huzali Admin home"
       className={cn(
         "flex min-w-0 items-center gap-2 rounded-md outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
         className,
@@ -26,7 +25,7 @@ export function Brand({ className, collapsible = false }: { className?: string; 
       <span
         className={cn(
           "min-w-0 font-brand text-[22px] leading-none font-medium tracking-[-0.02em] whitespace-nowrap text-foreground",
-          collapsible && "group-data-[collapsible=icon]:hidden",
+          collapsible && "group-data-[collapsible=icon]:sr-only",
         )}
       >
         Huzali Admin

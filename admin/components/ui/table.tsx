@@ -3,11 +3,35 @@
 import * as React from "react"
 import { cn } from "@/lib/utils"
 
+/*
+ * A table wider than the screen scrolls sideways; while it does, its
+ * container takes a tab stop so keyboard users can scroll it too (WCAG
+ * 2.1.1, axe "scrollable-region-focusable"). Tables that fit add no stop.
+ */
+function useScrollableFocus() {
+  const ref = React.useRef<HTMLDivElement>(null)
+  const [scrollable, setScrollable] = React.useState(false)
+  React.useEffect(() => {
+    const element = ref.current
+    if (!element || typeof ResizeObserver === "undefined") return
+    const update = () => setScrollable(element.scrollWidth > element.clientWidth + 1)
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(element)
+    if (element.firstElementChild) observer.observe(element.firstElementChild)
+    return () => observer.disconnect()
+  }, [])
+  return { ref, scrollable }
+}
+
 function Table({ className, ...props }: React.ComponentProps<"table">) {
+  const { ref, scrollable } = useScrollableFocus()
   return (
     <div
+      ref={ref}
       data-slot="table-container"
-      className="relative w-full overflow-x-auto"
+      tabIndex={scrollable ? 0 : undefined}
+      className="relative w-full overflow-x-auto rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <table
         data-slot="table"

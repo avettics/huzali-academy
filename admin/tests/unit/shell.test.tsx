@@ -44,11 +44,12 @@ describe("ShellFrame", () => {
         </ShellFrame>
       </TooltipProvider>,
     );
-    expect(screen.getAllByLabelText("Huzali Admin home").length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("link", { name: "Huzali Admin" }).length).toBeGreaterThan(0);
     expect(screen.getByRole("link", { name: "Skip to content" }).getAttribute("href")).toBe("#main");
-    const dashboard = screen.getAllByRole("link", { name: "Dashboard" })[0];
+    const dashboard = screen.getAllByRole("link", { name: "Overview" })[0];
+    expect(dashboard.getAttribute("href")).toBe("/");
     expect(dashboard.getAttribute("aria-current")).toBe("page");
-    expect(within(screen.getByRole("navigation", { name: "breadcrumb" })).getByText("Dashboard")).toBeTruthy();
+    expect(within(screen.getByRole("navigation", { name: "breadcrumb" })).getByText("Overview")).toBeTruthy();
     expect(screen.getAllByRole("button", { name: "Toggle Sidebar" }).length).toBeGreaterThan(0);
     expect(screen.getByRole("button", { name: "Change theme" })).toBeTruthy();
     expect(screen.getAllByRole("main")).toHaveLength(1);
