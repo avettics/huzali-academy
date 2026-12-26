@@ -49,11 +49,10 @@ export default function AdmissionsPage() {
         description="How to take the next step towards joining Huzali."
       />
 
-      {/* The shared CTA below is also white: no doubled bottom padding. */}
       <Section
         spacing="compact"
         aria-label="Admissions information"
-        className="bg-background pb-0 sm:pb-0 lg:pb-0"
+        className="bg-background"
       >
         <Container>
           <Suspense fallback={<IntakesLoading />}>

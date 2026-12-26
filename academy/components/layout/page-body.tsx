@@ -19,12 +19,22 @@ export const arrowLinkClassName = `${textLinkClassName} inline-flex min-h-6 item
 /*
  * Page body: the simple introductory content section that follows a
  * PageHeader on pages still being completed. One centred, readable column
- * (max-w-2xl) of left-aligned Manrope paragraphs on white. The shared CTA
- * (also white) follows, so there is no bottom padding.
+ * (max-w-2xl) of left-aligned Manrope paragraphs on white. Where the shared
+ * CTA (also white) follows, there is no bottom padding; `endsPage` keeps it
+ * for pages without that CTA (see ClosingCtaGate).
  */
-export function PageBody({ children }: { children: ReactNode }) {
+export function PageBody({
+  children,
+  endsPage = false,
+}: {
+  children: ReactNode;
+  endsPage?: boolean;
+}) {
   return (
-    <Section spacing="compact" className="pb-0 sm:pb-0 lg:pb-0">
+    <Section
+      spacing="compact"
+      className={endsPage ? undefined : "pb-0 sm:pb-0 lg:pb-0"}
+    >
       <Container>
         <Reveal className="mx-auto max-w-2xl space-y-5 text-base leading-relaxed text-pretty text-muted-foreground sm:text-lg">
           {children}

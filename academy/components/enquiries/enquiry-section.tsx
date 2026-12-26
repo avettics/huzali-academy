@@ -20,12 +20,18 @@ type Props = {
   organisationTypes?: string[];
 };
 
-export function EnquirySection(props: Props) {
+export function EnquirySection({
+  className,
+  ...props
+}: Props & {
+  /* Replaces the default centred width, e.g. inside a two-column layout. */
+  className?: string;
+}) {
   return (
     <Reveal
       className={cn(
         panelVariants({ padding: "spacious" }),
-        "mx-auto max-w-3xl",
+        className ?? "mx-auto max-w-3xl",
       )}
     >
       <Suspense fallback={<FormLoading />}>

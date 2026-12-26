@@ -28,11 +28,10 @@ export default function BecomeAPartnerPage() {
         artwork="minimal"
       />
 
-      {/* The shared CTA below is also white: no doubled bottom padding. */}
       <Section
         spacing="compact"
         aria-label="Partnership request"
-        className="bg-background pb-0 sm:pb-0 lg:pb-0"
+        className="bg-background"
       >
         <Container>
           <EnquirySection

@@ -37,7 +37,7 @@ export default function PrivacyNoticePage() {
         artwork="minimal"
       />
 
-      <PageBody>
+      <PageBody endsPage>
         <p>
           Huzali Academy (“we”, “us”) respects your privacy. This notice
           explains what personal information we collect through this website,

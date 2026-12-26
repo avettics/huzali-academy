@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
-import { Mail, Phone } from "lucide-react";
+import Link from "next/link";
+import { ArrowUpRight, Mail, Phone } from "lucide-react";
 
 import { Container } from "@/components/layout/container";
-import { textLinkClassName } from "@/components/layout/page-body";
+import {
+  arrowLinkClassName,
+  textLinkClassName,
+} from "@/components/layout/page-body";
 import { PageHeader } from "@/components/layout/page-header";
 import { Section } from "@/components/layout/section";
 import { SectionIntro } from "@/components/layout/section-intro";
@@ -12,9 +16,11 @@ import { contactEmail, contactPhone } from "@/lib/contact";
 import { cn } from "@/lib/utils";
 
 /*
- * Contact: the Page Header, then the verified phone number and email
- * address (lib/contact.ts), a message form (lands in the admin's
- * Enquiries), then the site layout's shared CTA.
+ * Contact: the Page Header, then one section. On large screens the
+ * verified phone and email (lib/contact.ts) and pointers to the right page
+ * for partnerships and admissions sit on the left, beside the message form
+ * (it lands in the admin's Enquiries); on small screens they stack, details
+ * first. No shared closing CTA on this page (ClosingCtaGate).
  */
 
 const description =
@@ -30,6 +36,11 @@ const methods = [
   { label: "Email", icon: Mail, ...contactEmail },
 ];
 
+const pointers = [
+  { label: "Become a partner", href: "/partnerships/become-a-partner" },
+  { label: "Apply for a course", href: "/admissions" },
+];
+
 export default function ContactPage() {
   return (
     <>
@@ -39,53 +50,63 @@ export default function ContactPage() {
         artwork="minimal"
       />
 
-      {/* The shared CTA below is also white: no doubled bottom padding. */}
       <Section
         spacing="compact"
-        aria-label="Contact details"
-        className="bg-background pb-0 sm:pb-0 lg:pb-0"
+        aria-labelledby="contact-title"
+        className="bg-background"
       >
         <Container>
-          <Reveal
-            as="ul"
-            delay={2}
-            className="flex flex-col items-center gap-8 text-center sm:flex-row sm:justify-center sm:gap-16"
-          >
-            {methods.map(({ label, icon: Icon, display, href }) => (
-              <li key={label} className="flex flex-col items-center">
-                <Icon className="size-6 text-primary" aria-hidden="true" />
-                <p className="mt-3 text-sm font-semibold text-foreground">
-                  {label}
-                </p>
-                {/* At least 44px tall, for touch. */}
-                <a
-                  href={href}
-                  className={cn(
-                    textLinkClassName,
-                    "inline-flex min-h-11 items-center px-2 text-base sm:text-lg",
-                  )}
-                >
-                  {display}
-                </a>
-              </li>
-            ))}
-          </Reveal>
-        </Container>
-      </Section>
+          <div className="grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
+            <div>
+              <SectionIntro
+                title="Get in touch"
+                titleId="contact-title"
+                description="Call or email us, or send a message and we’ll reply by email."
+              />
+              <Reveal as="ul" delay={2} className="mt-8 flex flex-col gap-6">
+                {methods.map(({ label, icon: Icon, display, href }) => (
+                  <li key={label} className="flex items-start gap-4">
+                    <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary/8 text-primary">
+                      <Icon className="size-5" aria-hidden="true" />
+                    </span>
+                    <span className="flex flex-col">
+                      <span className="text-sm font-semibold text-foreground">
+                        {label}
+                      </span>
+                      {/* At least 44px tall, for touch. */}
+                      <a
+                        href={href}
+                        className={cn(
+                          textLinkClassName,
+                          "inline-flex min-h-11 items-center text-base break-all sm:text-lg",
+                        )}
+                      >
+                        {display}
+                      </a>
+                    </span>
+                  </li>
+                ))}
+              </Reveal>
+              <Reveal
+                as="ul"
+                delay={3}
+                className="mt-8 flex flex-col gap-2 border-t border-border pt-6"
+              >
+                {pointers.map(({ label, href }) => (
+                  <li key={href}>
+                    <Link href={href} className={arrowLinkClassName}>
+                      {label}
+                      <ArrowUpRight className="size-4" aria-hidden="true" />
+                    </Link>
+                  </li>
+                ))}
+              </Reveal>
+            </div>
 
-      <Section
-        spacing="compact"
-        aria-labelledby="message-form-title"
-        className="bg-background pb-0 sm:pb-0 lg:pb-0"
-      >
-        <Container>
-          <SectionIntro
-            align="center"
-            title="Send us a message"
-            titleId="message-form-title"
-          />
-          <div className="mt-10 lg:mt-12">
-            <EnquirySection kind="contact" />
+            <div>
+              <h2 className="sr-only">Send us a message</h2>
+              <EnquirySection kind="contact" className="w-full" />
+            </div>
           </div>
         </Container>
       </Section>
