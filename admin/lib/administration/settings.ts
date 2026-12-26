@@ -118,6 +118,21 @@ export const SETTING_INFO: Record<SettingKey, SettingInfo> = {
     "Enquiries",
     "How many partnership requests or contact messages one visitor may send in the time window.",
   ),
+  "rateLimits.supportSubmissions": rateLimit(
+    "Support contributions",
+    "How many contributions one visitor may start in the time window.",
+  ),
+  "rateLimits.supportLookups": rateLimit(
+    "Support status checks",
+    "How many times one visitor may check a contribution's status in the time window.",
+  ),
+  "support.enabled": {
+    group: "payments",
+    label: "Online contributions",
+    description:
+      "Show the contribution form on the Support page. Independent of admissions; also needs the privacy notice. The page and its Support the Academy buttons stay visible either way.",
+    editor: { kind: "boolean", on: "On", off: "Off" },
+  },
   "dataRetention.closedApplicationMonths": {
     group: "data",
     label: "Keep closed applications' personal details",

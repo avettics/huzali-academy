@@ -971,7 +971,6 @@ export interface paths {
                                 minimumMinor: number;
                                 maximumMinor: number;
                                 presetAmountsMinor: number[];
-                                message: string | null;
                                 privacyNotice: {
                                     version: string;
                                     url: string;
@@ -7356,7 +7355,7 @@ export interface paths {
                         "application/json": {
                             data: {
                                 /** @enum {string} */
-                                key: "admins.invitationExpiryDays" | "applications.privacyNoticeVersion" | "applications.privacyNoticeUrl" | "applications.paymentWindowHours" | "payments.checkoutPaused" | "payments.checkoutChannels" | "applications.chargeTuitionOnAcceptance" | "enrollments.requiredPaidFees" | "rateLimits.applicationSubmissions" | "rateLimits.paymentSubmissions" | "rateLimits.applicationLookups" | "rateLimits.enquirySubmissions" | "rateLimits.supportSubmissions" | "rateLimits.supportLookups" | "support.enabled" | "support.minimumMinor" | "support.presetAmountsMinor" | "support.message" | "dataRetention.closedApplicationMonths";
+                                key: "admins.invitationExpiryDays" | "applications.privacyNoticeVersion" | "applications.privacyNoticeUrl" | "applications.paymentWindowHours" | "payments.checkoutPaused" | "payments.checkoutChannels" | "applications.chargeTuitionOnAcceptance" | "enrollments.requiredPaidFees" | "rateLimits.applicationSubmissions" | "rateLimits.paymentSubmissions" | "rateLimits.applicationLookups" | "rateLimits.enquirySubmissions" | "rateLimits.supportSubmissions" | "rateLimits.supportLookups" | "support.enabled" | "dataRetention.closedApplicationMonths";
                                 value: unknown;
                                 default: unknown;
                             }[];

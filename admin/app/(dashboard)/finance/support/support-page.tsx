@@ -21,20 +21,25 @@ import { CHANNEL, SUPPORT_STATUS } from "@/lib/support/status";
  */
 
 const STATES = {
+  all: { label: "All", statuses: [] },
   received: { label: "Received", statuses: ["succeeded"] },
   pending: { label: "Pending", statuses: ["initializing", "pending", "unknown"] },
   unsuccessful: { label: "Unsuccessful", statuses: ["failed", "abandoned"] },
+  /* Shown only while something needs review (an amount Paystack reported differently). */
   review: { label: "Needs review", statuses: ["mismatch"] },
-  all: { label: "All", statuses: [] },
 } satisfies Record<string, { label: string; statuses: SupportStatus[] }>;
 type StateTab = keyof typeof STATES;
 
 const col = dataTableColumns<SupportListItem>();
 
 export function SupportPage() {
-  const [state, setState] = useState<StateTab>("received");
+  const [selected, setSelected] = useState<StateTab>("all");
   const [search, setSearch] = useState("");
   const summary = useSupportSummary();
+  const needsReview = (summary.data?.review ?? 0) > 0;
+  // Once nothing needs review, its filter disappears and the list shows all.
+  const state: StateTab = selected === "review" && !needsReview ? "all" : selected;
+  const tabs = (Object.keys(STATES) as StateTab[]).filter((key) => key !== "review" || needsReview);
   const contributions = useSupportContributions({ status: STATES[state].statuses, search: search.trim() });
 
   const columns: DataTableColumn<SupportListItem>[] = useMemo(
@@ -100,11 +105,12 @@ export function SupportPage() {
         description="Contributions from the website's Support page. Only payments Paystack has confirmed are counted. Refunds are made in Paystack and recorded here automatically."
       />
       <Totals summary={summary.data} loading={summary.isLoading} />
-      <Tabs value={state} onValueChange={(value) => setState(value as StateTab)}>
+      <Tabs value={state} onValueChange={(value) => setSelected(value as StateTab)}>
         <TabsList aria-label="Status">
-          {Object.entries(STATES).map(([key, { label }]) => (
+          {tabs.map((key) => (
             <TabsTrigger key={key} value={key}>
-              {label}
+              {STATES[key].label}
+              {key === "review" ? ` (${summary.data?.review})` : null}
             </TabsTrigger>
           ))}
         </TabsList>

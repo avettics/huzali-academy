@@ -1,6 +1,6 @@
 "use client";
 
-import { RefreshCwIcon } from "lucide-react";
+import { ChevronDownIcon, RefreshCwIcon } from "lucide-react";
 import { useParams } from "next/navigation";
 
 import { useBreadcrumbTrail } from "@/components/layout/breadcrumbs";
@@ -9,6 +9,7 @@ import { DetailList, Page, PageHeader } from "@/components/shared/page";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { unwrap } from "@/lib/api/client";
 import type { SupportDetail } from "@/lib/api/types";
@@ -52,7 +53,7 @@ export function ContributionDetailPage() {
 
 function ContributionView({ detail }: { detail: SupportDetail }) {
   const { api } = useAdminContext();
-  const { contribution: c, refunds, events, history } = detail;
+  const { contribution: c, refunds, history } = detail;
   const status = SUPPORT_STATUS[c.status];
   const money = (minor: number) => formatMinorUnits(minor, c.currency);
   const check = useAdminMutation({
@@ -105,12 +106,6 @@ function ContributionView({ detail }: { detail: SupportDetail }) {
                 { label: "Counts for", value: <span className="font-semibold">{money(c.netMinor)}</span> },
                 { label: "Method", value: c.channel ? (CHANNEL[c.channel] ?? c.channel) : null },
                 { label: "Paid", value: c.paidAt ? formatDateTime(c.paidAt) : null },
-                {
-                  label: "Paystack transaction",
-                  value: c.providerTransactionId ? <span className="font-mono">{c.providerTransactionId}</span> : null,
-                },
-                { label: "Paystack status", value: c.providerStatus },
-                { label: "Last checked", value: c.lastCheckedAt ? formatDateTime(c.lastCheckedAt) : null },
               ]}
             />
           </CardContent>
@@ -185,7 +180,7 @@ function ContributionView({ detail }: { detail: SupportDetail }) {
       <Card>
         <CardHeader>
           <CardTitle>History</CardTitle>
-          <CardDescription>Payment, refund and dispute events, newest first.</CardDescription>
+          <CardDescription>What happened to this contribution, newest first.</CardDescription>
         </CardHeader>
         <CardContent>
           <ol className="flex flex-col gap-3">
@@ -198,18 +193,65 @@ function ContributionView({ detail }: { detail: SupportDetail }) {
                 </p>
               </li>
             ))}
-            {events.map((e) => (
-              <li key={e.id} className="border-l-2 pl-3 text-sm">
-                <p className="font-medium">Paystack event: {e.eventType}</p>
-                <p className="text-xs text-muted-foreground">
-                  Received {formatDateTime(e.receivedAt)}
-                  {e.processedAt ? "" : " · not processed yet"}
-                </p>
-              </li>
-            ))}
           </ol>
         </CardContent>
       </Card>
+
+      <Verification detail={detail} />
     </Page>
+  );
+}
+
+/*
+ * The technical record behind the status: what Paystack reported and the
+ * events it sent. Collapsed by default; useful when checking a query.
+ */
+function Verification({ detail }: { detail: SupportDetail }) {
+  const { contribution: c, events } = detail;
+  return (
+    <Collapsible render={<Card />}>
+      <CardHeader>
+        <CollapsibleTrigger className="group flex w-full items-start justify-between gap-4 rounded-md text-left focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
+          <span className="flex flex-col gap-1">
+            <CardTitle>Verification</CardTitle>
+            <CardDescription>Paystack&apos;s record of this payment and the events it sent.</CardDescription>
+          </span>
+          <ChevronDownIcon
+            aria-hidden="true"
+            className="mt-0.5 size-4 shrink-0 text-muted-foreground transition-transform group-data-panel-open:rotate-180"
+          />
+        </CollapsibleTrigger>
+      </CardHeader>
+      <CollapsibleContent>
+        <CardContent className="flex flex-col gap-6">
+          <DetailList
+            items={[
+              {
+                label: "Paystack transaction",
+                value: c.providerTransactionId ? <span className="font-mono">{c.providerTransactionId}</span> : null,
+              },
+              { label: "Paystack status", value: c.providerStatus },
+              { label: "Mode", value: c.mode === "test" ? "Test" : "Live" },
+              { label: "Last checked", value: c.lastCheckedAt ? formatDateTime(c.lastCheckedAt) : null },
+            ]}
+          />
+          {events.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No Paystack events received.</p>
+          ) : (
+            <ol className="flex flex-col gap-3">
+              {events.map((e) => (
+                <li key={e.id} className="border-l-2 pl-3 text-sm">
+                  <p className="font-medium">Paystack event: {e.eventType}</p>
+                  <p className="text-xs text-muted-foreground">
+                    Received {formatDateTime(e.receivedAt)}
+                    {e.processedAt ? "" : " · not processed yet"}
+                  </p>
+                </li>
+              ))}
+            </ol>
+          )}
+        </CardContent>
+      </CollapsibleContent>
+    </Collapsible>
   );
 }
