@@ -41,6 +41,9 @@ export function SectionIntro({
 }: SectionIntroProps) {
   const centered = align === "center";
   const Heading = headingLevel === 1 ? "h1" : "h2";
+  // A page's h1 is always a clear step above its section headings, at the
+  // homepage hero's scale (36 / 48 / 54 px against 30 / 36 / 44 px).
+  const pageTitle = headingLevel === 1;
 
   return (
     <div className={cn(centered && "mx-auto max-w-3xl text-center")}>
@@ -49,7 +52,12 @@ export function SectionIntro({
         {eyebrow ? <Eyebrow className="mb-4">{eyebrow}</Eyebrow> : null}
         <Heading
           id={titleId}
-          className="font-heading text-3xl leading-[1.12] font-semibold tracking-tight text-balance sm:text-4xl lg:text-[2.75rem]"
+          className={cn(
+            "font-heading font-semibold tracking-tight text-balance",
+            pageTitle
+              ? "text-4xl leading-[1.08] sm:text-5xl xl:text-[3.375rem]"
+              : "text-3xl leading-[1.12] sm:text-4xl lg:text-[2.75rem]",
+          )}
         >
           {title}
         </Heading>
@@ -61,6 +69,7 @@ export function SectionIntro({
           delay={1}
           className={cn(
             "mt-5 text-base leading-relaxed text-pretty text-muted-foreground sm:text-lg",
+            pageTitle && "lg:text-xl",
             centered ? "mx-auto max-w-lg" : "max-w-2xl",
           )}
         >

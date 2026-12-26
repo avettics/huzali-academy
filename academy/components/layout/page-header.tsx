@@ -59,7 +59,7 @@ export function PageHeaderFallback() {
         className="mx-auto flex max-w-3xl flex-col items-center"
         aria-hidden="true"
       >
-        <div className="h-10 w-2/3 rounded-lg bg-primary/8 sm:h-11" />
+        <div className="h-10 w-2/3 rounded-lg bg-primary/8 sm:h-12 xl:h-14" />
         <div className="mt-6 h-4 w-full max-w-lg rounded-full bg-primary/6" />
         <div className="mt-3 h-4 w-4/5 max-w-md rounded-full bg-primary/6" />
       </div>

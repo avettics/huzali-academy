@@ -10,7 +10,9 @@ import { cn } from "@/lib/utils";
  * (summary, related records, actions); form pages put a form in one.
  */
 export function Page({ className, ...props }: React.ComponentProps<"div">) {
-  return <div className={cn("mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 md:p-6 lg:p-8", className)} {...props} />;
+  // Fills the space beside the sidebar at every width, aligned with the
+  // header bar: never capped and centred, so wide screens don't float it.
+  return <div className={cn("flex w-full flex-col gap-6 p-4 md:p-6 lg:p-8", className)} {...props} />;
 }
 
 export function PageHeader({
@@ -27,7 +29,7 @@ export function PageHeader({
   return (
     <div className={cn("flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between", className)}>
       <div className="flex min-w-0 flex-col gap-1">
-        <h1 className="font-heading text-2xl font-semibold tracking-tight">{title}</h1>
+        <h1 className="font-heading text-2xl font-semibold tracking-tight lg:text-[1.75rem]">{title}</h1>
         {description && <p className="text-sm text-muted-foreground">{description}</p>}
       </div>
       {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
