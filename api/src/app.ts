@@ -15,7 +15,9 @@ import { adminAuthentication, clerkTokenVerifier, type TokenVerifier } from "@/p
 import { healthRoutes } from "@/routes/health";
 import { adminAcademyRoutes } from "@/routes/v1/admin-academy";
 import { adminPlatformRoutes } from "@/routes/v1/admin-platform";
+import { adminSupportRoutes } from "@/routes/v1/admin-support";
 import { publicAcademyRoutes } from "@/routes/v1/public-academy";
+import { publicSupportRoutes } from "@/routes/v1/public-support";
 import { webhookRoutes } from "@/routes/v1/webhooks";
 import { createPaystackClient, type PaystackClient } from "@/modules/payments/paystack";
 
@@ -171,6 +173,9 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
   await app.register(async (scope) => publicAcademyRoutes(scope, database.db, paystack), {
     prefix: "/v1/public/academy",
   });
+  await app.register(async (scope) => publicSupportRoutes(scope, database.db, paystack), {
+    prefix: "/v1/public/academy/support",
+  });
   await app.register(async (scope) => webhookRoutes(scope, { db: database.db, paystack }), {
     prefix: "/v1/webhooks",
   });
@@ -192,6 +197,9 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
       scope.addHook("onRequest", adminAuthentication({ db: database.db, identity, verifyToken }));
       await scope.register(async (academy) => adminAcademyRoutes(academy, { paystack }), {
         prefix: "/academy",
+      });
+      await scope.register(async (support) => adminSupportRoutes(support, { paystack }), {
+        prefix: "/support",
       });
       adminPlatformRoutes(scope, { identity });
     },

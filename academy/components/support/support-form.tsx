@@ -1,0 +1,535 @@
+"use client";
+
+import {
+  ArrowRight,
+  CircleAlert,
+  CircleCheck,
+  LoaderCircle,
+  Lock,
+} from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
+
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+} from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { api } from "@/lib/api/client";
+import {
+  formatShillings,
+  type SupportForm as Settings,
+  type SupportState,
+} from "@/lib/support-format";
+
+/*
+ * A contribution: name, email and an amount (a preset or a custom amount),
+ * then the secure hosted checkout. Coming back from checkout proves
+ * nothing by itself: the page asks the API, which asks the payment
+ * provider, and shows only what it confirms.
+ */
+
+type Fields = "fullName" | "email" | "amount" | "privacyAcknowledged";
+type Errors = Partial<Record<Fields, string>>;
+const FIELD_ORDER: Fields[] = [
+  "fullName",
+  "email",
+  "amount",
+  "privacyAcknowledged",
+];
+const CUSTOM = "custom";
+const REFERENCE = /^HZS-[A-Z0-9]{16}$/;
+
+/* Seconds between confirmation checks after returning (about two minutes). */
+const CHECK_DELAYS = [2, 3, 5, 8, 13, 21, 34, 34];
+
+type Result = {
+  reference: string;
+  status: SupportState;
+  amountMinor?: number;
+  currency?: string;
+};
+
+export function SupportForm({
+  settings,
+  unavailable,
+}: {
+  settings: Settings;
+  /* Shown instead of the form while contributions are off. */
+  unavailable: React.ReactNode;
+}) {
+  const id = useId();
+  // Set only when coming back from checkout; `checks` counts confirmations asked.
+  const [result, setResult] = useState<(Result & { checks: number }) | null>(
+    null,
+  );
+
+  // Back from checkout: read the reference once, then tidy the address.
+  useEffect(() => {
+    const reference = new URLSearchParams(window.location.search).get(
+      "reference",
+    );
+    if (window.location.search)
+      window.history.replaceState(null, "", window.location.pathname);
+    // The address exists only in the browser, so it is read after hydration.
+    if (reference && REFERENCE.test(reference))
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setResult({ reference, status: "pending", checks: 0 });
+  }, []);
+
+  // Ask while the contribution is being confirmed, with growing pauses.
+  useEffect(() => {
+    if (!result || result.status !== "pending") return;
+    if (result.checks > CHECK_DELAYS.length) return;
+    const delay = result.checks === 0 ? 0 : CHECK_DELAYS[result.checks - 1];
+    const { reference, checks } = result;
+    const timer = setTimeout(async () => {
+      let next: Result | null = null;
+      try {
+        const { data } = await api.GET(
+          "/v1/public/academy/support/contributions/{reference}",
+          { params: { path: { reference } } },
+        );
+        next = data?.data ?? null;
+      } catch {
+        // Network trouble: the next scheduled check tries again.
+      }
+      setResult((r) =>
+        r && r.reference === reference
+          ? { ...r, ...next, checks: checks + 1 }
+          : r,
+      );
+    }, delay * 1000);
+    return () => clearTimeout(timer);
+  }, [result]);
+
+  if (result) {
+    return (
+      <Outcome
+        result={result}
+        stillChecking={result.checks <= CHECK_DELAYS.length}
+        onStartAgain={() => setResult(null)}
+      />
+    );
+  }
+  if (!settings.available || !settings.privacyNotice) return unavailable;
+  return (
+    <>
+      {settings.message ? (
+        <p className="mb-8 text-base leading-relaxed whitespace-pre-line text-muted-foreground">
+          {settings.message}
+        </p>
+      ) : null}
+      <ContributionForm
+        id={id}
+        settings={settings}
+        privacyNotice={settings.privacyNotice}
+      />
+    </>
+  );
+}
+
+function ContributionForm({
+  id,
+  settings,
+  privacyNotice,
+}: {
+  id: string;
+  settings: Settings;
+  privacyNotice: { version: string; url: string };
+}) {
+  const presets = settings.presetAmountsMinor;
+  const [choice, setChoice] = useState<string>(
+    presets.length ? String(presets[0]) : CUSTOM,
+  );
+  const [errors, setErrors] = useState<Errors>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  // One key per distinct submission: a retry of the same details resumes it.
+  const submission = useRef<{ key: string; signature: string } | null>(null);
+
+  const min = settings.minimumMinor / 100;
+  const max = settings.maximumMinor / 100;
+  const limits = `${formatShillings(settings.minimumMinor, settings.currency)} to ${formatShillings(settings.maximumMinor, settings.currency)}`;
+
+  async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending) return;
+    const data = new FormData(event.currentTarget);
+    const fullName = String(data.get("fullName") ?? "")
+      .replace(/\s+/g, " ")
+      .trim();
+    const email = String(data.get("email") ?? "").trim();
+    const custom = String(data.get("customAmount") ?? "").trim();
+    const shillings = choice === CUSTOM ? Number(custom) : Number(choice) / 100;
+
+    const found: Errors = {};
+    if (fullName.length < 2 || !/\p{L}/u.test(fullName))
+      found.fullName = "Enter your full name.";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+      found.email = "Enter a valid email address.";
+    if (choice === CUSTOM && !custom) found.amount = "Enter an amount.";
+    else if (!Number.isInteger(shillings))
+      found.amount = "Enter a whole number of shillings.";
+    else if (shillings < min || shillings > max)
+      found.amount = `Enter an amount from ${limits}.`;
+    if (data.get("privacyAcknowledged") !== "on")
+      found.privacyAcknowledged =
+        "Please confirm you have read the privacy notice.";
+    setErrors(found);
+    setFormError(null);
+    const first = FIELD_ORDER.find((f) => found[f]);
+    if (first) {
+      document
+        .getElementById(
+          first === "amount" && choice !== CUSTOM
+            ? `${id}-amount-${choice}`
+            : `${id}-${first === "amount" ? "customAmount" : first}`,
+        )
+        ?.focus();
+      return;
+    }
+
+    const amountMinor = shillings * 100;
+    const signature = `${email.toLowerCase()}|${amountMinor}`;
+    if (submission.current?.signature !== signature)
+      submission.current = { key: crypto.randomUUID(), signature };
+
+    setPending(true);
+    try {
+      const { data: started, error } = await api.POST(
+        "/v1/public/academy/support/contributions",
+        {
+          body: {
+            submissionKey: submission.current.key,
+            fullName,
+            email,
+            amountMinor,
+            privacyNoticeVersion: privacyNotice.version,
+            privacyAcknowledged: true,
+          },
+        },
+      );
+      const checkoutUrl = started?.data.checkoutUrl;
+      if (checkoutUrl?.startsWith("https://")) {
+        window.location.assign(checkoutUrl);
+        return; // Leaving the page: keep the button busy.
+      }
+      if (started) {
+        setFormError(
+          started.data.status === "succeeded"
+            ? "This contribution has already been received. Thank you."
+            : "Couldn’t open the payment page. Please try again.",
+        );
+      } else {
+        const body = error as
+          | {
+              error?: {
+                code?: string;
+                message?: string;
+                details?: { issues?: { path: string; message: string }[] };
+              };
+            }
+          | undefined;
+        const fieldErrors: Errors = {};
+        for (const issue of body?.error?.details?.issues ?? []) {
+          const field = issue.path === "amountMinor" ? "amount" : issue.path;
+          if ((FIELD_ORDER as string[]).includes(field))
+            fieldErrors[field as Fields] = issue.message;
+        }
+        if (body?.error?.code === "conflict") submission.current = null;
+        setErrors(fieldErrors);
+        if (!FIELD_ORDER.some((f) => fieldErrors[f]))
+          setFormError(
+            body?.error?.message ??
+              "Couldn’t start your contribution. Please try again.",
+          );
+      }
+    } catch {
+      setFormError("Connection problem. Please try again.");
+    }
+    setPending(false);
+  }
+
+  const describedBy = (field: Fields, help?: string) =>
+    [help, errors[field] && `${id}-${field}-error`].filter(Boolean).join(" ") ||
+    undefined;
+  const invalid = (field: Fields) => (errors[field] ? true : undefined);
+  const error = (field: Fields) =>
+    errors[field] ? (
+      <FieldError id={`${id}-${field}-error`}>{errors[field]}</FieldError>
+    ) : null;
+
+  return (
+    <form
+      onSubmit={onSubmit}
+      noValidate
+      aria-describedby={formError ? `${id}-form-error` : undefined}
+    >
+      <FieldGroup>
+        <FieldSet data-invalid={invalid("amount")}>
+          <FieldLegend>Amount</FieldLegend>
+          <FieldDescription id={`${id}-amount-help`}>
+            Choose an amount or enter your own, from {limits}.
+          </FieldDescription>
+          <RadioGroup
+            value={choice}
+            onValueChange={(value) => setChoice(String(value))}
+            aria-describedby={describedBy("amount", `${id}-amount-help`)}
+            className="grid grid-cols-2 gap-3 sm:grid-cols-3"
+          >
+            {presets.map((amount) => (
+              <FieldLabel
+                key={amount}
+                htmlFor={`${id}-amount-${amount}`}
+                className="rounded-lg bg-background"
+              >
+                <Field orientation="horizontal" className="min-h-11">
+                  <RadioGroupItem
+                    id={`${id}-amount-${amount}`}
+                    value={String(amount)}
+                    aria-invalid={invalid("amount")}
+                  />
+                  <span className="font-semibold tabular-nums">
+                    {formatShillings(amount, settings.currency)}
+                  </span>
+                </Field>
+              </FieldLabel>
+            ))}
+            <FieldLabel
+              htmlFor={`${id}-amount-${CUSTOM}`}
+              className="rounded-lg bg-background"
+            >
+              <Field orientation="horizontal" className="min-h-11">
+                <RadioGroupItem
+                  id={`${id}-amount-${CUSTOM}`}
+                  value={CUSTOM}
+                  aria-invalid={invalid("amount")}
+                />
+                <span className="font-semibold">Other amount</span>
+              </Field>
+            </FieldLabel>
+          </RadioGroup>
+          {choice === CUSTOM ? (
+            <Field data-invalid={invalid("amount")}>
+              <FieldLabel htmlFor={`${id}-customAmount`}>
+                Your amount ({settings.currency})
+              </FieldLabel>
+              <Input
+                id={`${id}-customAmount`}
+                name="customAmount"
+                type="number"
+                inputMode="numeric"
+                min={min}
+                max={max}
+                step={1}
+                autoFocus
+                aria-invalid={invalid("amount")}
+                aria-describedby={describedBy("amount", `${id}-amount-help`)}
+                className="h-11 bg-background sm:max-w-60"
+              />
+            </Field>
+          ) : null}
+          {error("amount")}
+        </FieldSet>
+
+        <div className="grid gap-6 sm:grid-cols-2">
+          <Field data-invalid={invalid("fullName")}>
+            <FieldLabel htmlFor={`${id}-fullName`}>Full name</FieldLabel>
+            <Input
+              id={`${id}-fullName`}
+              name="fullName"
+              autoComplete="name"
+              required
+              maxLength={200}
+              aria-invalid={invalid("fullName")}
+              aria-describedby={describedBy("fullName")}
+              className="h-11 bg-background"
+            />
+            {error("fullName")}
+          </Field>
+          <Field data-invalid={invalid("email")}>
+            <FieldLabel htmlFor={`${id}-email`}>Email address</FieldLabel>
+            <Input
+              id={`${id}-email`}
+              name="email"
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              required
+              maxLength={254}
+              aria-invalid={invalid("email")}
+              aria-describedby={describedBy("email")}
+              className="h-11 bg-background"
+            />
+            {error("email")}
+          </Field>
+        </div>
+
+        <Field
+          orientation="horizontal"
+          data-invalid={invalid("privacyAcknowledged")}
+        >
+          <Checkbox
+            id={`${id}-privacyAcknowledged`}
+            name="privacyAcknowledged"
+            className="bg-background"
+            aria-invalid={invalid("privacyAcknowledged")}
+            aria-describedby={describedBy("privacyAcknowledged")}
+          />
+          <FieldContent>
+            <FieldLabel
+              htmlFor={`${id}-privacyAcknowledged`}
+              className="font-normal"
+            >
+              <span>
+                I have read the{" "}
+                <a
+                  href={privacyNotice.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-medium text-primary underline underline-offset-4 hover:text-primary-hover"
+                >
+                  privacy notice
+                  <span className="sr-only"> (opens in a new tab)</span>
+                </a>
+                .
+              </span>
+            </FieldLabel>
+            <FieldDescription>
+              We use your details only to process and acknowledge your
+              contribution.
+            </FieldDescription>
+            {error("privacyAcknowledged")}
+          </FieldContent>
+        </Field>
+
+        <div className="flex flex-col gap-4 border-t border-border pt-6">
+          {formError ? (
+            <p
+              id={`${id}-form-error`}
+              role="alert"
+              className="text-sm font-medium text-destructive"
+            >
+              {formError}
+            </p>
+          ) : null}
+          <Button
+            type="submit"
+            size="cta"
+            disabled={pending}
+            className="w-full sm:w-auto sm:self-start"
+          >
+            {pending ? (
+              <>
+                <LoaderCircle aria-hidden="true" className="animate-spin" />
+                Opening secure payment…
+              </>
+            ) : (
+              <>
+                <Lock aria-hidden="true" />
+                Pay securely
+              </>
+            )}
+          </Button>
+          <p className="text-sm text-muted-foreground">
+            You’ll pay by M-Pesa or card on a secure payment page, then return
+            here.
+          </p>
+        </div>
+      </FieldGroup>
+    </form>
+  );
+}
+
+function Outcome({
+  result,
+  stillChecking,
+  onStartAgain,
+}: {
+  result: Result;
+  stillChecking: boolean;
+  onStartAgain: () => void;
+}) {
+  const amount =
+    result.amountMinor !== undefined
+      ? formatShillings(result.amountMinor, result.currency)
+      : null;
+  const content = {
+    succeeded: {
+      icon: <CircleCheck aria-hidden="true" className="text-primary" />,
+      title: "Thank you for your support.",
+      text: `Your contribution${amount ? ` of ${amount}` : ""} has been received.`,
+      action: "Make another contribution",
+    },
+    pending: {
+      icon: stillChecking ? (
+        <LoaderCircle
+          aria-hidden="true"
+          className="animate-spin text-primary"
+        />
+      ) : (
+        <CircleAlert aria-hidden="true" className="text-primary" />
+      ),
+      title: stillChecking
+        ? "Confirming your contribution…"
+        : "Your contribution is still being confirmed.",
+      text: stillChecking
+        ? "This usually takes a few moments. Please keep this page open."
+        : "If you completed the payment, there’s nothing more to do: we’ll confirm it shortly.",
+      action: stillChecking ? null : "Back to the form",
+    },
+    cancelled: {
+      icon: (
+        <CircleAlert aria-hidden="true" className="text-muted-foreground" />
+      ),
+      title: "Your contribution wasn’t completed.",
+      text: "The payment was cancelled, so nothing was charged.",
+      action: "Try again",
+    },
+    failed: {
+      icon: <CircleAlert aria-hidden="true" className="text-destructive" />,
+      title: "Your payment didn’t go through.",
+      text: "Nothing was charged. Please try again, or use another payment method.",
+      action: "Try again",
+    },
+  }[result.status];
+
+  return (
+    <div
+      role="status"
+      className="flex items-start gap-3 [&>svg]:mt-1 [&>svg]:size-6 [&>svg]:shrink-0"
+    >
+      {content.icon}
+      <div>
+        <p className="font-heading text-2xl font-semibold tracking-tight">
+          {content.title}
+        </p>
+        <p className="mt-2 text-muted-foreground">{content.text}</p>
+        <p className="mt-2 font-mono text-sm text-muted-foreground">
+          Reference: {result.reference}
+        </p>
+        {content.action ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="cta"
+            onClick={onStartAgain}
+            className="mt-6 w-full sm:w-auto"
+          >
+            {content.action}
+            <ArrowRight aria-hidden="true" />
+          </Button>
+        ) : null}
+      </div>
+    </div>
+  );
+}

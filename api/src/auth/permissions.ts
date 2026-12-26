@@ -23,6 +23,8 @@ export const PERMISSION_CATALOGUE = {
   "platform.enquiries.manage":
     "Read and follow up partnership and contact enquiries from the website.",
   "platform.settings.manage": "Change operational settings.",
+  "platform.support.manage":
+    "View support contributions and contributors' details, and check them with Paystack.",
   "platform.audit.read": "Read the audit log.",
   "platform.users.manage":
     "Invite administrators, change their permissions, suspend and reactivate them.",

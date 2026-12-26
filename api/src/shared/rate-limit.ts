@@ -8,7 +8,12 @@ import { AppError } from "@/shared/errors";
 import { getSetting } from "@/modules/settings/settings";
 
 export type RateLimitScope =
-  "applicationSubmissions" | "paymentSubmissions" | "applicationLookups" | "enquirySubmissions";
+  | "applicationSubmissions"
+  | "paymentSubmissions"
+  | "applicationLookups"
+  | "enquirySubmissions"
+  | "supportSubmissions"
+  | "supportLookups";
 
 function secret() {
   const value = process.env.RATE_LIMIT_SECRET;

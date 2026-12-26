@@ -3,6 +3,7 @@ import pg from "pg";
 import type { Database } from "@/database/types";
 import { redactClosedApplications } from "@/modules/admissions/retention";
 import { lapseUnpaidApplications, verifyDueAttempts } from "@/modules/payments/online";
+import { reconcileSupportRefunds, verifyDueContributions } from "@/modules/support/contributions";
 import type { PaystackVerifier } from "@/modules/payments/paystack";
 import { reconcileDisputes, reconcileRefunds } from "@/modules/payments/refunds";
 import { processPendingEvents } from "@/modules/payments/webhooks";
@@ -134,6 +135,12 @@ export function maintenanceSteps(
     paystack
       ? { name: "disputeChecks", run: () => reconcileDisputes(db, paystack) }
       : { name: "disputeChecks", skip: paymentsOff },
+    paystack
+      ? { name: "supportChecks", run: () => verifyDueContributions(db, paystack) }
+      : { name: "supportChecks", skip: paymentsOff },
+    paystack
+      ? { name: "supportRefundChecks", run: () => reconcileSupportRefunds(db, paystack) }
+      : { name: "supportRefundChecks", skip: paymentsOff },
     // Runs without Paystack too: it never lapses an application whose
     // payment is unresolved, and cannot ask Paystack about one meanwhile.
     { name: "lapseUnpaid", run: () => lapseUnpaidApplications(db, paystack) },

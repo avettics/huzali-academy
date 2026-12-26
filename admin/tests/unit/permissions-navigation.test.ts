@@ -174,6 +174,7 @@ describe("visibleNavigation", () => {
       ["Academy setup", "Locations", "Editions", "Programmes", "Intakes"],
       ["Admissions", "Applications", "Enrollments"],
       ["Payments"],
+      ["Support payments"],
       ["Enquiries"],
       ["Platform", "Administrators", "Settings", "Audit log"],
     ]);

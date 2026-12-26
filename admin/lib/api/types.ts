@@ -49,3 +49,8 @@ export type EnquiryStatus = EnquiryListItem["status"];
 export type EnquiryDetail = ApiData<"/v1/admin/enquiries/{enquiryId}", "get">;
 export type EnrollmentListItem = ApiData<"/v1/admin/academy/enrollments", "get">[number];
 export type ClassOption = ApiData<"/v1/admin/academy/offerings/{offeringId}/class-options", "get">[number];
+
+export type SupportSummary = ApiData<"/v1/admin/support/summary", "get">;
+export type SupportListItem = ApiData<"/v1/admin/support/contributions", "get">[number];
+export type SupportStatus = SupportListItem["status"];
+export type SupportDetail = ApiData<"/v1/admin/support/contributions/{contributionId}", "get">;

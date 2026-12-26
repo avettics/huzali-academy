@@ -74,6 +74,8 @@ export type InitializeInput = {
   reference: string;
   channels: string[] | null;
   metadata: Record<string, string>;
+  /* Where checkout returns the payer; the configured callback by default. */
+  callbackUrl?: string;
 };
 
 /*
@@ -373,7 +375,7 @@ export function createPaystackClient(
           amount: input.amountMinor,
           currency: input.currency,
           reference: input.reference,
-          callback_url: config.callbackUrl,
+          callback_url: input.callbackUrl ?? config.callbackUrl,
           metadata: input.metadata,
           ...(input.channels && { channels: input.channels }),
         }),

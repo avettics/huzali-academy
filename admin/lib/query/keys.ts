@@ -40,4 +40,5 @@ export const RESOURCES = {
   audit: "audit",
   overview: "overview",
   enquiries: "enquiries",
+  support: "support",
 } as const;
