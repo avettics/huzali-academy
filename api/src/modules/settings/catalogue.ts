@@ -15,9 +15,6 @@ const rateLimit = z.object({
     .max(24 * 60),
 });
 
-/* The largest contribution accepted, in minor units (KES 150,000). */
-export const SUPPORT_MAXIMUM_MINOR = 15_000_000;
-
 export const SETTINGS = {
   /* Days an administrator invitation stays valid (Clerk allows 1–30). */
   "admins.invitationExpiryDays": {
@@ -115,27 +112,14 @@ export const SETTINGS = {
     default: { limit: 60, windowMinutes: 60 },
   },
   /*
-   * Whether the website takes support contributions. Independent of
-   * admissions. Contributions also need a privacy notice and Paystack.
+   * Whether the Support page shows its contribution form. The page and its
+   * buttons are always shown; this only turns online contributions on or
+   * off. They also need a privacy notice and Paystack. The amounts are
+   * fixed in code (modules/support/contributions.ts).
    */
   "support.enabled": {
     schema: z.boolean(),
     default: false,
-  },
-  /* The smallest contribution accepted, in minor units (KES cents). */
-  "support.minimumMinor": {
-    schema: z.int().min(100).max(SUPPORT_MAXIMUM_MINOR),
-    default: 500,
-  },
-  /* Amounts offered as one-tap choices on the Support page, in minor units. */
-  "support.presetAmountsMinor": {
-    schema: z.array(z.int().min(100).max(SUPPORT_MAXIMUM_MINOR)).max(6),
-    default: [50_000, 100_000, 250_000, 500_000] as number[],
-  },
-  /* Optional message shown on the Support page above the form. */
-  "support.message": {
-    schema: z.string().trim().min(1).max(1000).nullable(),
-    default: null as string | null,
   },
   /*
    * Months after a rejected or withdrawn application closes before its

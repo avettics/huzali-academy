@@ -2078,12 +2078,6 @@
                             "maximum": 9007199254740991
                           }
                         },
-                        "message": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
                         "privacyNotice": {
                           "anyOf": [
                             {
@@ -2114,7 +2108,6 @@
                         "minimumMinor",
                         "maximumMinor",
                         "presetAmountsMinor",
-                        "message",
                         "privacyNotice"
                       ],
                       "additionalProperties": false
@@ -16880,9 +16873,6 @@
                               "rateLimits.supportSubmissions",
                               "rateLimits.supportLookups",
                               "support.enabled",
-                              "support.minimumMinor",
-                              "support.presetAmountsMinor",
-                              "support.message",
                               "dataRetention.closedApplicationMonths"
                             ]
                           },

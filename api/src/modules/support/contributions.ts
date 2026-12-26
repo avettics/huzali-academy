@@ -23,7 +23,6 @@ import {
   type VerifiedTransaction,
 } from "@/modules/payments/paystack";
 import { OPEN_REFUND_STATUSES, refundStatusFor } from "@/modules/payments/refunds";
-import { SUPPORT_MAXIMUM_MINOR } from "@/modules/settings/catalogue";
 import { getSetting } from "@/modules/settings/settings";
 import {
   AppError,
@@ -55,6 +54,14 @@ import { email, fullName, id, parseInput } from "@/shared/validation";
 export const SUPPORT_CURRENCY = "KES";
 export const SUPPORT_REFERENCE_PREFIX = "HZS-";
 
+/*
+ * Fixed amounts, in minor units: KES 5 to KES 150,000, with four one-tap
+ * choices. Deliberately not settings, so they can't be changed by mistake.
+ */
+export const SUPPORT_MINIMUM_MINOR = 500;
+export const SUPPORT_MAXIMUM_MINOR = 15_000_000;
+export const SUPPORT_PRESET_AMOUNTS_MINOR = [50_000, 100_000, 250_000, 500_000];
+
 type Contribution = typeof supportContributions.$inferSelect;
 type Status = Contribution["status"];
 
@@ -78,22 +85,18 @@ export const isSupportReference = (reference: string | null | undefined) =>
 
 /* What the Support page needs before showing the form. */
 export async function supportForm(db: Database, paystack: PaystackClient | null) {
-  const [enabled, paused, minimumMinor, presets, message, notice] = await Promise.all([
+  const [enabled, paused, notice] = await Promise.all([
     getSetting(db, "support.enabled"),
     getSetting(db, "payments.checkoutPaused"),
-    getSetting(db, "support.minimumMinor"),
-    getSetting(db, "support.presetAmountsMinor"),
-    getSetting(db, "support.message"),
     applicationForm(db),
   ]);
   const available = enabled && !paused && paystack !== null && notice.available;
   return {
     available,
     currency: SUPPORT_CURRENCY,
-    minimumMinor,
+    minimumMinor: SUPPORT_MINIMUM_MINOR,
     maximumMinor: SUPPORT_MAXIMUM_MINOR,
-    presetAmountsMinor: presets.filter((p) => p >= minimumMinor).sort((a, b) => a - b),
-    message,
+    presetAmountsMinor: SUPPORT_PRESET_AMOUNTS_MINOR,
     privacyNotice: available ? notice.privacyNotice : null,
   };
 }

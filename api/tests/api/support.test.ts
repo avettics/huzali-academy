@@ -125,7 +125,13 @@ describe("support contributions", () => {
       presetAmountsMinor: [50_000, 100_000, 250_000, 500_000],
       privacyNotice: null,
     });
+    expect(off.body!.data).not.toHaveProperty("message");
     expect((await pub("POST", "/contributions", form(500))).status).toBe(503);
+
+    // The amounts are fixed: no setting changes them.
+    for (const key of ["support.minimumMinor", "support.presetAmountsMinor", "support.message"]) {
+      expect((await admin("PUT", `/settings/${key}`, { value: 100 })).status).toBe(400);
+    }
 
     // The privacy notice alone (as admissions need) does not switch support on.
     await admin("PUT", "/settings/applications.privacyNoticeVersion", { value: NOTICE });

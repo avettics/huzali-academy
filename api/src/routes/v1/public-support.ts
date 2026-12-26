@@ -41,7 +41,6 @@ export function publicSupportRoutes(
       minimumMinor: z.int(),
       maximumMinor: z.int(),
       presetAmountsMinor: z.array(z.int()),
-      message: z.string().nullable(),
       privacyNotice: z.strictObject({ version: z.string(), url: z.string() }).nullable(),
     }),
     handler: async ({ reply }) => {
