@@ -51,6 +51,11 @@ export const partners: Partner[] = [
     logo: { src: "/partners/superb.webp", width: 260, height: 192 },
     alt: "SUPERB logo",
   },
+  {
+    name: "Avettics",
+    logo: { src: "/partners/avettics.webp", width: 240, height: 192 },
+    alt: "Avettics logo",
+  },
 ];
 
 /*
