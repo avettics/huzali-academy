@@ -60,13 +60,14 @@ function transitionCopy(from: IntakeStatus, to: Target) {
             icon: SendIcon,
             confirm: "Publish intake",
             description:
-              "Its open programmes appear on the Academy website and take applications between the intake's dates.",
+              "It appears on the Academy website with its open programmes, and takes applications between its dates. Outside them it stays visible, showing when applications open or that they are closed.",
           }
         : {
             label: "Reopen",
             icon: CirclePlayIcon,
             confirm: "Reopen intake",
-            description: "It appears on the Academy website again and takes applications between its dates.",
+            description:
+              "It appears on the Academy website and takes applications between its dates. Applicants who still owe the registration fee can pay again while their payment period lasts.",
           };
     case "suspended":
       return {
@@ -74,7 +75,7 @@ function transitionCopy(from: IntakeStatus, to: Target) {
         icon: CirclePauseIcon,
         confirm: "Suspend intake",
         description:
-          "It disappears from the Academy website and stops taking applications until you reopen it. Existing applications and payments are kept.",
+          "It disappears from the Academy website and takes no applications until you reopen it. Existing applicants can no longer pay the registration fee. Applications and payments already received are kept.",
       };
     case "closed":
       return {
@@ -82,7 +83,7 @@ function transitionCopy(from: IntakeStatus, to: Target) {
         icon: CircleStopIcon,
         confirm: "Close applications",
         description:
-          "It stops taking new applications and disappears from the website. Existing applications and payments are kept, and it can be reopened.",
+          "It takes no new applications, and existing applicants can no longer pay the registration fee. It stays on the Academy website as “Applications closed”; suspend or cancel it to remove it. Applications and payments already received are kept, and it can be reopened. An intake also closes by itself after its closing date, without stopping existing applicants from paying.",
       };
     case "cancelled":
       return {
@@ -90,7 +91,7 @@ function transitionCopy(from: IntakeStatus, to: Target) {
         icon: BanIcon,
         confirm: "Cancel intake",
         description:
-          "It disappears from the website and can no longer be changed or reopened. Existing applications and payments stay on record.",
+          "It disappears from the Academy website and can no longer be changed or reopened. Existing applicants can no longer pay the registration fee. Applications and payments already received stay on record.",
       };
   }
 }

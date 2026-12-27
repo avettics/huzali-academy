@@ -1,11 +1,12 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 
-import { publicRoute } from "@/http/route";
+import { parseQuery, publicRoute } from "@/http/route";
 import {
   getPublicIntake,
   listPublicIntakes,
   listPublicProgrammes,
+  PUBLIC_AVAILABILITY,
 } from "@/modules/academy/public-intakes";
 import {
   applicationForm,
@@ -36,6 +37,8 @@ export const publicIntakeSchema = z.strictObject({
   edition: z.string(),
   location: z.strictObject({ name: z.string(), area: z.string().nullable(), city: z.string() }),
   timeZone: z.string(),
+  /* Only with `?include=all`. Absent means open. */
+  availability: z.enum(PUBLIC_AVAILABILITY).optional(),
   /* Inclusive calendar dates in the intake's time zone. */
   applications: z.strictObject({ opensOn: z.iso.date(), closesOn: z.iso.date() }),
   programmes: z.array(
@@ -48,6 +51,9 @@ export const publicIntakeSchema = z.strictObject({
     }),
   ),
 });
+const intakeQuery = z.object({ include: z.enum(["all"]).optional() });
+const includeNote =
+  "With `include=all`, also intakes that are not open yet, full or closed, each with its `availability` (`open`, `upcoming`, `full`, `closed`). Draft, suspended and cancelled intakes are never returned. Not cached, since availability changes by date.";
 const applicantView = z.strictObject({
   reference: z.string(),
   status: z.enum(applicationStatus.enumValues),
@@ -89,11 +95,14 @@ export function publicAcademyRoutes(
     tags,
     summary: "List intakes taking applications",
     description:
-      "Active intakes only: published, within their application dates, with at least one programme that is open, not full and has a registration fee. Only those programmes are listed. Capacities stay private.",
+      "Active intakes only: published, within their application dates, with at least one programme that is open, not full and has a registration fee. Only those programmes are listed. Capacities stay private. " +
+      includeNote,
+    query: intakeQuery,
     response: z.array(publicIntakeSchema),
-    handler: async ({ reply }) => {
-      reply.header("cache-control", "public, max-age=60");
-      return listPublicIntakes(db);
+    handler: async ({ query, reply }) => {
+      reply.header("cache-control", "no-store");
+      const { include } = parseQuery(intakeQuery, query);
+      return listPublicIntakes(db, { includeUnavailable: include === "all" });
     },
   });
 
@@ -103,12 +112,17 @@ export function publicAcademyRoutes(
     tags,
     summary: "Get an intake taking applications",
     description:
-      "Not found unless the intake is active (see the list), exactly as for an unknown slug.",
+      "Not found unless the intake is active (see the list), exactly as for an unknown slug. " +
+      includeNote,
+    query: intakeQuery,
     response: publicIntakeSchema,
-    handler: async ({ params, reply }) => {
-      const intake = await getPublicIntake(db, params.slug);
+    handler: async ({ params, query, reply }) => {
+      reply.header("cache-control", "no-store");
+      const { include } = parseQuery(intakeQuery, query);
+      const intake = await getPublicIntake(db, params.slug, {
+        includeUnavailable: include === "all",
+      });
       if (!intake) throw notFound("Intake");
-      reply.header("cache-control", "public, max-age=60");
       return intake;
     },
   });

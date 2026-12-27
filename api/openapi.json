@@ -89,7 +89,20 @@
         "tags": [
           "Public · Academy"
         ],
-        "description": "Active intakes only: published, within their application dates, with at least one programme that is open, not full and has a registration fee. Only those programmes are listed. Capacities stay private.",
+        "description": "Active intakes only: published, within their application dates, with at least one programme that is open, not full and has a registration fee. Only those programmes are listed. Capacities stay private. With `include=all`, also intakes that are not open yet, full or closed, each with its `availability` (`open`, `upcoming`, `full`, `closed`). Draft, suspended and cancelled intakes are never returned. Not cached, since availability changes by date.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all"
+              ]
+            },
+            "in": "query",
+            "name": "include",
+            "required": false
+          }
+        ],
         "security": [],
         "responses": {
           "200": {
@@ -142,6 +155,15 @@
                           },
                           "timeZone": {
                             "type": "string"
+                          },
+                          "availability": {
+                            "type": "string",
+                            "enum": [
+                              "open",
+                              "upcoming",
+                              "full",
+                              "closed"
+                            ]
                           },
                           "applications": {
                             "type": "object",
@@ -337,8 +359,19 @@
         "tags": [
           "Public · Academy"
         ],
-        "description": "Not found unless the intake is active (see the list), exactly as for an unknown slug.",
+        "description": "Not found unless the intake is active (see the list), exactly as for an unknown slug. With `include=all`, also intakes that are not open yet, full or closed, each with its `availability` (`open`, `upcoming`, `full`, `closed`). Draft, suspended and cancelled intakes are never returned. Not cached, since availability changes by date.",
         "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all"
+              ]
+            },
+            "in": "query",
+            "name": "include",
+            "required": false
+          },
           {
             "schema": {
               "type": "string"
@@ -398,6 +431,15 @@
                         },
                         "timeZone": {
                           "type": "string"
+                        },
+                        "availability": {
+                          "type": "string",
+                          "enum": [
+                            "open",
+                            "upcoming",
+                            "full",
+                            "closed"
+                          ]
                         },
                         "applications": {
                           "type": "object",

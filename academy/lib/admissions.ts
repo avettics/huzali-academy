@@ -6,13 +6,15 @@ import {
 } from "@/lib/api/client";
 
 /*
- * Admissions data from the Huzali API. Availability is decided by the API
- * (only active intakes are returned), so these are read fresh on each
- * request and never cached here: a closed intake must disappear at once.
+ * Admissions data from the Huzali API. The API decides which intakes are
+ * public and whether each is open, upcoming, full or closed, so these are
+ * read fresh on each request and never cached here. What the site shows is
+ * information only: the API checks every submission itself.
  */
 
 export type PublicIntake =
   paths["/v1/public/academy/intakes"]["get"]["responses"][200]["content"]["application/json"]["data"][number];
+export type Availability = NonNullable<PublicIntake["availability"]>;
 export type PublicProgramme = PublicIntake["programmes"][number];
 export type ApplicationForm =
   | { available: true; privacyNotice: { version: string; url: string } }
@@ -20,13 +22,35 @@ export type ApplicationForm =
 export type ApplicantView =
   paths["/v1/public/academy/applications/current"]["get"]["responses"][200]["content"]["application/json"]["data"];
 
+/* An API without this field only returns intakes that are open. */
+export function availabilityOf(intake: PublicIntake): Availability {
+  return intake.availability ?? "open";
+}
+
+/* What to say in place of "Apply now". */
+export function availabilityMessage(intake: PublicIntake) {
+  switch (availabilityOf(intake)) {
+    case "open":
+      return null;
+    case "upcoming":
+      // Non-breaking spaces keep the date on one line.
+      return `Applications open on ${formatDate(intake.applications.opensOn).replaceAll(" ", "\u00a0")}`;
+    case "full":
+      return "Applications full";
+    case "closed":
+      return "Applications closed";
+  }
+}
+
 /* A failed load is never treated as "no intakes". */
 export type Loaded<T> = { ok: true; data: T } | { ok: false };
 
-export async function getActiveIntakes(): Promise<Loaded<PublicIntake[]>> {
+/* Every intake the public may see: open first, then upcoming, full, closed. */
+export async function getIntakes(): Promise<Loaded<PublicIntake[]>> {
   if (!onlineFeaturesEnabled) return { ok: false };
   try {
     const { data } = await api.GET("/v1/public/academy/intakes", {
+      params: { query: { include: "all" } },
       cache: "no-store",
     });
     return data ? { ok: true, data: data.data } : { ok: false };
@@ -35,7 +59,7 @@ export async function getActiveIntakes(): Promise<Loaded<PublicIntake[]>> {
   }
 }
 
-export async function getActiveIntake(
+export async function getIntake(
   slug: string,
 ): Promise<Loaded<PublicIntake | null>> {
   if (!onlineFeaturesEnabled) return { ok: false };
@@ -43,7 +67,7 @@ export async function getActiveIntake(
     const { data, response } = await api.GET(
       "/v1/public/academy/intakes/{slug}",
       {
-        params: { path: { slug } },
+        params: { path: { slug }, query: { include: "all" } },
         cache: "no-store",
       },
     );

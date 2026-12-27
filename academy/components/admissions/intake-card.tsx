@@ -1,12 +1,26 @@
-import { ArrowRight, CalendarDays, MapPin } from "lucide-react";
+import {
+  ArrowRight,
+  CalendarClock,
+  CalendarDays,
+  CircleSlash,
+  MapPin,
+} from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 
 import { buttonVariants } from "@/components/ui/button";
 
-import { formatDate, formatFee, type PublicIntake } from "@/lib/admissions";
+import {
+  availabilityMessage,
+  availabilityOf,
+  formatDate,
+  formatFee,
+  type PublicIntake,
+} from "@/lib/admissions";
 import { cn } from "@/lib/utils";
 import { panelVariants } from "@/components/layout/panel";
 import { Eyebrow } from "@/components/layout/eyebrow";
+import brushLessonPhoto from "@/public/academy/huzali-academy-brush-application-lesson.jpeg";
 
 /*
  * An intake taking applications, as the API reports it: edition, name,
@@ -87,10 +101,37 @@ export function IntakeCard({
 }
 
 /*
- * An intake as the Admissions page presents it: a cream panel (the site's
- * card colour) with the intake, its place and dates and one clear "Apply
- * now" on the left, and on white, each programme with its fees on the
- * right. Stacks on small screens, programmes below the button.
+ * Where an intake that can't be applied for stands: a clear notice, not a
+ * control. The brand tint for an opening date to look forward to, neutral
+ * once applications are full or closed.
+ */
+function AvailabilityNotice({ intake }: { intake: PublicIntake }) {
+  const message = availabilityMessage(intake);
+  if (!message) return null;
+  const upcoming = availabilityOf(intake) === "upcoming";
+  const Icon = upcoming ? CalendarClock : CircleSlash;
+  return (
+    <p
+      className={cn(
+        "mt-6 flex items-center gap-3 rounded-lg border px-4 py-3.5 text-lg leading-snug font-semibold sm:px-5 sm:text-xl",
+        upcoming
+          ? "border-primary/20 bg-secondary text-secondary-foreground"
+          : "border-border bg-muted text-foreground",
+      )}
+    >
+      <Icon aria-hidden="true" className="size-5 shrink-0 sm:size-6" />
+      {message}
+    </p>
+  );
+}
+
+/*
+ * An intake as the Admissions page presents it, whatever its availability:
+ * a cream card with a teaching photograph (the site's own, the same for
+ * every intake) filling its left side, or its top on small screens, then
+ * the intake, its place and dates, and its programmes on white. Only an open
+ * intake has "Apply now"; the others have the notice above. Fees are left
+ * out once nobody can apply.
  */
 export function IntakePanel({ intake }: { intake: PublicIntake }) {
   const place = [
@@ -101,16 +142,28 @@ export function IntakePanel({ intake }: { intake: PublicIntake }) {
     .filter(Boolean)
     .filter((v, i, all) => all.indexOf(v) === i)
     .join(", ");
+  const availability = availabilityOf(intake);
+  const mayApply = availability === "open" || availability === "upcoming";
   const headingId = `intake-${intake.slug}-title`;
   return (
     <article
       aria-labelledby={headingId}
       className={cn(
-        panelVariants({ padding: "spacious" }),
-        "grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-12",
+        panelVariants({ padding: "none" }),
+        "grid overflow-hidden lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]",
       )}
     >
-      <div className="flex flex-col">
+      <div className="relative aspect-3/2 sm:aspect-2/1 lg:aspect-auto lg:min-h-96">
+        <Image
+          src={brushLessonPhoto}
+          alt="A Huzali Academy instructor works on a student’s face with a brush, a makeup case open in front of them."
+          fill
+          sizes="(min-width: 1440px) 567px, (min-width: 1024px) 42vw, 100vw"
+          className="object-cover object-[40%_40%]"
+        />
+      </div>
+
+      <div className="flex flex-col p-6 sm:p-8 lg:p-10">
         <Eyebrow>{intake.edition}</Eyebrow>
         <h3
           id={headingId}
@@ -118,7 +171,7 @@ export function IntakePanel({ intake }: { intake: PublicIntake }) {
         >
           {intake.name}
         </h3>
-        <ul className="mt-5 flex flex-col gap-2.5 text-base text-muted-foreground">
+        <ul className="mt-4 flex flex-col gap-x-8 gap-y-2.5 text-base text-muted-foreground sm:flex-row sm:flex-wrap">
           <li className="flex items-start gap-2.5">
             <MapPin
               aria-hidden="true"
@@ -126,70 +179,83 @@ export function IntakePanel({ intake }: { intake: PublicIntake }) {
             />
             {place}
           </li>
-          <li className="flex items-start gap-2.5">
-            <CalendarDays
-              aria-hidden="true"
-              className="mt-1 size-4 shrink-0 text-primary-hover"
-            />
-            <span>
-              Applications close{" "}
-              <span className="font-semibold text-foreground">
-                {formatDate(intake.applications.closesOn)}
+          {mayApply ? (
+            <li className="flex items-start gap-2.5">
+              <CalendarDays
+                aria-hidden="true"
+                className="mt-1 size-4 shrink-0 text-primary-hover"
+              />
+              <span>
+                Applications close{" "}
+                <span className="font-semibold text-foreground">
+                  {formatDate(intake.applications.closesOn)}
+                </span>
               </span>
-            </span>
-          </li>
-        </ul>
-        <Link
-          href={`/apply?intake=${encodeURIComponent(intake.slug)}`}
-          className={cn(
-            buttonVariants({ size: "cta" }),
-            "mt-8 w-full sm:w-auto sm:self-start",
-          )}
-        >
-          Apply now
-          <ArrowRight aria-hidden="true" />
-        </Link>
-      </div>
-
-      <div className={panelVariants({ tone: "plain" })}>
-        <Eyebrow>
-          {intake.programmes.length === 1 ? "Programme" : "Programmes"}
-        </Eyebrow>
-        <ul className="mt-2 divide-y divide-border">
-          {intake.programmes.map((programme) => (
-            <li
-              key={programme.slug}
-              className="flex flex-col gap-3 py-4 first:pt-3 last:pb-0"
-            >
-              <div>
-                <p className="font-heading text-xl font-semibold tracking-tight text-foreground">
-                  {programme.name}
-                </p>
-                {programme.summary ? (
-                  <p className="mt-1 text-sm leading-relaxed text-pretty text-muted-foreground">
-                    {programme.summary}
-                  </p>
-                ) : null}
-              </div>
-              <dl className="flex flex-wrap gap-x-8 gap-y-2 text-sm">
-                <div>
-                  <dt className="text-muted-foreground">Registration fee</dt>
-                  <dd className="font-semibold text-foreground">
-                    {formatFee(programme.registrationFee)}
-                  </dd>
-                </div>
-                {programme.tuitionFee ? (
-                  <div>
-                    <dt className="text-muted-foreground">Tuition</dt>
-                    <dd className="font-semibold text-foreground">
-                      {formatFee(programme.tuitionFee)}
-                    </dd>
-                  </div>
-                ) : null}
-              </dl>
             </li>
-          ))}
+          ) : null}
         </ul>
+
+        <AvailabilityNotice intake={intake} />
+
+        {intake.programmes.length > 0 ? (
+          <div className={cn(panelVariants({ tone: "plain" }), "mt-6")}>
+            <Eyebrow>
+              {intake.programmes.length === 1 ? "Programme" : "Programmes"}
+            </Eyebrow>
+            <ul className="mt-2 divide-y divide-border">
+              {intake.programmes.map((programme) => (
+                <li
+                  key={programme.slug}
+                  className="flex flex-col gap-3 py-4 first:pt-3 last:pb-0"
+                >
+                  <div>
+                    <p className="font-heading text-xl font-semibold tracking-tight text-foreground">
+                      {programme.name}
+                    </p>
+                    {programme.summary ? (
+                      <p className="mt-1 text-sm leading-relaxed text-pretty text-muted-foreground">
+                        {programme.summary}
+                      </p>
+                    ) : null}
+                  </div>
+                  {mayApply ? (
+                    <dl className="flex flex-wrap gap-x-8 gap-y-2 text-sm">
+                      <div>
+                        <dt className="text-muted-foreground">
+                          Registration fee
+                        </dt>
+                        <dd className="font-semibold text-foreground">
+                          {formatFee(programme.registrationFee)}
+                        </dd>
+                      </div>
+                      {programme.tuitionFee ? (
+                        <div>
+                          <dt className="text-muted-foreground">Tuition</dt>
+                          <dd className="font-semibold text-foreground">
+                            {formatFee(programme.tuitionFee)}
+                          </dd>
+                        </div>
+                      ) : null}
+                    </dl>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+
+        {availability === "open" ? (
+          <Link
+            href={`/apply?intake=${encodeURIComponent(intake.slug)}`}
+            className={cn(
+              buttonVariants({ size: "cta" }),
+              "mt-6 w-full sm:w-auto sm:self-start",
+            )}
+          >
+            Apply now
+            <ArrowRight aria-hidden="true" />
+          </Link>
+        ) : null}
       </div>
     </article>
   );

@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { count, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { publishIntake, updateOffering } from "@/modules/academy/intakes";
+import { publishIntake, transitionIntake, updateOffering } from "@/modules/academy/intakes";
 import type { AdminContext } from "@/auth/admin-context";
 import { suspendAdmin } from "@/modules/administrators/admins";
 import { inviteAdmin } from "@/modules/administrators/invitations";
@@ -160,6 +160,27 @@ describe.skipIf(!testDatabaseUrl)("real PostgreSQL concurrency", () => {
       .from(schema.enrollments)
       .where(eq(schema.enrollments.trainingClassId, small.id));
     expect(n).toBe(2);
+  });
+
+  it("accepts no application once staff close the intake, however they race", async () => {
+    const before = (await db.select({ n: count() }).from(schema.applications))[0].n;
+    const attempts = Array.from({ length: 12 }, () => submitApplication(publicCtx(), form()));
+    const [closed, ...results] = await Promise.allSettled([
+      transitionIntake(ctx, setup.intake.id, "closed"),
+      ...attempts,
+    ]);
+    expect(closed.status).toBe("fulfilled");
+    const accepted = results.filter((r) => r.status === "fulfilled").length;
+    expect(results.map(codeOf).every((c) => c === "ok" || c === "conflict")).toBe(true);
+    const total = async () => (await db.select({ n: count() }).from(schema.applications))[0].n;
+    expect(await total()).toBe(before + accepted);
+    // Closed is committed: every later submission is refused.
+    const late = await Promise.allSettled(
+      Array.from({ length: 5 }, () => submitApplication(publicCtx(), form())),
+    );
+    expect(late.map(codeOf)).toEqual(Array(5).fill("conflict"));
+    expect(await total()).toBe(before + accepted);
+    await transitionIntake(ctx, setup.intake.id, "published");
   });
 
   it("records a verified payment once, however many verifications race (mocked Paystack)", async () => {

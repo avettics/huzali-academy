@@ -78,7 +78,7 @@ export function IntakesPage() {
     <Page>
       <PageHeader
         title="Intakes"
-        description="Each intake takes applications for its programmes between its dates, once published. Only published intakes inside their dates appear on the Academy website."
+        description="Each intake takes applications for its programmes between its dates, once published. Published and closed intakes appear on the Academy website; drafts, suspended and cancelled ones don't."
         actions={
           <Button onClick={() => setCreating(true)}>
             <PlusIcon data-icon="inline-start" />

@@ -96,9 +96,9 @@ describe.skipIf(!testDatabaseUrl)("operational workflow on real PostgreSQL", () 
       "https://academy.example.test/privacy",
     );
 
-    expect(await getPublicIntake(db, "workflow-intake", during)).toBeNull(); // draft is private
+    expect(await getPublicIntake(db, "workflow-intake", { now: during })).toBeNull(); // draft is private
     await publishIntake(admin, intake.id);
-    const published = await getPublicIntake(db, "workflow-intake", during);
+    const published = await getPublicIntake(db, "workflow-intake", { now: during });
     expect(published?.programmes[0].registrationFee).toEqual({
       amountMinor: 150_000,
       currency: "KES",
@@ -202,7 +202,7 @@ describe.skipIf(!testDatabaseUrl)("operational workflow on real PostgreSQL", () 
     await enrollApplicant(admin, { applicationId: others[0] });
     await expectCode(enrollApplicant(admin, { applicationId: others[1] }), "conflict"); // programme full
     // Full: no longer taking applications, so the intake leaves the website.
-    expect(await getPublicIntake(db, "workflow-intake", during)).toBeNull();
+    expect(await getPublicIntake(db, "workflow-intake", { now: during })).toBeNull();
 
     // Audit: every step recorded, in order, without personal data.
     const audit = await db.select().from(schema.auditEvents).orderBy(asc(schema.auditEvents.id));

@@ -15,9 +15,11 @@ import { Reveal } from "@/components/motion/reveal";
 import { Stagger, StaggerItem } from "@/components/motion/stagger";
 import { buttonVariants } from "@/components/ui/button";
 import {
-  getActiveIntake,
-  getActiveIntakes,
+  availabilityMessage,
+  availabilityOf,
   getApplicationForm,
+  getIntake,
+  getIntakes,
   type PublicIntake,
 } from "@/lib/admissions";
 import { onlineFeaturesEnabled } from "@/lib/api/client";
@@ -25,10 +27,11 @@ import { coursesIndexHref } from "@/lib/courses";
 import { cn } from "@/lib/utils";
 
 /*
- * Apply. Shows only intakes the API reports as taking applications now:
+ * Apply. Offers only intakes the API reports as taking applications now:
  * none (a clear message and Contact), one (its form straight away) or
- * several (a choice, then the form via ?intake=slug). A failed load says so
- * and is never presented as "no intakes".
+ * several (a choice, then the form via ?intake=slug). A link to an intake
+ * that is upcoming, full or closed says so, with the way back to
+ * Admissions. A failed load says so and is never presented as "no intakes".
  */
 
 export const metadata: Metadata = {
@@ -73,29 +76,43 @@ async function ApplyContent({
   const slug = typeof requested === "string" ? requested : undefined;
   const [form, intakes] = await Promise.all([
     getApplicationForm(),
-    getActiveIntakes(),
+    slug ? getIntake(slug) : getIntakes(),
   ]);
   if (!form.ok || !intakes.ok) return <Unavailable reason="error" />;
-  if (!form.data.available) return <Unavailable reason="closed" />;
 
-  if (slug) {
-    const one = await getActiveIntake(slug);
-    if (!one.ok) return <Unavailable reason="error" />;
-    if (!one.data) return <Unavailable reason="ended" />;
+  const found = [intakes.data].flat().filter((intake) => intake !== null);
+  const open = found.filter((intake) => availabilityOf(intake) === "open");
+  if (slug && found.length === 0) return <Unavailable reason="ended" />;
+  if (slug && open.length === 0) return <IntakeUnavailable intake={found[0]} />;
+  if (!form.data.available || open.length === 0) {
+    return <Unavailable reason="closed" />;
+  }
+  if (open.length === 1) {
     return (
-      <IntakeForm intake={one.data} privacyNotice={form.data.privacyNotice} />
+      <IntakeForm intake={open[0]} privacyNotice={form.data.privacyNotice} />
     );
   }
-  if (intakes.data.length === 0) return <Unavailable reason="closed" />;
-  if (intakes.data.length === 1) {
-    return (
-      <IntakeForm
-        intake={intakes.data[0]}
-        privacyNotice={form.data.privacyNotice}
+  return <IntakeChoice intakes={open} />;
+}
+
+/* A direct link to an intake that can't be applied for now: which one, where it stands, and the way back. */
+function IntakeUnavailable({ intake }: { intake: PublicIntake }) {
+  return (
+    <div className="text-center">
+      <SectionIntro
+        align="center"
+        eyebrow={intake.name}
+        title={availabilityMessage(intake)}
+        titleId="apply-unavailable-title"
+        description={
+          availabilityOf(intake) === "upcoming"
+            ? "Come back then to apply. See Admissions for its programmes and fees."
+            : "See Admissions for other intakes, or contact us to hear about the next one."
+        }
       />
-    );
-  }
-  return <IntakeChoice intakes={intakes.data} />;
+      <Actions href="/admissions" label="Back to Admissions" />
+    </div>
+  );
 }
 
 function IntakeForm({
@@ -138,8 +155,8 @@ function Unavailable({ reason }: { reason: "closed" | "ended" | "error" }) {
       text: "No intake is open right now. Contact us to hear about the next one.",
     },
     ended: {
-      title: "This intake is closed",
-      text: "Check for another open intake, or contact us.",
+      title: "This intake isn’t available",
+      text: "See Admissions for our intakes, or contact us.",
     },
     error: {
       title: "Intakes couldn’t load",
@@ -156,39 +173,39 @@ function Unavailable({ reason }: { reason: "closed" | "ended" | "error" }) {
           description={copy.text}
         />
       </div>
-      <Reveal
-        delay={2}
-        className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center sm:gap-4"
-      >
-        {reason === "ended" ? (
-          <Link
-            href="/apply"
-            className={cn(buttonVariants({ size: "cta" }), "w-full sm:w-auto")}
-          >
-            See open intakes
-            <ArrowRight aria-hidden="true" />
-          </Link>
-        ) : (
-          <Link
-            href={coursesIndexHref}
-            className={cn(buttonVariants({ size: "cta" }), "w-full sm:w-auto")}
-          >
-            Explore Courses
-            <ArrowRight aria-hidden="true" />
-          </Link>
-        )}
-        <Link
-          href="/contact"
-          className={cn(
-            buttonVariants({ variant: "outline", size: "cta" }),
-            "w-full sm:w-auto",
-          )}
-        >
-          Contact the Academy
-          <ArrowRight aria-hidden="true" />
-        </Link>
-      </Reveal>
+      {reason === "ended" ? (
+        <Actions href="/admissions" label="Back to Admissions" />
+      ) : (
+        <Actions href={coursesIndexHref} label="Explore Courses" />
+      )}
     </div>
+  );
+}
+
+function Actions({ href, label }: { href: string; label: string }) {
+  return (
+    <Reveal
+      delay={2}
+      className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center sm:gap-4"
+    >
+      <Link
+        href={href}
+        className={cn(buttonVariants({ size: "cta" }), "w-full sm:w-auto")}
+      >
+        {label}
+        <ArrowRight aria-hidden="true" />
+      </Link>
+      <Link
+        href="/contact"
+        className={cn(
+          buttonVariants({ variant: "outline", size: "cta" }),
+          "w-full sm:w-auto",
+        )}
+      >
+        Contact the Academy
+        <ArrowRight aria-hidden="true" />
+      </Link>
+    </Reveal>
   );
 }
 

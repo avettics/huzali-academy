@@ -73,31 +73,35 @@ describe("Eastleigh intake configured through the services", () => {
   });
 
   it("keeps drafts off the public website", async () => {
-    expect(await listPublicIntakes(db, during)).toEqual([]);
-    expect(await getPublicIntake(db, "eastleigh-intake", during)).toBeNull();
+    expect(await listPublicIntakes(db, { now: during })).toEqual([]);
+    expect(await getPublicIntake(db, "eastleigh-intake", { now: during })).toBeNull();
   });
 
   it("publishes, then lists the intake only within its dates, by the server's clock", async () => {
     await publishIntake(ctx, setup.intake.id);
-    const before = await getPublicIntake(db, "eastleigh-intake", new Date("2026-12-13T20:59:59Z"));
-    const open = await getPublicIntake(db, "eastleigh-intake", new Date("2026-12-13T21:00:00Z"));
-    const lastMoment = await getPublicIntake(
-      db,
-      "eastleigh-intake",
-      new Date("2027-01-31T20:59:59Z"),
-    );
-    const after = await getPublicIntake(db, "eastleigh-intake", new Date("2027-01-31T21:00:00Z"));
+    const before = await getPublicIntake(db, "eastleigh-intake", {
+      now: new Date("2026-12-13T20:59:59Z"),
+    });
+    const open = await getPublicIntake(db, "eastleigh-intake", {
+      now: new Date("2026-12-13T21:00:00Z"),
+    });
+    const lastMoment = await getPublicIntake(db, "eastleigh-intake", {
+      now: new Date("2027-01-31T20:59:59Z"),
+    });
+    const after = await getPublicIntake(db, "eastleigh-intake", {
+      now: new Date("2027-01-31T21:00:00Z"),
+    });
     expect([before, open, lastMoment, after].map((i) => i?.slug ?? null)).toEqual([
       null,
       "eastleigh-intake",
       "eastleigh-intake",
       null,
     ]);
-    expect(await listPublicIntakes(db, new Date("2027-01-31T21:00:00Z"))).toEqual([]);
+    expect(await listPublicIntakes(db, { now: new Date("2027-01-31T21:00:00Z") })).toEqual([]);
   });
 
   it("exposes only approved public fields, with tuition not yet determined", async () => {
-    const intake = await getPublicIntake(db, "eastleigh-intake", during);
+    const intake = await getPublicIntake(db, "eastleigh-intake", { now: during });
     expect(intake).toEqual({
       slug: "eastleigh-intake",
       name: "Eastleigh Intake",
@@ -145,7 +149,7 @@ describe("Eastleigh intake configured through the services", () => {
     ]);
     await withdrawFee(ctx, changed.id);
     expect(
-      (await getPublicIntake(db, "eastleigh-intake", during))?.programmes[0].tuitionFee,
+      (await getPublicIntake(db, "eastleigh-intake", { now: during }))?.programmes[0].tuitionFee,
     ).toBeNull();
   });
 
@@ -185,7 +189,7 @@ describe("Eastleigh intake configured through the services", () => {
       trainingClassId: setup.trainingClass.id,
       status: "active",
     });
-    expect(await getPublicIntake(db, "eastleigh-intake", during)).toBeNull();
+    expect(await getPublicIntake(db, "eastleigh-intake", { now: during })).toBeNull();
     await updateIntakeSettings(ctx, setup.intake.id, { capacity: null });
     expect(await errorCode(updateOffering(ctx, setup.offering.id, { capacity: 0 }))).toBe(
       "validation_failed",
@@ -253,10 +257,10 @@ describe("Eastleigh intake configured through the services", () => {
       "validation_failed",
     );
     await suspendIntake(ctx, setup.intake.id);
-    expect(await getPublicIntake(db, "eastleigh-intake", during)).toBeNull();
+    expect(await getPublicIntake(db, "eastleigh-intake", { now: during })).toBeNull();
     await publishIntake(ctx, setup.intake.id);
     await closeIntake(ctx, setup.intake.id);
-    expect(await getPublicIntake(db, "eastleigh-intake", during)).toBeNull();
+    expect(await getPublicIntake(db, "eastleigh-intake", { now: during })).toBeNull();
     expect(await errorCode(suspendIntake(ctx, setup.intake.id))).toBe("invalid_transition");
     await publishIntake(ctx, setup.intake.id);
     expect(await errorCode(removeOffering(ctx, setup.offering.id))).toBe("conflict");
@@ -264,7 +268,7 @@ describe("Eastleigh intake configured through the services", () => {
     expect(await errorCode(archiveProgramme(ctx, setup.programme.id))).toBe("conflict");
 
     await cancelIntake(ctx, setup.intake.id);
-    expect(await getPublicIntake(db, "eastleigh-intake", during)).toBeNull();
+    expect(await getPublicIntake(db, "eastleigh-intake", { now: during })).toBeNull();
     expect(await errorCode(publishIntake(ctx, setup.intake.id))).toBe("invalid_transition");
     expect(await errorCode(updateIntakeSettings(ctx, setup.intake.id, { name: "Renamed" }))).toBe(
       "conflict",

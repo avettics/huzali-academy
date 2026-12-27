@@ -479,7 +479,9 @@ describe("online payments (mocked Paystack)", () => {
       token,
     );
     expect(view.payment).toMatchObject({ state: "unpaid", canPay: false, unavailable: true });
-    expect((await listPublicIntakes(db, during)).map((i) => i.slug)).toContain("eastleigh-intake");
+    expect((await listPublicIntakes(db, { now: during })).map((i) => i.slug)).toContain(
+      "eastleigh-intake",
+    );
     await updateSetting(admin, "payments.checkoutPaused", false);
     // Payment initiation is rate-limited per client.
     await updateSetting(admin, "rateLimits.paymentSubmissions", { limit: 1, windowMinutes: 60 });

@@ -117,7 +117,7 @@ describe("Academy workflow over HTTP", () => {
     expect(published.status, JSON.stringify(published.body)).toBe(200);
 
     const list = await pub("GET", "/intakes");
-    expect(list.headers["cache-control"]).toBe("public, max-age=60");
+    expect(list.headers["cache-control"]).toBe("no-store");
     expect(list.body!.data).toHaveLength(1);
     expect(list.body!.data[0]).toMatchObject({
       slug: "eastleigh-intake",
@@ -211,6 +211,46 @@ describe("Academy workflow over HTTP", () => {
     // Removed: reference-and-phone lookups and applicant payment reports.
     expect((await pub("POST", "/applications/status", {})).status).toBe(404);
     expect((await pub("POST", "/payments", {})).status).toBe(404);
+  });
+
+  it("shows unavailable intakes only when asked, uncached, and refuses their applications", async () => {
+    const list = (query = "") => pub("GET", `/intakes${query}`);
+    const one = (query = "") => pub("GET", `/intakes/eastleigh-intake${query}`);
+    const plain = await list();
+    expect(plain.headers["cache-control"]).toBe("no-store");
+    expect(plain.body!.data).toHaveLength(1);
+    expect(plain.body!.data[0]).not.toHaveProperty("availability");
+    const all = await list("?include=all");
+    expect(all.headers["cache-control"]).toBe("no-store");
+    expect(all.body!.data).toEqual([{ ...plain.body!.data[0], availability: "open" }]);
+    expect((await list("?include=drafts")).status).toBe(400);
+    expect((await list("?utm_source=x")).status).toBe(200);
+
+    // A form loaded while the intake was open is sent after its last day.
+    const form = {
+      submissionKey: randomUUID(),
+      intakeSlug: "eastleigh-intake",
+      programmeSlug: "test-programme",
+      fullName: "Late Applicant",
+      phone: "0712 345 679",
+      email: "late@example.test",
+      privacyNoticeVersion: NOTICE,
+      privacyAcknowledged: true,
+    };
+    const now = new Date();
+    for (const [at, availability] of [
+      ["2026-12-13T20:59:59Z", "upcoming"],
+      ["2027-01-31T21:00:00Z", "closed"],
+    ]) {
+      vi.setSystemTime(new Date(at));
+      expect((await list()).body!.data).toEqual([]);
+      expect((await one()).status).toBe(404);
+      expect((await one("?include=all")).body!.data.availability).toBe(availability);
+      const refused = await pub("POST", "/applications", form, "203.0.113.77");
+      expect(refused.status).toBe(409);
+      expect(refused.body!.error.details).toEqual({ reason: "not_open" });
+    }
+    vi.setSystemTime(now);
   });
 
   it("lets an administrator review, accept and enrol once paid", async () => {
