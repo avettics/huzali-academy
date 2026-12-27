@@ -90,11 +90,14 @@ export default function ContactPage() {
               <Reveal
                 as="ul"
                 delay={3}
-                className="mt-8 flex flex-col gap-2 border-t border-border pt-6"
+                className="mt-8 flex flex-wrap gap-x-2 gap-y-2 border-t border-border pt-6 min-[380px]:gap-x-6 sm:gap-x-8"
               >
                 {pointers.map(({ label, href }) => (
                   <li key={href}>
-                    <Link href={href} className={arrowLinkClassName}>
+                    <Link
+                      href={href}
+                      className={cn(arrowLinkClassName, "max-[379px]:text-sm")}
+                    >
                       {label}
                       <ArrowUpRight className="size-4" aria-hidden="true" />
                     </Link>

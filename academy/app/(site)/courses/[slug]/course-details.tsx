@@ -63,14 +63,15 @@ export async function CourseHeader({ params }: CourseParams) {
 
 /*
  * The course's panel: a wallpaper of its own tools in the Page Header's
- * line art and surface. A short band when stacked; from `lg` it runs the
- * full height of the course information beside it. Decorative.
+ * line art and surface. Not shown on phones; a short band on tablets; from
+ * `lg` it runs the full height of the course information beside it.
+ * Decorative.
  */
 function CoursePanel({ slug }: { slug: string }) {
   return (
     <div
       aria-hidden="true"
-      className="relative h-48 overflow-hidden rounded-xl bg-surface-alt sm:h-64 lg:h-full"
+      className="relative hidden overflow-hidden rounded-xl bg-surface-alt sm:block sm:h-64 lg:h-full"
     >
       <ArtworkPattern artwork={courseArtwork[slug] ?? "beauty"} />
     </div>
