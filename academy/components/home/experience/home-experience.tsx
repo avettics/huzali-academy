@@ -22,19 +22,19 @@ const pillars: Pillar[] = [
   {
     title: "Practical Skills",
     description:
-      "Hands-on beauty training that develops techniques, creativity and confidence through practice.",
+      "Hands-on beauty training that builds technique, creativity and confidence through practice.",
     icon: Brush,
   },
   {
     title: "Professional Development",
     description:
-      "Building professionalism, communication, customer care and confidence.",
+      "Building professionalism, communication, customer care and confidence with clients.",
     icon: Handshake,
   },
   {
     title: "Entrepreneurship",
     description:
-      "Developing the business mindset needed to turn beauty skills into income-generating opportunities.",
+      "Developing the business mindset to turn beauty skills into income-generating opportunities.",
     icon: BriefcaseBusiness,
   },
   {

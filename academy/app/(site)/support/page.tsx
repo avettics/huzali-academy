@@ -8,16 +8,16 @@ import { Section } from "@/components/layout/section";
 import { SectionIntro } from "@/components/layout/section-intro";
 import { Reveal } from "@/components/motion/reveal";
 import { SupportContribution } from "@/components/support/support-contribution";
-import { impact } from "@/lib/impact";
 import { missionStatement } from "@/lib/mission";
 import { cn } from "@/lib/utils";
 
 /*
  * Support the Academy: always public, whatever online payment availability.
- * Why support (the approved mission and the verified impact), then how to
- * support, with the contribution panel. Everything but the panel's form is
- * static, so the page stays up if the API is down; the panel streams in
- * the form only when online contributions are on.
+ * Why support (the approved mission, then the verified impact panel, which
+ * states the figure once), then how to support, with the contribution
+ * panel. Everything but the panel's form is static, so the page stays up if
+ * the API is down; the panel streams in the form only when online
+ * contributions are on.
  */
 
 const description =
@@ -51,13 +51,6 @@ export default function SupportPage() {
             titleId="support-why-title"
             description={missionStatement}
           />
-          <Reveal
-            as="p"
-            delay={1}
-            className="mx-auto mt-6 max-w-2xl text-center text-base leading-relaxed text-pretty text-muted-foreground sm:text-lg"
-          >
-            {impact.summary}
-          </Reveal>
           <ImpactPanel className="mx-auto mt-10 max-w-4xl lg:mt-12" />
         </Container>
       </Section>
@@ -73,7 +66,7 @@ export default function SupportPage() {
             eyebrow="Support Our Work"
             title="Help us reach more girls."
             titleId="support-how-title"
-            description="Your support helps girls and young women gain practical skills, confidence and a path to their own income as we prepare for our third edition."
+            description="Your support helps girls and young women gain practical skills, confidence and a path to their own income."
           />
           <Reveal
             delay={1}

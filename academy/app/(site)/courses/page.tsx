@@ -27,7 +27,7 @@ export default function CoursesPage() {
       <Section spacing="compact" className="pb-0 sm:pb-0 lg:pb-0">
         <Container>
           {/* Cards sit directly under the page h1, so their titles are h2s. */}
-          <CourseGrid courses={courses} headingLevel={2} eagerCount={3} />
+          <CourseGrid courses={courses} headingLevel={2} />
         </Container>
       </Section>
     </>

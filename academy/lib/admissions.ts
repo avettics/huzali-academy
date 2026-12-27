@@ -73,7 +73,7 @@ export async function getApplicationForm(): Promise<Loaded<ApplicationForm>> {
   }
 }
 
-/* "KSh 9,999" from minor units, using the currency's own decimals. */
+/* "KES 9,999" from minor units, using the currency's own decimals. */
 export function formatFee(fee: { amountMinor: number; currency: string }) {
   const digits =
     new Intl.NumberFormat("en-KE", {
@@ -85,7 +85,8 @@ export function formatFee(fee: { amountMinor: number; currency: string }) {
     minimumFractionDigits: Number.isInteger(amount) ? 0 : digits,
     maximumFractionDigits: digits,
   }).format(amount);
-  return fee.currency === "KES" ? `KSh ${number}` : `${fee.currency} ${number}`;
+  // A non-breaking space keeps the code and the amount on one line.
+  return `${fee.currency}\u00a0${number}`;
 }
 
 /* "31 January 2027" for an ISO calendar date (no time zone shift). */

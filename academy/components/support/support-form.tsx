@@ -1,14 +1,9 @@
 "use client";
 
-import {
-  ArrowRight,
-  CircleAlert,
-  CircleCheck,
-  LoaderCircle,
-  Lock,
-} from "lucide-react";
+import { ArrowRight, CircleAlert, LoaderCircle, Lock } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
+import { Tick } from "@/components/layout/tick";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -39,10 +34,11 @@ import {
 
 type Fields = "fullName" | "email" | "amount" | "privacyAcknowledged";
 type Errors = Partial<Record<Fields, string>>;
+// The order the fields appear in, so focus goes to the first visible error.
 const FIELD_ORDER: Fields[] = [
+  "amount",
   "fullName",
   "email",
-  "amount",
   "privacyAcknowledged",
 ];
 const CUSTOM = "custom";
@@ -123,12 +119,9 @@ export function SupportForm({
   if (!settings.available || !settings.privacyNotice) return unavailable;
   return (
     <>
-      <h3 className="font-heading text-2xl leading-tight font-semibold tracking-tight text-balance text-foreground">
+      <h3 className="mb-6 font-heading text-2xl leading-tight font-semibold tracking-tight text-balance text-foreground">
         Make a contribution
       </h3>
-      <p className="mt-2 mb-8 text-base leading-relaxed text-pretty text-muted-foreground">
-        Your contribution helps girls and young women train at the Academy.
-      </p>
       <ContributionForm
         id={id}
         settings={settings}
@@ -151,6 +144,9 @@ function ContributionForm({
   const [choice, setChoice] = useState<string>(
     presets.length ? String(presets[0]) : CUSTOM,
   );
+  // Mirrors the custom amount box, for the button label only; the
+  // submission still reads the form.
+  const [customAmount, setCustomAmount] = useState("");
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -160,6 +156,18 @@ function ContributionForm({
   const min = settings.minimumMinor / 100;
   const max = settings.maximumMinor / 100;
   const limits = `${formatShillings(settings.minimumMinor, settings.currency)} to ${formatShillings(settings.maximumMinor, settings.currency)}`;
+
+  // The amount the button names: the chosen preset, or a custom amount once
+  // it is a whole number within the limits; otherwise none.
+  const selected =
+    choice === CUSTOM ? Number(customAmount.trim()) : Number(choice) / 100;
+  const label =
+    (choice !== CUSTOM || customAmount.trim() !== "") &&
+    Number.isInteger(selected) &&
+    selected >= min &&
+    selected <= max
+      ? `Contribute ${formatShillings(selected * 100, settings.currency)}`
+      : "Contribute";
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -279,13 +287,13 @@ function ContributionForm({
         <FieldSet data-invalid={invalid("amount")}>
           <FieldLegend>Amount</FieldLegend>
           <FieldDescription id={`${id}-amount-help`}>
-            Choose an amount or enter your own, from {limits}.
+            Choose an amount or enter your own.
           </FieldDescription>
           <RadioGroup
             value={choice}
             onValueChange={(value) => setChoice(String(value))}
             aria-describedby={describedBy("amount", `${id}-amount-help`)}
-            className="grid grid-cols-2 gap-3 sm:grid-cols-3"
+            className="grid grid-cols-2 gap-3 sm:grid-cols-4"
           >
             {presets.map((amount) => (
               <FieldLabel
@@ -311,7 +319,7 @@ function ContributionForm({
             ))}
             <FieldLabel
               htmlFor={`${id}-amount-${CUSTOM}`}
-              className="rounded-lg bg-background"
+              className="col-span-full rounded-lg bg-background"
             >
               <Field orientation="horizontal" className="min-h-11">
                 <RadioGroupItem
@@ -343,10 +351,15 @@ function ContributionForm({
                 max={max}
                 step={1}
                 autoFocus
+                value={customAmount}
+                onChange={(event) => setCustomAmount(event.target.value)}
                 aria-invalid={invalid("amount")}
-                aria-describedby={describedBy("amount", `${id}-amount-help`)}
+                aria-describedby={describedBy("amount", `${id}-custom-help`)}
                 className="h-11 bg-background sm:max-w-60"
               />
+              <FieldDescription id={`${id}-custom-help`}>
+                From {limits}.
+              </FieldDescription>
             </Field>
           ) : null}
           {error("amount")}
@@ -449,7 +462,7 @@ function ContributionForm({
             ) : (
               <>
                 <Lock aria-hidden="true" />
-                Pay securely
+                {label}
               </>
             )}
           </Button>
@@ -478,7 +491,7 @@ function Outcome({
       : null;
   const content = {
     succeeded: {
-      icon: <CircleCheck aria-hidden="true" className="text-primary" />,
+      icon: <Tick className="size-6" />,
       title: "Thank you for your support.",
       text: `Your contribution${amount ? ` of ${amount}` : ""} has been received.`,
       action: "Make another contribution",

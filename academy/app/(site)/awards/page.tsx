@@ -1,11 +1,7 @@
 import type { Metadata } from "next";
-import { Award } from "lucide-react";
 
-import { Container } from "@/components/layout/container";
+import { ComingSoon } from "@/components/layout/coming-soon";
 import { PageHeader } from "@/components/layout/page-header";
-import { Panel } from "@/components/layout/panel";
-import { Section } from "@/components/layout/section";
-import { Reveal } from "@/components/motion/reveal";
 
 /*
  * Our Awards. No award information has been confirmed yet, so the page says
@@ -30,30 +26,11 @@ export default function AwardsPage() {
         description="Recognition of the Academy’s work and the achievements it celebrates."
       />
 
-      <Section spacing="compact" aria-labelledby="awards-coming-soon-title">
-        <Container>
-          <Reveal className="mx-auto max-w-2xl">
-            <Panel
-              padding="spacious"
-              className="flex flex-col items-center gap-4 text-center"
-            >
-              <span className="flex size-12 items-center justify-center rounded-full bg-background text-primary ring-1 ring-border">
-                <Award aria-hidden="true" className="size-6" />
-              </span>
-              <h2
-                id="awards-coming-soon-title"
-                className="font-heading text-2xl font-semibold tracking-tight text-balance"
-              >
-                Awards will be shared here soon
-              </h2>
-              <p className="max-w-md text-base leading-relaxed text-pretty text-muted-foreground">
-                We’ll add the recognition Huzali Academy receives once the
-                details are confirmed.
-              </p>
-            </Panel>
-          </Reveal>
-        </Container>
-      </Section>
+      <ComingSoon
+        id="awards-coming-soon-title"
+        title="Awards coming soon"
+        description="Recognition and achievements earned by Huzali Academy will be shared here as they are confirmed."
+      />
     </>
   );
 }

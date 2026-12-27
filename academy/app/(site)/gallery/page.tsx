@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 
-import { PageBody } from "@/components/layout/page-body";
+import { ComingSoon } from "@/components/layout/coming-soon";
 import { PageHeader } from "@/components/layout/page-header";
 
 /*
- * Gallery: page foundation. Shared PageHeader plus a short, verified
- * introduction; the full page is still to be designed and written.
+ * Gallery: awaiting content. The page header, then the shared coming-soon
+ * notice (as on Our Awards) until the gallery is published.
  */
 
 const description =
@@ -24,12 +24,11 @@ export default function GalleryPage() {
         description="Moments from training and student life."
       />
 
-      <PageBody>
-        <p>
-          Our gallery is being prepared. Photographs from training sessions and
-          Academy life will be added here soon.
-        </p>
-      </PageBody>
+      <ComingSoon
+        id="gallery-coming-soon-title"
+        title="Gallery coming soon"
+        description="Photos and highlights from our training programmes, events and Academy experiences will be shared here soon."
+      />
     </>
   );
 }

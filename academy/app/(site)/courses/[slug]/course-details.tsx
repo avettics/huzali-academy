@@ -1,8 +1,8 @@
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, Check, ImageIcon } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
+import { Tick } from "@/components/layout/tick";
 import {
   CourseGrid,
   courseGridClassName,
@@ -12,12 +12,11 @@ import {
   type PageHeaderArtwork,
 } from "@/components/layout/page-header";
 import { navigationAction } from "@/components/layout/navigation";
+import { ArtworkPattern } from "@/components/layout/page-header-artwork";
 import { SectionIntro } from "@/components/layout/section-intro";
-import { ImageReveal } from "@/components/motion/image-reveal";
-import { imageZoom, imageZoomGroup } from "@/components/motion/image-zoom";
 import { Reveal } from "@/components/motion/reveal";
 import { buttonVariants } from "@/components/ui/button";
-import { courses, getCourse, type Course } from "@/lib/courses";
+import { courses, getCourse } from "@/lib/courses";
 import { cn } from "@/lib/utils";
 
 /*
@@ -62,55 +61,25 @@ export async function CourseHeader({ params }: CourseParams) {
   );
 }
 
-/* The photograph's frame, shared with the "to be added" area. */
-const photoFrame = "aspect-4/3 w-full rounded-xl sm:aspect-16/10 lg:aspect-4/5";
-
 /*
- * The course photograph (left from `lg`, first when stacked), or a neutral
- * area until an approved photograph of this discipline exists.
+ * The course's panel: a wallpaper of its own tools in the Page Header's
+ * line art and surface. A short band when stacked; from `lg` it runs the
+ * full height of the course information beside it. Decorative.
  */
-function CoursePhoto({ photo }: { photo: Course["photo"] }) {
-  if (!photo) {
-    return (
-      <div
-        className={cn(
-          "flex flex-col items-center justify-center gap-3 bg-muted p-6 text-center",
-          photoFrame,
-        )}
-      >
-        <ImageIcon
-          className="size-6 text-muted-foreground"
-          aria-hidden="true"
-        />
-        <p className="text-sm text-muted-foreground">
-          Course photo to be added
-        </p>
-      </div>
-    );
-  }
-
+function CoursePanel({ slug }: { slug: string }) {
   return (
-    <ImageReveal className={cn(imageZoomGroup, "relative", photoFrame)}>
-      <div className="absolute inset-0">
-        <Image
-          src={photo.src}
-          alt={photo.alt}
-          fill
-          loading="eager"
-          fetchPriority="high"
-          // A 3:2 photograph cropped to the frame's height, so it is wider
-          // than the frame itself.
-          sizes="(min-width: 1440px) 1140px, (min-width: 1024px) 76vw, 113vw"
-          className={cn("object-cover", photo.position, imageZoom)}
-        />
-      </div>
-    </ImageReveal>
+    <div
+      aria-hidden="true"
+      className="relative h-48 overflow-hidden rounded-xl bg-surface-alt sm:h-64 lg:h-full"
+    >
+      <ArtworkPattern artwork={courseArtwork[slug] ?? "beauty"} />
+    </div>
   );
 }
 
 /*
- * The main content: the course photograph beside the course information
- * (about 45 / 55 from `lg`, top-aligned; stacked below, photograph first).
+ * The main content: the course panel beside the course information
+ * (about 45 / 55 from `lg`, equal heights; stacked below, panel first).
  * The information column reads: About This Course, Apply Now, a rule, then
  * What you'll learn as a vertical checklist of the six approved areas.
  *
@@ -118,11 +87,11 @@ function CoursePhoto({ photo }: { photo: Course["photo"] }) {
  * yet); point it at the course's intake once Intakes exists.
  */
 export async function CourseContent({ params }: CourseParams) {
-  const { about, learningPoints, photo } = await findCourse(params);
+  const { slug, about, learningPoints } = await findCourse(params);
 
   return (
-    <div className="grid gap-y-10 lg:grid-cols-[minmax(0,9fr)_minmax(0,11fr)] lg:items-start lg:gap-x-12 xl:gap-x-16">
-      <CoursePhoto photo={photo} />
+    <div className="grid gap-y-10 lg:grid-cols-[minmax(0,9fr)_minmax(0,11fr)] lg:gap-x-12 xl:gap-x-16">
+      <CoursePanel slug={slug} />
 
       <div>
         <SectionIntro
@@ -158,7 +127,7 @@ export async function CourseContent({ params }: CourseParams) {
             <li key={point} className="flex items-start gap-3">
               {/* Centred on the first line of text. */}
               <span className="flex h-[1.625em] shrink-0 items-center text-base sm:text-lg">
-                <Check className="size-5 text-primary" aria-hidden="true" />
+                <Tick />
               </span>
               <span className="text-base leading-relaxed text-pretty text-foreground sm:text-lg">
                 {point}
@@ -182,7 +151,7 @@ export function MoreCoursesFallback() {
   return (
     <ul className={cn(courseGridClassName, "mt-8")} aria-hidden="true">
       {Array.from({ length: courses.length - 1 }, (_, index) => (
-        <li key={index} className="aspect-4/3 rounded-xl bg-primary/8" />
+        <li key={index} className="aspect-square rounded-xl bg-primary/8" />
       ))}
     </ul>
   );

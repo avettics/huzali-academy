@@ -7,11 +7,11 @@ export type SupportForm =
 export type SupportState =
   paths["/v1/public/academy/support/contributions/{reference}"]["get"]["responses"][200]["content"]["application/json"]["data"]["status"];
 
-/* "KSh 1,000" from minor units; support amounts are whole shillings. */
+/* "KES 1,000" from minor units; support amounts are whole shillings. */
 export function formatShillings(amountMinor: number, currency = "KES") {
-  return new Intl.NumberFormat("en-KE", {
-    style: "currency",
-    currency,
+  const number = new Intl.NumberFormat("en-KE", {
     maximumFractionDigits: 0,
   }).format(amountMinor / 100);
+  // A non-breaking space keeps the code and the amount on one line.
+  return `${currency}\u00a0${number}`;
 }

@@ -1,104 +1,128 @@
-import Image from "next/image";
-import { BookOpen, Palette, Wallet, type LucideIcon } from "lucide-react";
+import Image, { type StaticImageData } from "next/image";
 
+import { Tick } from "@/components/layout/tick";
 import { Container } from "@/components/layout/container";
 import { Section } from "@/components/layout/section";
 import { SectionIntro } from "@/components/layout/section-intro";
 import { ImageReveal } from "@/components/motion/image-reveal";
 import { imageZoom, imageZoomGroup } from "@/components/motion/image-zoom";
+import { Reveal } from "@/components/motion/reveal";
 import { Stagger, StaggerItem } from "@/components/motion/stagger";
-import { FeatureCard } from "@/components/layout/feature-card";
 import { cn } from "@/lib/utils";
-import groupTrainingSession from "@/public/academy/huzali-academy-group-training-table.jpeg";
+import eventGuestAddress from "@/public/academy/huzali-academy-event-guest-address.webp";
+import teamMakeupSession from "@/public/academy/huzali-beauty-world-team-makeup-session.webp";
 
-/*
- * A group training session: an instructor works with a student while
- * others follow around a shared table of makeup kits (approved,
- * 2026-11-28).
- */
-const photo = {
-  src: groupTrainingSession,
-  alt: "A Huzali Academy instructor demonstrates makeup on a seated student while other participants watch around a table of makeup kits.",
-  position: "object-[50%_15%]",
-};
-
-type ProgressionStep = {
-  step: string;
-  line: string;
-  icon: LucideIcon;
+type Photo = {
+  src: StaticImageData;
+  alt: string;
+  /** Crop focus within the frame. */
+  position: string;
 };
 
 /*
- * Huzali's progression, in order: exactly three stages, as approved. The
- * lines describe opportunity, never a promise of employment or income.
+ * Two Academy photographs, neither used elsewhere on the site: trainers at
+ * work in the studio, then a guest addressing an Academy event.
  */
-const progression: ProgressionStep[] = [
+const photos: [Photo, Photo] = [
   {
-    step: "Learn",
-    line: "Build practical beauty skills through hands-on training.",
-    icon: BookOpen,
+    src: teamMakeupSession,
+    alt: "Two Huzali trainers in Huzali Beauty World T-shirts apply eye makeup to a seated model in the studio.",
+    position: "object-[50%_30%]",
   },
   {
-    step: "Create",
-    line: "Develop creativity, confidence and professional ability.",
-    icon: Palette,
-  },
-  {
-    step: "Earn",
-    line: "Pursue income-generating opportunities and greater independence.",
-    icon: Wallet,
+    src: eventGuestAddress,
+    alt: "A guest addresses a Huzali Academy event in front of a Huzali Beauty World banner.",
+    position: "object-[38%_30%]",
   },
 ];
 
+/* Huzali's progression, in order: exactly three stages, as approved. */
+const progression = ["Learn", "Create", "Earn"];
+
 /*
- * Why Huzali: why the Academy exists, on white. Reads top to bottom:
- * left-aligned intro, one wide photograph (16:7 from `lg`, capped at 32rem
- * tall on wide screens), then the Learn → Create → Earn cards in a row
- * (stacked below `md`).
+ * Why Huzali: why the Academy exists, on white, as an editorial spread
+ * rather than another row of cards (the sections either side are cards).
+ * The intro and one supporting sentence, then Learn → Create → Earn as one
+ * straight row of ticks, beside a staggered pair of photographs (the
+ * second set lower). From 1400px the text sets the height: the first
+ * photograph starts level with the eyebrow and the second ends level with
+ * the ticks, so both sides balance with no empty space. Narrower: the
+ * text, then the pair in 4:5 frames.
  */
 export function WhyHuzali() {
   return (
     <Section spacing="compact" aria-labelledby="why-huzali-title">
       <Container>
-        <SectionIntro
-          eyebrow="Why Huzali"
-          title="More than beauty. A pathway to independence."
-          titleId="why-huzali-title"
-          description="Equipping girls and young women with the skills and confidence to pursue meaningful opportunities."
-        />
-
-        <ImageReveal
-          className={cn(
-            imageZoomGroup,
-            "relative mt-10 aspect-4/3 w-full rounded-xl sm:aspect-video lg:mt-12 lg:aspect-16/7 lg:max-h-128",
-          )}
-        >
-          <div className="absolute inset-0">
-            <Image
-              src={photo.src}
-              alt={photo.alt}
-              fill
-              sizes="(min-width: 1440px) 1360px, 100vw"
-              className={cn("object-cover", photo.position, imageZoom)}
-            />
-          </div>
-        </ImageReveal>
-
-        {/* Informational, not interactive: no hover, cursor or link. */}
-        <Stagger
-          as="ol"
-          className="mt-6 grid gap-4 md:grid-cols-3 lg:mt-8 lg:gap-6"
-        >
-          {progression.map(({ step, line, icon: Icon }) => (
-            <StaggerItem as="li" key={step}>
-              <FeatureCard
-                icon={<Icon aria-hidden="true" />}
-                title={step}
-                description={line}
+        <div className="grid gap-10 min-[1400px]:grid-cols-2 min-[1400px]:gap-16">
+          <div className="flex flex-col gap-8">
+            <div>
+              <SectionIntro
+                eyebrow="Why Huzali"
+                title={
+                  <>
+                    More than beauty.{" "}
+                    <span className="whitespace-nowrap">A pathway</span> to
+                    independence.
+                  </>
+                }
+                titleId="why-huzali-title"
+                description="Equipping girls and young women with the skills and confidence to pursue meaningful opportunities."
               />
-            </StaggerItem>
-          ))}
-        </Stagger>
+              <Reveal
+                as="p"
+                delay={2}
+                className="mt-4 max-w-2xl text-base leading-relaxed text-pretty text-muted-foreground sm:text-lg"
+              >
+                Through practical, hands-on training, every student turns her
+                creativity into skills she can build on.
+              </Reveal>
+            </div>
+
+            {/* Informational, not interactive: no hover, cursor or link. */}
+            <Stagger
+              as="ol"
+              aria-label="Our pathway"
+              className="flex flex-wrap items-center gap-x-5 gap-y-3 sm:gap-x-8"
+            >
+              {progression.map((step) => (
+                <StaggerItem
+                  as="li"
+                  key={step}
+                  className="flex items-center gap-2.5 sm:gap-3"
+                >
+                  <Tick className="sm:size-6" />
+                  <span className="font-heading text-lg font-semibold tracking-tight text-foreground sm:text-2xl">
+                    {step}
+                  </span>
+                </StaggerItem>
+              ))}
+            </Stagger>
+          </div>
+
+          <div className="grid grid-cols-2 items-start gap-4 sm:max-w-2xl min-[1400px]:h-full min-[1400px]:max-w-none">
+            {photos.map((photo, index) => (
+              <ImageReveal
+                key={photo.alt}
+                delay={index === 0 ? 0 : 2}
+                className={cn(
+                  imageZoomGroup,
+                  "relative aspect-4/5 w-full overflow-hidden rounded-xl min-[1400px]:aspect-auto min-[1400px]:h-[calc(100%-3rem)]",
+                  index === 1 && "mt-8 sm:mt-12",
+                )}
+              >
+                <div className="absolute inset-0">
+                  <Image
+                    src={photo.src}
+                    alt={photo.alt}
+                    fill
+                    sizes="(min-width: 1400px) 320px, 50vw"
+                    className={cn("object-cover", photo.position, imageZoom)}
+                  />
+                </div>
+              </ImageReveal>
+            ))}
+          </div>
+        </div>
       </Container>
     </Section>
   );

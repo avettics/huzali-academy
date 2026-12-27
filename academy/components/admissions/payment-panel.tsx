@@ -1,8 +1,9 @@
 "use client";
 
-import { ArrowRight, CircleCheck, LoaderCircle } from "lucide-react";
+import { ArrowRight, LoaderCircle } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+import { Tick } from "@/components/layout/tick";
 import { Button } from "@/components/ui/button";
 import { formatFee, type ApplicantView } from "@/lib/admissions";
 import { api } from "@/lib/api/client";
@@ -112,10 +113,7 @@ export function PaymentPanel({
   if (payment.state === "paid") {
     return (
       <Notice>
-        <CircleCheck
-          aria-hidden="true"
-          className="mt-0.5 size-5 shrink-0 text-primary"
-        />
+        <Tick className="mt-0.5" />
         <p>
           Registration fee of {formatFee(fee)} received. Thank you, we’ll
           contact you about next steps.

@@ -25,42 +25,50 @@ export type PartnerCategory = {
 export const partnerCategories: PartnerCategory[] = [
   {
     title: "NGOs & CBOs",
-    description: "Beneficiary mobilisation and targeted access.",
+    description:
+      "Mobilising beneficiaries and opening targeted access to training.",
     icon: Users,
   },
   {
     title: "Corporate & CSR",
-    description: "Cohort and programme sponsorship.",
+    description:
+      "Sponsoring cohorts and programmes that widen access to training.",
     icon: Building2,
   },
   {
     title: "Beauty Brands",
-    description: "Products, masterclasses and technical exposure.",
+    description:
+      "Products, masterclasses and technical exposure for our students.",
     icon: Sparkles,
   },
   {
     title: "Salons, Spas & Hotels",
-    description: "Internships, attachments and employment.",
+    description:
+      "Internships, attachments and employment opportunities for students.",
     icon: Scissors,
   },
   {
     title: "Finance & Fintech",
-    description: "Financial literacy and business readiness.",
+    description:
+      "Financial literacy and business readiness for aspiring entrepreneurs.",
     icon: Landmark,
   },
   {
     title: "Mentors & Counsellors",
-    description: "Confidence, wellbeing and career direction.",
+    description:
+      "Guidance that builds confidence, wellbeing and career direction.",
     icon: HeartHandshake,
   },
   {
     title: "Fashion, Media & Creatives",
-    description: "Portfolios and industry exposure.",
+    description:
+      "Portfolio building and industry exposure for creative talent.",
     icon: Camera,
   },
   {
     title: "Technology Partners",
-    description: "Digital operations and programme infrastructure.",
+    description:
+      "Digital tools and infrastructure that support our programmes.",
     icon: MonitorSmartphone,
   },
 ];

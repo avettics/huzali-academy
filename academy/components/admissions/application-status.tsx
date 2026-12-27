@@ -1,9 +1,10 @@
 "use client";
 
-import { ArrowRight, CircleCheck, LoaderCircle } from "lucide-react";
+import { ArrowRight, LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
+import { Tick } from "@/components/layout/tick";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { PaymentPanel } from "@/components/admissions/payment-panel";
 import { formatFee, type ApplicantView } from "@/lib/admissions";
@@ -142,10 +143,7 @@ export function ApplicationStatus() {
   return (
     <div className="flex flex-col gap-8">
       <div className="flex items-start gap-3">
-        <CircleCheck
-          aria-hidden="true"
-          className="mt-0.5 size-6 shrink-0 text-primary"
-        />
+        <Tick className="mt-1 size-6" />
         <div>
           <h2 className="font-heading text-2xl font-semibold tracking-tight">
             Application received

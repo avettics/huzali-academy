@@ -244,6 +244,74 @@ const fourSlots = [
 ];
 const twoSlots = [slots.upperLeft, slots.lowerRight];
 
+/*
+ * The same drawings as a seamless wallpaper that covers its (positioned)
+ * parent at any size, in a half-drop repeat: used by the course pages'
+ * panel. Drawn at a fixed size, so a taller panel shows more of it.
+ */
+const patternWidth = 184;
+const patternRow = 118;
+const motifSize = 72;
+const motifAngles = [-14, 12, 10, -10];
+
+export function ArtworkPattern({ artwork }: { artwork: PageHeaderArtwork }) {
+  const set = artworkSets[artwork];
+  const id = `artwork-pattern-${artwork}`;
+  const scale = motifSize / 64;
+  // Each row holds two motifs; alternate rows shift by half a column, so
+  // the motif crossing the tile's edge is drawn on both sides of it.
+  const motifs = set.flatMap((name, row) => {
+    const next = set[(row + 2) % set.length];
+    const y = patternRow * (row + 0.5);
+    const angle = motifAngles[row % motifAngles.length];
+    return row % 2 === 0
+      ? [
+          { name, x: patternWidth * 0.25, y, angle },
+          { name: next, x: patternWidth * 0.75, y, angle: -angle },
+        ]
+      : [
+          { name, x: 0, y, angle },
+          { name: next, x: patternWidth * 0.5, y, angle: -angle },
+          { name, x: patternWidth, y, angle },
+        ];
+  });
+
+  return (
+    <svg
+      aria-hidden="true"
+      focusable="false"
+      className="pointer-events-none absolute inset-0 size-full text-primary opacity-26"
+    >
+      <defs>
+        <pattern
+          id={id}
+          width={patternWidth}
+          height={patternRow * set.length}
+          patternUnits="userSpaceOnUse"
+        >
+          <g
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={1.5 / scale}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            {motifs.map(({ name, x, y, angle }) => (
+              <g
+                key={`${x}-${y}`}
+                transform={`translate(${x} ${y}) rotate(${angle}) scale(${scale}) translate(-32 -32)`}
+              >
+                {drawings[name]}
+              </g>
+            ))}
+          </g>
+        </pattern>
+      </defs>
+      <rect width="100%" height="100%" fill={`url(#${id})`} />
+    </svg>
+  );
+}
+
 export function PageHeaderArtwork({
   artwork = "beauty",
 }: {
