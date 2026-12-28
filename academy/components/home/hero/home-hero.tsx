@@ -15,8 +15,10 @@ import heroSubjects from "@/public/hero/hero-subjects.webp";
 /*
  * Huzali Academy hero, sized by its content (no viewport-filling height).
  *
- * Stacked layouts (below `lg`): headline, copy, actions, then the original
- * training photograph (`hero.jpg`) in an honest rectangular frame.
+ * Phones (below `md`): headline, copy and actions only, with no photograph
+ * shown or downloaded.
+ * Tablets (`md` to `lg`): the same, then the original training photograph
+ * (`hero.jpg`) in an honest rectangular frame.
  * From `lg`: one editorial canvas. The text cluster sits left; the real
  * instructor and student (`hero-subjects.webp`, a background-only removal
  * derived from `hero.jpg`, which stays the untouched master) stand directly
@@ -32,6 +34,11 @@ const alt =
 
 /* Must match the `lg` breakpoint used by the layout classes below. */
 const desktopMedia = "(min-width: 64rem)";
+
+/* Below `md` the photograph is hidden: an empty image stands in for it. */
+const phoneMedia = "(max-width: 47.99rem)";
+const emptyImage =
+  "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
 
 const subjectsSizes = "(min-width: 80rem) min(48vw, 640px), min(50vw, 640px)";
 
@@ -118,8 +125,9 @@ export function HomeHero() {
          * 1280+: smaller and right-aligned to the container edge, beside the
          * 46% text cluster, so typography and subjects carry equal weight.
          */}
-        <ImageReveal className="relative mt-8 aspect-4/3 rounded-xl sm:mt-10 sm:aspect-16/10 lg:mt-0 lg:ml-auto lg:-mr-8 lg:aspect-1412/1085 lg:w-[min(50vw,640px)] lg:shrink-0 lg:rounded-none xl:mr-0 xl:w-[min(48vw,640px)]">
+        <ImageReveal className="relative mt-10 hidden aspect-16/10 rounded-xl md:block lg:mt-0 lg:ml-auto lg:-mr-8 lg:aspect-1412/1085 lg:w-[min(50vw,640px)] lg:shrink-0 lg:rounded-none xl:mr-0 xl:w-[min(48vw,640px)]">
           <picture className="absolute inset-0">
+            <source media={phoneMedia} srcSet={emptyImage} />
             <source
               media={desktopMedia}
               srcSet={subjectsSrcSet}
