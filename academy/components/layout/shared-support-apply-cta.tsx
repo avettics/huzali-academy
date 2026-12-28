@@ -20,14 +20,12 @@ const actionClassName = "w-full sm:w-auto";
  * layout between <main> and the footer (never inside pages). A white
  * section holding one centred Warm Cream panel: the shared centred intro,
  * then Apply Now (primary) and Support the Academy (neutral outline).
+ * The section sets no background of its own (the page is already white): it
+ * would paint over the bottom border of cards that end the page above.
  */
 export function SharedSupportApplyCta() {
   return (
-    <Section
-      spacing="compact"
-      aria-labelledby="support-apply-title"
-      className="bg-background"
-    >
+    <Section spacing="compact" aria-labelledby="support-apply-title">
       <Container>
         <div
           className={cn(

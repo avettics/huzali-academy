@@ -5,6 +5,7 @@ import { Section } from "@/components/layout/section";
 import { SectionIntro } from "@/components/layout/section-intro";
 import { imageZoom, imageZoomGroup } from "@/components/motion/image-zoom";
 import { Stagger, StaggerItem } from "@/components/motion/stagger";
+import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import apolloNduati from "@/public/academy/huzali-academy-co-founder-apollo-nduati.webp";
 import euniceKakuvi from "@/public/academy/huzali-academy-director-eunice-kakuvi-muthama.webp";
@@ -105,57 +106,62 @@ export function TeamMembers() {
 }
 
 /*
- * People cards: a 4:5 portrait, then name and title. Studio portraits use
- * the same crop as on Our Story; every portrait takes the shared hover
- * zoom. A centred wrapping row (the Leadership card style), so the cards
- * stay balanced at one size. Not interactive.
+ * People cards, in the Course card's design: a 4:5 portrait, a hairline,
+ * then name and title, with tighter padding and type on phones, where two
+ * cards share the row. Studio portraits use the same crop as on Our Story;
+ * every portrait takes the shared hover zoom. A centred wrapping row, so the
+ * cards stay balanced at one size. Not interactive.
  */
 function ProfileGrid({ profiles }: { profiles: Profile[] }) {
   return (
     <Stagger
       as="ul"
-      className="mx-auto mt-10 flex max-w-2xl flex-wrap justify-center gap-x-4 gap-y-8 sm:gap-x-6 lg:mt-12 lg:max-w-4xl lg:gap-x-8"
+      className="mx-auto mt-10 flex max-w-2xl flex-wrap justify-center gap-4 sm:gap-6 lg:mt-12 lg:max-w-4xl lg:gap-8"
     >
       {profiles.map(({ id, name, detail, portrait, framing }) => (
         <StaggerItem
           as="li"
           key={id}
-          className="basis-[calc(50%-0.5rem)] text-center sm:basis-[calc(50%-0.75rem)] lg:basis-[calc(33.333%-1.334rem)]"
+          className="min-w-0 basis-[calc(50%-0.5rem)] sm:basis-[calc(50%-0.75rem)] lg:basis-[calc(33.333%-1.334rem)]"
         >
-          <div
-            className={cn(
-              imageZoomGroup,
-              "relative aspect-4/5 overflow-hidden rounded-xl bg-muted",
-            )}
-          >
+          <Card className="h-full gap-0 pt-0 pb-4 sm:pb-6">
             <div
               className={cn(
-                "absolute inset-0",
-                framing === "studio" && "origin-[50%_28%] scale-125",
+                imageZoomGroup,
+                "relative aspect-4/5 overflow-hidden border-b bg-muted",
               )}
             >
-              <Image
-                src={portrait}
-                alt={`Portrait of ${name}`}
-                fill
-                // The first content below the Page Header.
-                loading="eager"
-                // Includes the 1.25 studio crop, so the zoomed file stays sharp.
-                sizes="(min-width: 1024px) 360px, (min-width: 720px) 410px, 60vw"
+              <div
                 className={cn(
-                  "object-cover",
-                  framing === "studio" ? "object-[50%_20%]" : "object-top",
-                  imageZoom,
+                  "absolute inset-0",
+                  framing === "studio" && "origin-[50%_28%] scale-125",
                 )}
-              />
+              >
+                <Image
+                  src={portrait}
+                  alt={`Portrait of ${name}`}
+                  fill
+                  // The first content below the Page Header.
+                  loading="eager"
+                  // Includes the 1.25 studio crop, so the zoomed file stays sharp.
+                  sizes="(min-width: 1024px) 360px, (min-width: 720px) 410px, 60vw"
+                  className={cn(
+                    "object-cover",
+                    framing === "studio" ? "object-[50%_20%]" : "object-top",
+                    imageZoom,
+                  )}
+                />
+              </div>
             </div>
-          </div>
-          <h3 className="mt-4 font-heading text-base font-semibold tracking-tight text-balance text-foreground sm:text-xl">
-            {name}
-          </h3>
-          <p className="mt-1 text-sm text-balance text-muted-foreground">
-            {detail}
-          </p>
+            <div className="px-4 pt-4 sm:px-6 sm:pt-6">
+              <h3 className="font-heading text-base leading-tight font-semibold tracking-tight text-balance text-foreground sm:text-xl">
+                {name}
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-pretty text-muted-foreground">
+                {detail}
+              </p>
+            </div>
+          </Card>
         </StaggerItem>
       ))}
     </Stagger>

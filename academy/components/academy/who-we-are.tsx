@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Eye, Target, type LucideIcon } from "lucide-react";
@@ -9,6 +10,7 @@ import { SectionIntro } from "@/components/layout/section-intro";
 import { ImageReveal } from "@/components/motion/image-reveal";
 import { imageZoom, imageZoomGroup } from "@/components/motion/image-zoom";
 import { Reveal } from "@/components/motion/reveal";
+import { Separator } from "@/components/ui/separator";
 import { coursesIndexHref } from "@/lib/courses";
 import { cn } from "@/lib/utils";
 import trainingSessionPhoto from "@/public/academy/huzali-academy-eyeliner-application-lesson.jpeg";
@@ -45,7 +47,9 @@ const statements: Statement[] = [
  * Who We Are: the opening of the Academy page, on white. The left-aligned
  * shared intro and a text link beside the photograph (stacked below `lg`,
  * text first), then Mission and Vision as two editorial columns in one
- * quiet neutral panel, divided by a hairline (stacked on phones).
+ * quiet neutral panel, with the shared Separator between them: vertical side
+ * by side, horizontal when stacked on phones. It uses the stronger `input`
+ * border colour, because `muted` and `border` are the same in dark.
  */
 export function WhoWeAre() {
   return (
@@ -93,23 +97,28 @@ export function WhoWeAre() {
           </ImageReveal>
         </div>
 
-        <Reveal className="mt-10 grid rounded-xl bg-muted md:grid-cols-2 lg:mt-12">
+        <Reveal className="mt-10 grid rounded-xl bg-muted md:grid-cols-[1fr_auto_1fr] lg:mt-12">
           {statements.map(({ title, text, icon: Icon }, index) => (
-            <div
-              key={title}
-              className={cn(
-                "p-6 sm:p-8 lg:p-10",
-                index > 0 && "border-t border-border md:border-t-0 md:border-l",
-              )}
-            >
-              <Icon className="size-6 text-primary" aria-hidden="true" />
-              <h3 className="mt-4 font-heading text-2xl font-semibold tracking-tight text-foreground">
-                {title}
-              </h3>
-              <p className="mt-3 max-w-md text-base leading-relaxed text-pretty text-muted-foreground sm:text-lg">
-                {text}
-              </p>
-            </div>
+            <Fragment key={title}>
+              {index > 0 ? (
+                <>
+                  <Separator className="mx-6 bg-input/50 data-horizontal:w-auto sm:mx-8 md:hidden" />
+                  <Separator
+                    orientation="vertical"
+                    className="hidden bg-input/50 md:my-8 md:block lg:my-10"
+                  />
+                </>
+              ) : null}
+              <div className="p-6 sm:p-8 lg:p-10">
+                <Icon className="size-6 text-primary" aria-hidden="true" />
+                <h3 className="mt-4 font-heading text-2xl font-semibold tracking-tight text-foreground">
+                  {title}
+                </h3>
+                <p className="mt-3 max-w-md text-base leading-relaxed text-pretty text-muted-foreground sm:text-lg">
+                  {text}
+                </p>
+              </div>
+            </Fragment>
           ))}
         </Reveal>
       </Container>
