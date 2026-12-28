@@ -15,9 +15,8 @@ import { cn } from "@/lib/utils";
  * Support the Academy: always public, whatever online payment availability.
  * Why support (the approved mission, then the verified impact panel, which
  * states the figure once), then how to support, with the contribution
- * panel. Everything but the panel's form is static, so the page stays up if
- * the API is down; the panel streams in the form only when online
- * contributions are on.
+ * panel. Everything but the panel's form is static; the form streams in
+ * behind a skeleton and always shows, even if the API is down.
  */
 
 const description =

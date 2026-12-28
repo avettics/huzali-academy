@@ -18,7 +18,8 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { api } from "@/lib/api/client";
+import { api, onlineFeaturesEnabled } from "@/lib/api/client";
+import { contactEmail } from "@/lib/contact";
 import {
   formatShillings,
   type SupportForm as Settings,
@@ -30,6 +31,10 @@ import {
  * then the secure hosted checkout. Coming back from checkout proves
  * nothing by itself: the page asks the API, which asks the payment
  * provider, and shows only what it confirms.
+ *
+ * The form always shows. When its settings said contributions are off (or
+ * couldn't be read), submitting asks the API again: it carries on if they
+ * are on by then, and otherwise says so without starting a payment.
  */
 
 type Fields = "fullName" | "email" | "amount" | "privacyAcknowledged";
@@ -44,6 +49,21 @@ const FIELD_ORDER: Fields[] = [
 const CUSTOM = "custom";
 const REFERENCE = /^HZS-[A-Z0-9]{16}$/;
 
+const UNAVAILABLE = `Online contributions aren’t available right now, and nothing has been charged. Please try again later or email us at ${contactEmail.display}.`;
+
+/* The current privacy notice version, or null while contributions are off. */
+async function currentNoticeVersion(settings: Settings) {
+  if (settings.available && settings.privacyNotice)
+    return settings.privacyNotice.version;
+  if (!onlineFeaturesEnabled) return null;
+  const { data } = await api.GET("/v1/public/academy/support/form", {
+    cache: "no-store",
+  });
+  return data?.data.available
+    ? (data.data.privacyNotice?.version ?? null)
+    : null;
+}
+
 /* Seconds between confirmation checks after returning (about two minutes). */
 const CHECK_DELAYS = [2, 3, 5, 8, 13, 21, 34, 34];
 
@@ -54,14 +74,7 @@ type Result = {
   currency?: string;
 };
 
-export function SupportForm({
-  settings,
-  unavailable,
-}: {
-  settings: Settings;
-  /* Shown instead of the form while contributions are off. */
-  unavailable: React.ReactNode;
-}) {
+export function SupportForm({ settings }: { settings: Settings }) {
   const id = useId();
   // Set only when coming back from checkout; `checks` counts confirmations asked.
   const [result, setResult] = useState<(Result & { checks: number }) | null>(
@@ -116,17 +129,12 @@ export function SupportForm({
       />
     );
   }
-  if (!settings.available || !settings.privacyNotice) return unavailable;
   return (
     <>
       <h3 className="mb-6 font-heading text-2xl leading-tight font-semibold tracking-tight text-balance text-foreground">
         Make a contribution
       </h3>
-      <ContributionForm
-        id={id}
-        settings={settings}
-        privacyNotice={settings.privacyNotice}
-      />
+      <ContributionForm id={id} settings={settings} />
     </>
   );
 }
@@ -134,11 +142,9 @@ export function SupportForm({
 function ContributionForm({
   id,
   settings,
-  privacyNotice,
 }: {
   id: string;
   settings: Settings;
-  privacyNotice: { version: string; url: string };
 }) {
   const presets = settings.presetAmountsMinor;
   const [choice, setChoice] = useState<string>(
@@ -214,6 +220,12 @@ function ContributionForm({
 
     setPending(true);
     try {
+      const privacyNoticeVersion = await currentNoticeVersion(settings);
+      if (!privacyNoticeVersion) {
+        setFormError(UNAVAILABLE);
+        setPending(false);
+        return;
+      }
       const { data: started, error } = await api.POST(
         "/v1/public/academy/support/contributions",
         {
@@ -222,7 +234,7 @@ function ContributionForm({
             fullName,
             email,
             amountMinor,
-            privacyNoticeVersion: privacyNotice.version,
+            privacyNoticeVersion,
             privacyAcknowledged: true,
           },
         },
@@ -419,7 +431,7 @@ function ContributionForm({
               <span>
                 I have read the{" "}
                 <a
-                  href={privacyNotice.url}
+                  href={settings.privacyNotice?.url ?? "/privacy-notice"}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="font-medium text-primary underline underline-offset-4 hover:text-primary-hover"

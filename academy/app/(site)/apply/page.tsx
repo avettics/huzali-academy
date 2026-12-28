@@ -14,6 +14,7 @@ import { SectionIntro } from "@/components/layout/section-intro";
 import { Reveal } from "@/components/motion/reveal";
 import { Stagger, StaggerItem } from "@/components/motion/stagger";
 import { buttonVariants } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   availabilityMessage,
   availabilityOf,
@@ -209,19 +210,22 @@ function Actions({ href, label }: { href: string; label: string }) {
   );
 }
 
+/* The shape of an intake's summary and the first fields of its form. */
 function ApplyLoading() {
   return (
-    <div
-      role="status"
-      aria-label="Loading intakes"
-      className="flex flex-col gap-4"
-    >
-      <div className="h-4 w-32 animate-pulse rounded-lg bg-muted" />
-      <div className="h-8 w-2/3 animate-pulse rounded-lg bg-muted" />
-      <div className="h-4 w-1/2 animate-pulse rounded-lg bg-muted" />
-      <div className="mt-6 h-11 animate-pulse rounded-(--radius-control) bg-muted" />
-      <div className="h-11 animate-pulse rounded-(--radius-control) bg-muted" />
-      <div className="h-11 animate-pulse rounded-(--radius-control) bg-muted" />
+    <div role="status" aria-label="Loading intakes">
+      <Skeleton className="h-4 w-32" />
+      <Skeleton className="mt-4 h-8 w-2/3" />
+      <Skeleton className="mt-3 h-4 w-1/2" />
+      <div className="mt-8 flex flex-col gap-6">
+        {[0, 1, 2].map((i) => (
+          <div key={i}>
+            <Skeleton className="h-4 w-28" />
+            <Skeleton className="mt-3 h-11" />
+          </div>
+        ))}
+        <Skeleton className="h-12 w-full rounded-(--radius-control) sm:w-44" />
+      </div>
     </div>
   );
 }

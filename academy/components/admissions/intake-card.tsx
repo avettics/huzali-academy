@@ -9,6 +9,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { buttonVariants } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 
 import {
   availabilityMessage,
@@ -20,7 +21,7 @@ import {
 import { cn } from "@/lib/utils";
 import { panelVariants } from "@/components/layout/panel";
 import { Eyebrow } from "@/components/layout/eyebrow";
-import brushLessonPhoto from "@/public/academy/huzali-academy-brush-application-lesson.jpeg";
+import makeupSessionPhoto from "@/public/academy/huzali-beauty-world-team-makeup-session.jpeg";
 
 /*
  * An intake taking applications, as the API reports it: edition, name,
@@ -127,8 +128,8 @@ function AvailabilityNotice({ intake }: { intake: PublicIntake }) {
 
 /*
  * An intake as the Admissions page presents it, whatever its availability:
- * a cream card with a teaching photograph (the site's own, the same for
- * every intake) filling its left side, or its top on small screens, then
+ * a cream card with a makeup session photograph (the site's own, the same for
+ * every intake) filling its left half, or its top below `xl`, then
  * the intake, its place and dates, and its programmes on white. Only an open
  * intake has "Apply now"; the others have the notice above. Fees are left
  * out once nobody can apply.
@@ -150,17 +151,22 @@ export function IntakePanel({ intake }: { intake: PublicIntake }) {
       aria-labelledby={headingId}
       className={cn(
         panelVariants({ padding: "none" }),
-        "grid overflow-hidden lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]",
+        "grid overflow-hidden xl:grid-cols-2",
       )}
     >
-      <div className="relative aspect-3/2 sm:aspect-2/1 lg:aspect-auto lg:min-h-96">
-        <Image
-          src={brushLessonPhoto}
-          alt="A Huzali Academy instructor works on a student’s face with a brush, a makeup case open in front of them."
-          fill
-          sizes="(min-width: 1440px) 567px, (min-width: 1024px) 42vw, 100vw"
-          className="object-cover object-[40%_40%]"
-        />
+      {/* The whole photograph, edge to edge and never cropped: the card is
+          at least as tall, and where it is taller the photograph's own plain
+          backdrop colour carries on above. */}
+      <div className="flex flex-col justify-end bg-[#634239]">
+        <div className="relative aspect-3/2">
+          <Image
+            src={makeupSessionPhoto}
+            alt="Two Huzali trainers in Huzali Beauty World T-shirts apply eye makeup to a seated model in the studio."
+            fill
+            sizes="(min-width: 1440px) 680px, (min-width: 1280px) 50vw, 100vw"
+            className="object-cover"
+          />
+        </div>
       </div>
 
       <div className="flex flex-col p-6 sm:p-8 lg:p-10">
@@ -258,5 +264,31 @@ export function IntakePanel({ intake }: { intake: PublicIntake }) {
         ) : null}
       </div>
     </article>
+  );
+}
+
+/* An IntakePanel still loading: the same card, photograph and text shapes. */
+export function IntakePanelSkeleton() {
+  return (
+    <div
+      className={cn(
+        panelVariants({ padding: "none" }),
+        "grid overflow-hidden xl:grid-cols-2",
+      )}
+    >
+      <Skeleton className="aspect-3/2 rounded-none xl:h-full" />
+      <div className="flex flex-col p-6 sm:p-8 lg:p-10">
+        <Skeleton className="h-4 w-28" />
+        <Skeleton className="mt-4 h-8 w-3/4" />
+        <Skeleton className="mt-5 h-4 w-2/3" />
+        <Skeleton className="mt-6 h-14" />
+        <div className={cn(panelVariants({ tone: "plain" }), "mt-6")}>
+          <Skeleton className="h-4 w-24" />
+          <Skeleton className="mt-5 h-6 w-1/2" />
+          <Skeleton className="mt-3 h-4 w-full" />
+          <Skeleton className="mt-5 h-4 w-32" />
+        </div>
+      </div>
+    </div>
   );
 }

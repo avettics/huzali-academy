@@ -4,7 +4,10 @@ import { ArrowRight } from "lucide-react";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
-import { IntakePanel } from "@/components/admissions/intake-card";
+import {
+  IntakePanel,
+  IntakePanelSkeleton,
+} from "@/components/admissions/intake-card";
 import { Container } from "@/components/layout/container";
 import { FeatureCard } from "@/components/layout/feature-card";
 import { PageHeader } from "@/components/layout/page-header";
@@ -14,6 +17,7 @@ import { Reveal } from "@/components/motion/reveal";
 import { Stagger, StaggerItem } from "@/components/motion/stagger";
 import { SectionIntro } from "@/components/layout/section-intro";
 import { buttonVariants } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   availabilityOf,
   getApplicationForm,
@@ -197,15 +201,14 @@ function HowToApply() {
   );
 }
 
+/* The shape of the heading and one intake card (IntakePanel). */
 function IntakesLoading() {
   return (
-    <div
-      role="status"
-      aria-label="Loading intakes"
-      className="mx-auto flex max-w-3xl flex-col gap-4"
-    >
-      <div className="mx-auto h-8 w-2/3 animate-pulse rounded-lg bg-muted" />
-      <div className="mt-4 h-48 animate-pulse rounded-xl bg-muted" />
+    <div role="status" aria-label="Loading intakes">
+      <Skeleton className="mx-auto h-9 w-56 lg:h-10" />
+      <div className="mt-10 lg:mt-12">
+        <IntakePanelSkeleton />
+      </div>
     </div>
   );
 }

@@ -6,8 +6,8 @@ export type { SupportForm, SupportState } from "@/lib/support-format";
 
 /*
  * Support contributions. Whether they are taken is an admin setting; the
- * API decides every amount. The Support page and its buttons never depend
- * on this: only the contribution form does.
+ * API decides every amount. The Support page, its buttons and its form
+ * always show: the API refuses a contribution while they are off.
  */
 
 /* The Support page's form settings, read per request. */
@@ -16,7 +16,7 @@ export async function getSupportForm(): Promise<Loaded<SupportForm>> {
   try {
     const { data } = await api.GET("/v1/public/academy/support/form", {
       cache: "no-store",
-      // A slow API must not hold the page: the panel then shows its fallback.
+      // A slow API must not hold the form: it then shows the default amounts.
       signal: AbortSignal.timeout(5000),
     });
     return data ? { ok: true, data: data.data } : { ok: false };
