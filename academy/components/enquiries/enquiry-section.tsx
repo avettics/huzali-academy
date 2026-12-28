@@ -7,6 +7,7 @@ import { EnquiryForm } from "@/components/enquiries/enquiry-form";
 import { getApplicationForm } from "@/lib/admissions";
 import { contactEmail } from "@/lib/contact";
 import { panelVariants } from "@/components/layout/panel";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
 /*
@@ -66,16 +67,17 @@ async function LoadedForm({ kind, organisationTypes }: Props) {
 
 function FormLoading() {
   return (
-    <div aria-hidden="true" className="flex flex-col gap-6">
+    <div
+      role="status"
+      aria-label="Loading the form"
+      className="flex flex-col gap-6"
+    >
       <div className="grid gap-6 sm:grid-cols-2">
         {[0, 1, 2, 3].map((i) => (
-          <div
-            key={i}
-            className="h-11 animate-pulse rounded-lg bg-background"
-          />
+          <Skeleton key={i} className="h-11" />
         ))}
       </div>
-      <div className="h-32 animate-pulse rounded-lg bg-background" />
+      <Skeleton className="h-32" />
     </div>
   );
 }

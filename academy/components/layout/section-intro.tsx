@@ -48,7 +48,6 @@ export function SectionIntro({
   return (
     <div className={cn(centered && "mx-auto max-w-3xl text-center")}>
       <Reveal>
-        {/* Small purple text takes the darker purple on lilac (contrast). */}
         {eyebrow ? <Eyebrow className="mb-4">{eyebrow}</Eyebrow> : null}
         <Heading
           id={titleId}

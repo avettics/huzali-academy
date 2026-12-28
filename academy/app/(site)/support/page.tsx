@@ -25,7 +25,6 @@ const description =
 export const metadata: Metadata = {
   title: "Support the Academy",
   description,
-  alternates: { canonical: "/support" },
 };
 
 export default function SupportPage() {

@@ -1,12 +1,13 @@
 import type { MetadataRoute } from "next";
 
+import { siteDescription, siteName } from "@/lib/site";
+
 /* The installable app identity: the official Huzali Academy name and logo. */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Huzali Academy",
-    short_name: "Huzali Academy",
-    description:
-      "Huzali Academy empowers girls and young women through practical beauty education, building skills, confidence and pathways to sustainable livelihoods.",
+    name: siteName,
+    short_name: siteName,
+    description: siteDescription,
     start_url: "/",
     display: "browser",
     background_color: "#ffffff",

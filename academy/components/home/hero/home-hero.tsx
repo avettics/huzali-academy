@@ -4,10 +4,12 @@ import { ArrowRight } from "lucide-react";
 
 import { BrandAtmosphere } from "@/components/brand/brand-atmosphere";
 import { Container } from "@/components/layout/container";
+import { navigationAction } from "@/components/layout/navigation";
 import { Section } from "@/components/layout/section";
 import { ImageReveal } from "@/components/motion/image-reveal";
 import { Reveal } from "@/components/motion/reveal";
 import { buttonVariants } from "@/components/ui/button";
+import { coursesIndexHref } from "@/lib/courses";
 import { cn } from "@/lib/utils";
 import heroPhoto from "@/public/hero/hero.jpg";
 import heroSubjects from "@/public/hero/hero-subjects.webp";
@@ -93,7 +95,7 @@ export function HomeHero() {
             className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4"
           >
             <Link
-              href="/admissions"
+              href={navigationAction.href}
               className={cn(
                 buttonVariants({ size: "cta", className: "w-full sm:w-auto" }),
               )}
@@ -103,7 +105,7 @@ export function HomeHero() {
             </Link>
 
             <Link
-              href="/courses"
+              href={coursesIndexHref}
               className={cn(
                 buttonVariants({
                   variant: "outline",

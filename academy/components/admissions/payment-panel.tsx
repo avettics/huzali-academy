@@ -1,12 +1,14 @@
 "use client";
 
 import { ArrowRight, LoaderCircle } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 
 import { Tick } from "@/components/layout/tick";
 import { Button } from "@/components/ui/button";
 import { formatFee, type ApplicantView } from "@/lib/admissions";
 import { api } from "@/lib/api/client";
+import { readApiError } from "@/lib/forms";
+import { PAYMENT_CHECK_DELAYS } from "@/lib/payment-checks";
 
 /*
  * Paying the registration fee through Paystack's hosted checkout. The
@@ -15,9 +17,6 @@ import { api } from "@/lib/api/client";
  * a payment is being confirmed the page asks the API (which asks
  * Paystack) a few times, then says it will keep checking.
  */
-
-/* Seconds between confirmation checks after returning from checkout (about two minutes in all). */
-const CHECK_DELAYS = [2, 3, 5, 8, 13, 21, 34, 34];
 
 const dueFormat = new Intl.DateTimeFormat("en-KE", {
   day: "numeric",
@@ -41,26 +40,22 @@ export function PaymentPanel({
   const [starting, setStarting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
-  const [gaveUp, setGaveUp] = useState(false);
-  const checks = useRef(0);
+  // Checks asked for so far, answered or not.
+  const [checks, setChecks] = useState(0);
+  const gaveUp = checks >= PAYMENT_CHECK_DELAYS.length;
 
-  // While a payment is being confirmed, ask again with growing pauses.
+  // While a payment is being confirmed, ask again with growing pauses. Each
+  // check, even a failed one, schedules the next.
+  const checkAgain = useEffectEvent(() => void check());
+  const nextDelay =
+    payment.state === "processing" ? PAYMENT_CHECK_DELAYS[checks] : undefined;
   useEffect(() => {
-    if (payment.state !== "processing") return;
-    if (checks.current >= CHECK_DELAYS.length) {
-      setGaveUp(true);
-      return;
-    }
-    const timer = setTimeout(
-      () => void check(),
-      CHECK_DELAYS[checks.current] * 1000,
-    );
+    if (nextDelay === undefined) return;
+    const timer = setTimeout(() => checkAgain(), nextDelay * 1000);
     return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [payment.state, application]);
+  }, [checks, nextDelay]);
 
   async function check() {
-    checks.current += 1;
     setChecking(true);
     try {
       const { data } = await api.POST(
@@ -72,9 +67,9 @@ export function PaymentPanel({
       if (data) onUpdate(data.data);
     } catch {
       // Network trouble: the next scheduled check tries again.
-    } finally {
-      setChecking(false);
     }
+    setChecks((count) => count + 1);
+    setChecking(false);
   }
 
   async function pay() {
@@ -98,8 +93,8 @@ export function PaymentPanel({
         await check();
       } else {
         setMessage(
-          (error as { error?: { message?: string } } | undefined)?.error
-            ?.message ?? "Couldn’t start the payment. Please try again.",
+          readApiError(error).message ??
+            "Couldn’t start the payment. Please try again.",
         );
       }
     } catch {

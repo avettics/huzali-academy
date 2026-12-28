@@ -1,11 +1,11 @@
 "use client";
 
-import { ArrowRight, LoaderCircle } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useId, useRef, useState } from "react";
+import { useId, useRef, useState, useTransition } from "react";
 
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { FormError, SubmitButton } from "@/components/forms/form-submit";
+import { PrivacyAcknowledgement } from "@/components/forms/privacy-acknowledgement";
 import {
   Field,
   FieldContent,
@@ -21,6 +21,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { formatFee, type PublicIntake } from "@/lib/admissions";
 import { api } from "@/lib/api/client";
 import { saveApplicationAccess } from "@/lib/application-access";
+import { isEmail, isFullName, isPhone, readApiError } from "@/lib/forms";
 import { panelVariants } from "@/components/layout/panel";
 import { Eyebrow } from "@/components/layout/eyebrow";
 
@@ -43,13 +44,10 @@ function check(values: {
 }): Errors {
   const errors: Errors = {};
   if (!values.programmeSlug) errors.programmeSlug = "Choose a programme.";
-  const name = values.fullName.replace(/\s+/g, " ").trim();
-  if (name.length < 2 || !/\p{L}/u.test(name))
-    errors.fullName = "Enter your full name.";
-  if (!/^\+?[\d\s().-]{6,32}$/.test(values.phone.trim()))
+  if (!isFullName(values.fullName)) errors.fullName = "Enter your full name.";
+  if (!isPhone(values.phone))
     errors.phone = "Enter a valid phone number, for example 0712 345 678.";
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim()))
-    errors.email = "Enter a valid email address.";
+  if (!isEmail(values.email)) errors.email = "Enter a valid email address.";
   if (!values.privacyAcknowledged)
     errors.privacyAcknowledged =
       "Please confirm you have read the privacy notice.";
@@ -69,6 +67,10 @@ const FIELD_ORDER: Fields[] = [
  * The intake (and the programme, when only one is open) is context, not a
  * field. A random submission key, made once per form, lets the API treat a
  * retry (a double click, a lost response) as the same application.
+ *
+ * Next.js keeps this page's state when the applicant moves on, so a sent
+ * form is emptied: going Back never shows their details again, and another
+ * application from the same browser is a new one.
  */
 export function ApplicationForm({ intake, privacyNotice }: Props) {
   const router = useRouter();
@@ -80,7 +82,11 @@ export function ApplicationForm({ intake, privacyNotice }: Props) {
   );
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [leaving, startLeaving] = useTransition();
+  const pending = sending || leaving;
+  // A new key gives a new, empty form.
+  const [formKey, setFormKey] = useState(0);
 
   const programme = intake.programmes.find((p) => p.slug === programmeSlug);
 
@@ -116,7 +122,7 @@ export function ApplicationForm({ intake, privacyNotice }: Props) {
     }
 
     submissionKey.current ??= crypto.randomUUID();
-    setPending(true);
+    setSending(true);
     try {
       const { data: result, error } = await api.POST(
         "/v1/public/academy/applications",
@@ -135,19 +141,15 @@ export function ApplicationForm({ intake, privacyNotice }: Props) {
       );
       if (result) {
         saveApplicationAccess(result.data.accessToken);
-        router.push("/apply/application");
+        submissionKey.current = null;
+        startLeaving(() => {
+          setFormKey((key) => key + 1);
+          setProgrammeSlug(single?.slug);
+          router.push("/apply/application");
+        });
         return;
       }
-      const body = error as
-        | {
-            error?: {
-              code?: string;
-              message?: string;
-              details?: { issues?: { path: string; message: string }[] };
-            };
-          }
-        | undefined;
-      const issues = body?.error?.details?.issues ?? [];
+      const { issues, message } = readApiError(error);
       const fieldErrors: Errors = {};
       for (const issue of issues) {
         if ((FIELD_ORDER as string[]).includes(issue.path))
@@ -158,13 +160,12 @@ export function ApplicationForm({ intake, privacyNotice }: Props) {
       if (firstServer) focusField(firstServer);
       else
         setFormError(
-          body?.error?.message ??
-            "Couldn’t send your application. Please try again.",
+          message ?? "Couldn’t send your application. Please try again.",
         );
     } catch {
       setFormError("Connection problem. Please try again.");
     } finally {
-      setPending(false);
+      setSending(false);
     }
   }
 
@@ -175,6 +176,7 @@ export function ApplicationForm({ intake, privacyNotice }: Props) {
 
   return (
     <form
+      key={formKey}
       onSubmit={onSubmit}
       noValidate
       aria-describedby={formError ? `${id}-form-error` : undefined}
@@ -297,46 +299,11 @@ export function ApplicationForm({ intake, privacyNotice }: Props) {
           ) : null}
         </Field>
 
-        <Field
-          orientation="horizontal"
-          data-invalid={errors.privacyAcknowledged ? true : undefined}
-        >
-          <Checkbox
-            id={`${id}-privacyAcknowledged`}
-            name="privacyAcknowledged"
-            aria-invalid={errors.privacyAcknowledged ? true : undefined}
-            aria-describedby={describedBy("privacyAcknowledged")}
-            // Named in the server-rendered HTML too (Base UI's checkbox is a
-            // span; it links the label itself only once hydrated).
-            aria-labelledby={`${id}-privacyAcknowledged-label`}
-          />
-          <FieldContent>
-            <FieldLabel
-              id={`${id}-privacyAcknowledged-label`}
-              htmlFor={`${id}-privacyAcknowledged`}
-              className="font-normal"
-            >
-              <span>
-                I have read the{" "}
-                <a
-                  href={privacyNotice.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-medium text-primary underline underline-offset-4 hover:text-primary-hover"
-                >
-                  privacy notice
-                  <span className="sr-only"> (opens in a new tab)</span>
-                </a>
-                .
-              </span>
-            </FieldLabel>
-            {errors.privacyAcknowledged ? (
-              <FieldError id={`${id}-privacyAcknowledged-error`}>
-                {errors.privacyAcknowledged}
-              </FieldError>
-            ) : null}
-          </FieldContent>
-        </Field>
+        <PrivacyAcknowledgement
+          id={`${id}-privacyAcknowledged`}
+          noticeUrl={privacyNotice.url}
+          error={errors.privacyAcknowledged}
+        />
 
         <div className="flex flex-col gap-4 border-t border-border pt-6">
           <p className="text-base" aria-live="polite">
@@ -354,32 +321,12 @@ export function ApplicationForm({ intake, privacyNotice }: Props) {
             )}
           </p>
           {formError ? (
-            <p
-              id={`${id}-form-error`}
-              role="alert"
-              className="text-sm font-medium text-destructive"
-            >
-              {formError}
-            </p>
+            <FormError id={`${id}-form-error`} message={formError} />
           ) : null}
-          <Button
-            type="submit"
-            size="cta"
-            disabled={pending}
-            className="w-full sm:w-auto sm:self-start"
-          >
-            {pending ? (
-              <>
-                <LoaderCircle aria-hidden="true" className="animate-spin" />
-                Sending…
-              </>
-            ) : (
-              <>
-                Proceed to Payment
-                <ArrowRight aria-hidden="true" />
-              </>
-            )}
-          </Button>
+          <SubmitButton pending={pending} pendingLabel="Sending…">
+            Proceed to Payment
+            <ArrowRight aria-hidden="true" />
+          </SubmitButton>
         </div>
       </FieldGroup>
     </form>

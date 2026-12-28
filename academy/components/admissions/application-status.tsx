@@ -4,9 +4,11 @@ import { ArrowRight, LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
+import { eyebrowClassName } from "@/components/layout/eyebrow";
 import { Tick } from "@/components/layout/tick";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { PaymentPanel } from "@/components/admissions/payment-panel";
+import { usePageRestored } from "@/hooks/use-page-restored";
 import { formatFee, type ApplicantView } from "@/lib/admissions";
 import { api } from "@/lib/api/client";
 import {
@@ -86,6 +88,9 @@ export function ApplicationStatus() {
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);
   }, [load]);
+
+  // Back from checkout with the page as it was left: ask where things stand.
+  usePageRestored(() => void load());
 
   if (state.kind === "loading") {
     return (
@@ -195,9 +200,7 @@ function Detail({
 }) {
   return (
     <div>
-      <dt className="text-xs font-semibold tracking-[0.2em] text-primary-hover uppercase">
-        {label}
-      </dt>
+      <dt className={eyebrowClassName}>{label}</dt>
       <dd className="mt-1.5 text-base">{children}</dd>
     </div>
   );

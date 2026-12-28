@@ -1,7 +1,9 @@
 "use client";
 
-import { ThemeProvider as NextThemesProvider } from "next-themes";
+import { ThemeProvider as NextThemesProvider, useTheme } from "next-themes";
 import type { ReactNode } from "react";
+
+import { useHydrated } from "@/hooks/use-hydrated";
 
 /*
  * Light, dark or system theme, remembered in this browser (localStorage
@@ -19,7 +21,19 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       enableSystem
       disableTransitionOnChange
     >
+      <ThemeColor />
       {children}
     </NextThemesProvider>
   );
+}
+
+/*
+ * The browser's own bars, matching the site's theme rather than the
+ * device's: a visitor who hasn't chosen gets light on a dark phone too.
+ * These are the `--background` values in globals.css.
+ */
+function ThemeColor() {
+  const { resolvedTheme } = useTheme();
+  const dark = useHydrated() && resolvedTheme === "dark";
+  return <meta name="theme-color" content={dark ? "#09090b" : "#ffffff"} />;
 }

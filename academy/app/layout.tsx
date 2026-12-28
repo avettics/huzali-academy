@@ -1,7 +1,8 @@
-import type { Metadata, Viewport } from "next";
+import type { Metadata } from "next";
 import { Manrope, Playfair_Display } from "next/font/google";
 
 import { ThemeProvider } from "@/components/theme/theme-provider";
+import { siteDescription, siteName, siteUrl } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 import "./globals.css";
@@ -17,38 +18,22 @@ const playfairDisplay = Playfair_Display({
   variable: "--font-playfair",
 });
 
-const description =
-  "Huzali Academy empowers girls and young women through practical beauty education, building skills, confidence and pathways to sustainable livelihoods.";
-
 /*
  * Site-wide identity. The icons, web manifest and social sharing image come
  * from files in this folder (icon.png, apple-icon.png, favicon.ico,
- * manifest.ts, opengraph-image.jpg), all made from the official logo.
+ * manifest.ts, opengraph-image.jpg), all made from the official logo. Shared
+ * links take their title and description from the page itself.
  */
 export const metadata: Metadata = {
-  metadataBase: new URL("https://huzali.academy"),
-  applicationName: "Huzali Academy",
+  metadataBase: new URL(siteUrl),
+  applicationName: siteName,
   title: {
-    default: "Huzali Academy",
-    template: "%s | Huzali Academy",
+    default: siteName,
+    template: `%s | ${siteName}`,
   },
-  description,
-  openGraph: {
-    type: "website",
-    siteName: "Huzali Academy",
-    locale: "en_KE",
-    title: "Huzali Academy",
-    description,
-  },
+  description: siteDescription,
+  openGraph: { type: "website", siteName, locale: "en_KE" },
   twitter: { card: "summary_large_image" },
-};
-
-/* Browser chrome follows the visitor's theme. */
-export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#09090b" },
-  ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

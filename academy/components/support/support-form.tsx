@@ -3,12 +3,12 @@
 import { ArrowRight, CircleAlert, LoaderCircle, Lock } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
+import { FormError, SubmitButton } from "@/components/forms/form-submit";
+import { PrivacyAcknowledgement } from "@/components/forms/privacy-acknowledgement";
 import { Tick } from "@/components/layout/tick";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Field,
-  FieldContent,
   FieldDescription,
   FieldError,
   FieldGroup,
@@ -18,8 +18,11 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { usePageRestored } from "@/hooks/use-page-restored";
 import { api, onlineFeaturesEnabled } from "@/lib/api/client";
 import { contactEmail } from "@/lib/contact";
+import { isEmail, isFullName, readApiError } from "@/lib/forms";
+import { PAYMENT_CHECK_DELAYS } from "@/lib/payment-checks";
 import {
   formatShillings,
   type SupportForm as Settings,
@@ -64,9 +67,6 @@ async function currentNoticeVersion(settings: Settings) {
     : null;
 }
 
-/* Seconds between confirmation checks after returning (about two minutes). */
-const CHECK_DELAYS = [2, 3, 5, 8, 13, 21, 34, 34];
-
 type Result = {
   reference: string;
   status: SupportState;
@@ -97,8 +97,9 @@ export function SupportForm({ settings }: { settings: Settings }) {
   // Ask while the contribution is being confirmed, with growing pauses.
   useEffect(() => {
     if (!result || result.status !== "pending") return;
-    if (result.checks > CHECK_DELAYS.length) return;
-    const delay = result.checks === 0 ? 0 : CHECK_DELAYS[result.checks - 1];
+    if (result.checks > PAYMENT_CHECK_DELAYS.length) return;
+    const delay =
+      result.checks === 0 ? 0 : PAYMENT_CHECK_DELAYS[result.checks - 1];
     const { reference, checks } = result;
     const timer = setTimeout(async () => {
       let next: Result | null = null;
@@ -124,7 +125,7 @@ export function SupportForm({ settings }: { settings: Settings }) {
     return (
       <Outcome
         result={result}
-        stillChecking={result.checks <= CHECK_DELAYS.length}
+        stillChecking={result.checks <= PAYMENT_CHECK_DELAYS.length}
         onStartAgain={() => setResult(null)}
       />
     );
@@ -158,6 +159,8 @@ function ContributionForm({
   const [pending, setPending] = useState(false);
   // One key per distinct submission: a retry of the same details resumes it.
   const submission = useRef<{ key: string; signature: string } | null>(null);
+  // Back from the payment page without paying: the form can be sent again.
+  usePageRestored(() => setPending(false));
 
   const min = settings.minimumMinor / 100;
   const max = settings.maximumMinor / 100;
@@ -175,6 +178,16 @@ function ContributionForm({
       ? `Contribute ${formatShillings(selected * 100, settings.currency)}`
       : "Contribute";
 
+  function focusField(field: Fields) {
+    const target =
+      field !== "amount"
+        ? field
+        : choice === CUSTOM
+          ? "customAmount"
+          : `amount-${choice}`;
+    document.getElementById(`${id}-${target}`)?.focus();
+  }
+
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending) return;
@@ -187,10 +200,8 @@ function ContributionForm({
     const shillings = choice === CUSTOM ? Number(custom) : Number(choice) / 100;
 
     const found: Errors = {};
-    if (fullName.length < 2 || !/\p{L}/u.test(fullName))
-      found.fullName = "Enter your full name.";
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-      found.email = "Enter a valid email address.";
+    if (!isFullName(fullName)) found.fullName = "Enter your full name.";
+    if (!isEmail(email)) found.email = "Enter a valid email address.";
     if (choice === CUSTOM && !custom) found.amount = "Enter an amount.";
     else if (!Number.isInteger(shillings))
       found.amount = "Enter a whole number of shillings.";
@@ -203,13 +214,7 @@ function ContributionForm({
     setFormError(null);
     const first = FIELD_ORDER.find((f) => found[f]);
     if (first) {
-      document
-        .getElementById(
-          first === "amount" && choice !== CUSTOM
-            ? `${id}-amount-${choice}`
-            : `${id}-${first === "amount" ? "customAmount" : first}`,
-        )
-        ?.focus();
+      focusField(first);
       return;
     }
 
@@ -251,27 +256,20 @@ function ContributionForm({
             : "Couldn’t open the payment page. Please try again.",
         );
       } else {
-        const body = error as
-          | {
-              error?: {
-                code?: string;
-                message?: string;
-                details?: { issues?: { path: string; message: string }[] };
-              };
-            }
-          | undefined;
+        const { code, message, issues } = readApiError(error);
         const fieldErrors: Errors = {};
-        for (const issue of body?.error?.details?.issues ?? []) {
+        for (const issue of issues) {
           const field = issue.path === "amountMinor" ? "amount" : issue.path;
           if ((FIELD_ORDER as string[]).includes(field))
             fieldErrors[field as Fields] = issue.message;
         }
-        if (body?.error?.code === "conflict") submission.current = null;
+        if (code === "conflict") submission.current = null;
         setErrors(fieldErrors);
-        if (!FIELD_ORDER.some((f) => fieldErrors[f]))
+        const firstServer = FIELD_ORDER.find((f) => fieldErrors[f]);
+        if (firstServer) focusField(firstServer);
+        else
           setFormError(
-            body?.error?.message ??
-              "Couldn’t start your contribution. Please try again.",
+            message ?? "Couldn’t start your contribution. Please try again.",
           );
       }
     } catch {
@@ -362,7 +360,8 @@ function ContributionForm({
                 min={min}
                 max={max}
                 step={1}
-                autoFocus
+                // Only once "Other amount" is chosen, never as the page opens.
+                autoFocus={presets.length > 0}
                 value={customAmount}
                 onChange={(event) => setCustomAmount(event.target.value)}
                 aria-invalid={invalid("amount")}
@@ -410,74 +409,24 @@ function ContributionForm({
           </Field>
         </div>
 
-        <Field
-          orientation="horizontal"
-          data-invalid={invalid("privacyAcknowledged")}
-        >
-          <Checkbox
-            id={`${id}-privacyAcknowledged`}
-            name="privacyAcknowledged"
-            className="bg-background"
-            aria-labelledby={`${id}-privacyAcknowledged-label`}
-            aria-invalid={invalid("privacyAcknowledged")}
-            aria-describedby={describedBy("privacyAcknowledged")}
-          />
-          <FieldContent>
-            <FieldLabel
-              id={`${id}-privacyAcknowledged-label`}
-              htmlFor={`${id}-privacyAcknowledged`}
-              className="font-normal"
-            >
-              <span>
-                I have read the{" "}
-                <a
-                  href={settings.privacyNotice?.url ?? "/privacy-notice"}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-medium text-primary underline underline-offset-4 hover:text-primary-hover"
-                >
-                  privacy notice
-                  <span className="sr-only"> (opens in a new tab)</span>
-                </a>
-                .
-              </span>
-            </FieldLabel>
-            <FieldDescription>
-              We use your details only to process and acknowledge your
-              contribution.
-            </FieldDescription>
-            {error("privacyAcknowledged")}
-          </FieldContent>
-        </Field>
+        <PrivacyAcknowledgement
+          id={`${id}-privacyAcknowledged`}
+          noticeUrl={settings.privacyNotice?.url ?? "/privacy-notice"}
+          description="We use your details only to process and acknowledge your contribution."
+          error={errors.privacyAcknowledged}
+        />
 
         <div className="flex flex-col gap-4 border-t border-border pt-6">
           {formError ? (
-            <p
-              id={`${id}-form-error`}
-              role="alert"
-              className="text-sm font-medium text-destructive"
-            >
-              {formError}
-            </p>
+            <FormError id={`${id}-form-error`} message={formError} />
           ) : null}
-          <Button
-            type="submit"
-            size="cta"
-            disabled={pending}
-            className="w-full sm:w-auto sm:self-start"
+          <SubmitButton
+            pending={pending}
+            pendingLabel="Opening secure payment…"
           >
-            {pending ? (
-              <>
-                <LoaderCircle aria-hidden="true" className="animate-spin" />
-                Opening secure payment…
-              </>
-            ) : (
-              <>
-                <Lock aria-hidden="true" />
-                {label}
-              </>
-            )}
-          </Button>
+            <Lock aria-hidden="true" />
+            {label}
+          </SubmitButton>
           <p className="text-sm text-muted-foreground">
             You’ll pay by M-Pesa or card on a secure payment page, then return
             here.

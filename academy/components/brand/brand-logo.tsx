@@ -33,7 +33,7 @@ export function BrandLockup({ className }: { className?: string }) {
         width={96}
         height={Math.round(96 * LOGO_RATIO)}
         unoptimized
-        priority
+        preload
         className="h-12 w-auto shrink-0"
       />
       {/* The link's name is its visible text (WCAG label in name). */}

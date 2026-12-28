@@ -2,9 +2,9 @@
 
 import { MonitorIcon, MoonIcon, SunIcon } from "lucide-react";
 import { useTheme } from "next-themes";
-import { useSyncExternalStore } from "react";
 
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { useHydrated } from "@/hooks/use-hydrated";
 import { cn } from "@/lib/utils";
 
 const THEMES = [
@@ -12,8 +12,6 @@ const THEMES = [
   { value: "dark", label: "Dark", icon: MoonIcon },
   { value: "system", label: "System", icon: MonitorIcon },
 ] as const;
-
-const subscribe = () => () => {};
 
 /*
  * The stored choice is only known in the browser, so the server and the
@@ -23,11 +21,7 @@ const subscribe = () => () => {};
  */
 function useThemeChoice() {
   const { theme, setTheme } = useTheme();
-  const hydrated = useSyncExternalStore(
-    subscribe,
-    () => true,
-    () => false,
-  );
+  const hydrated = useHydrated();
   const current = hydrated
     ? THEMES.find((option) => option.value === theme)
     : undefined;

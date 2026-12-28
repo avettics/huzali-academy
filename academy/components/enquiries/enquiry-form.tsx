@@ -1,15 +1,13 @@
 "use client";
 
-import { ArrowRight, LoaderCircle } from "lucide-react";
-import { useId, useRef, useState } from "react";
+import { ArrowRight } from "lucide-react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 
+import { FormError, SubmitButton } from "@/components/forms/form-submit";
+import { PrivacyAcknowledgement } from "@/components/forms/privacy-acknowledgement";
 import { Tick } from "@/components/layout/tick";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Field,
-  FieldContent,
-  FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
@@ -25,6 +23,13 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/lib/api/client";
+import {
+  focusOnMount,
+  isEmail,
+  isFullName,
+  isPhone,
+  readApiError,
+} from "@/lib/forms";
 import { panelVariants } from "@/components/layout/panel";
 import { cn } from "@/lib/utils";
 
@@ -62,14 +67,11 @@ type Values = Record<Exclude<Fields, "privacyAcknowledged">, string> & {
 /* Browser-side checks, for quick feedback only; the API decides. */
 function check(kind: Kind, values: Values): Errors {
   const errors: Errors = {};
-  const name = values.fullName.replace(/\s+/g, " ").trim();
-  if (name.length < 2 || !/\p{L}/u.test(name))
-    errors.fullName = "Enter your full name.";
+  if (!isFullName(values.fullName)) errors.fullName = "Enter your full name.";
   if (kind === "partnership" && !values.organisation.trim())
     errors.organisation = "Enter your organisation’s name.";
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim()))
-    errors.email = "Enter a valid email address.";
-  if (values.phone.trim() && !/^\+?[\d\s().-]{6,32}$/.test(values.phone.trim()))
+  if (!isEmail(values.email)) errors.email = "Enter a valid email address.";
+  if (values.phone.trim() && !isPhone(values.phone))
     errors.phone = "Enter a valid phone number, or leave it empty.";
   if (values.message.trim().length < 10)
     errors.message = "Tell us a little more (at least 10 characters).";
@@ -96,6 +98,10 @@ export function EnquiryForm({
   const [pending, setPending] = useState(false);
   const [sent, setSent] = useState(false);
   const partnership = kind === "partnership";
+
+  // Next.js keeps this page's state when the visitor moves on: coming back
+  // later shows a fresh form rather than an old "thank you".
+  useLayoutEffect(() => () => setSent(false), []);
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -143,19 +149,13 @@ export function EnquiryForm({
         },
       );
       if (result) {
+        submissionKey.current = null;
         setSent(true);
         return;
       }
-      const body = error as
-        | {
-            error?: {
-              message?: string;
-              details?: { issues?: { path: string; message: string }[] };
-            };
-          }
-        | undefined;
+      const { issues, message } = readApiError(error);
       const fieldErrors: Errors = {};
-      for (const issue of body?.error?.details?.issues ?? []) {
+      for (const issue of issues) {
         if ((FIELD_ORDER as string[]).includes(issue.path))
           fieldErrors[issue.path as Fields] = issue.message;
       }
@@ -164,8 +164,7 @@ export function EnquiryForm({
       if (firstServer) document.getElementById(`${id}-${firstServer}`)?.focus();
       else
         setFormError(
-          body?.error?.message ??
-            "Couldn’t send your message. Please try again.",
+          message ?? "Couldn’t send your message. Please try again.",
         );
     } catch {
       setFormError("Connection problem. Please try again.");
@@ -177,10 +176,12 @@ export function EnquiryForm({
   if (sent) {
     return (
       <div
-        role="status"
+        // Focused in place of the form, so screen readers read it out.
+        ref={focusOnMount}
+        tabIndex={-1}
         className={cn(
           panelVariants({ padding: "roomy" }),
-          "flex items-start gap-3",
+          "flex items-start gap-3 outline-none",
         )}
       >
         <Tick className="mt-1 size-6" />
@@ -198,10 +199,8 @@ export function EnquiryForm({
     );
   }
 
-  const describedBy = (field: Fields, help?: boolean) =>
-    [help && `${id}-${field}-help`, errors[field] && `${id}-${field}-error`]
-      .filter(Boolean)
-      .join(" ") || undefined;
+  const describedBy = (field: Fields) =>
+    errors[field] ? `${id}-${field}-error` : undefined;
   const invalid = (field: Fields) => (errors[field] ? true : undefined);
   const error = (field: Fields) =>
     errors[field] ? (
@@ -334,75 +333,21 @@ export function EnquiryForm({
           {error("message")}
         </Field>
 
-        <Field
-          orientation="horizontal"
-          data-invalid={invalid("privacyAcknowledged")}
-        >
-          <Checkbox
-            id={`${id}-privacyAcknowledged`}
-            name="privacyAcknowledged"
-            className="bg-background"
-            aria-invalid={invalid("privacyAcknowledged")}
-            aria-describedby={describedBy("privacyAcknowledged")}
-            // Named in the server-rendered HTML too (Base UI's checkbox is a
-            // span; it links the label itself only once hydrated).
-            aria-labelledby={`${id}-privacyAcknowledged-label`}
-          />
-          <FieldContent>
-            <FieldLabel
-              id={`${id}-privacyAcknowledged-label`}
-              htmlFor={`${id}-privacyAcknowledged`}
-              className="font-normal"
-            >
-              <span>
-                I have read the{" "}
-                <a
-                  href={privacyNotice.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-medium text-primary underline underline-offset-4 hover:text-primary-hover"
-                >
-                  privacy notice
-                  <span className="sr-only"> (opens in a new tab)</span>
-                </a>
-                .
-              </span>
-            </FieldLabel>
-            <FieldDescription>
-              We use your details only to reply to you.
-            </FieldDescription>
-            {error("privacyAcknowledged")}
-          </FieldContent>
-        </Field>
+        <PrivacyAcknowledgement
+          id={`${id}-privacyAcknowledged`}
+          noticeUrl={privacyNotice.url}
+          description="We use your details only to reply to you."
+          error={errors.privacyAcknowledged}
+        />
 
         <div className="flex flex-col gap-4 border-t border-border pt-6">
           {formError ? (
-            <p
-              id={`${id}-form-error`}
-              role="alert"
-              className="text-sm font-medium text-destructive"
-            >
-              {formError}
-            </p>
+            <FormError id={`${id}-form-error`} message={formError} />
           ) : null}
-          <Button
-            type="submit"
-            size="cta"
-            disabled={pending}
-            className="w-full sm:w-auto sm:self-start"
-          >
-            {pending ? (
-              <>
-                <LoaderCircle aria-hidden="true" className="animate-spin" />
-                Sending…
-              </>
-            ) : (
-              <>
-                {partnership ? "Send partnership request" : "Send message"}
-                <ArrowRight aria-hidden="true" />
-              </>
-            )}
-          </Button>
+          <SubmitButton pending={pending} pendingLabel="Sending…">
+            {partnership ? "Send partnership request" : "Send message"}
+            <ArrowRight aria-hidden="true" />
+          </SubmitButton>
         </div>
       </FieldGroup>
     </form>

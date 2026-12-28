@@ -6,12 +6,12 @@ import { Section } from "@/components/layout/section";
 import { SectionIntro } from "@/components/layout/section-intro";
 import { Reveal } from "@/components/motion/reveal";
 import { buttonVariants } from "@/components/ui/button";
-import { supportAction } from "@/components/layout/navigation";
+import {
+  navigationAction,
+  supportAction,
+} from "@/components/layout/navigation";
 import { cn } from "@/lib/utils";
 import { panelVariants } from "@/components/layout/panel";
-
-/* Destinations. "Apply Now" leads to the Admissions information page. */
-const applyHref = "/admissions";
 
 const actionClassName = "w-full sm:w-auto";
 
@@ -46,7 +46,7 @@ export function SharedSupportApplyCta() {
             className="mx-auto mt-8 flex max-w-sm flex-col gap-3 sm:max-w-none sm:flex-row sm:justify-center sm:gap-4"
           >
             <Link
-              href={applyHref}
+              href={navigationAction.href}
               className={cn(
                 buttonVariants({ size: "cta", className: actionClassName }),
               )}

@@ -49,7 +49,7 @@ const statements: Statement[] = [
  * text first), then Mission and Vision as two editorial columns in one
  * quiet neutral panel, with the shared Separator between them: vertical side
  * by side, horizontal when stacked on phones. It uses the stronger `input`
- * border colour, because `muted` and `border` are the same in dark.
+ * border colour, because `border` is faint on the `muted` panel.
  */
 export function WhoWeAre() {
   return (

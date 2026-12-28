@@ -8,11 +8,15 @@
 const KEY = "huzali.applicationAccess";
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
 
+// Used when the browser refuses session storage; lost when the page reloads.
+let inMemory: string | null = null;
+
 export function saveApplicationAccess(token: string) {
+  inMemory = token;
   try {
     sessionStorage.setItem(KEY, token);
   } catch {
-    // Storage unavailable (private mode limits): the page still has the token in memory.
+    // Storage unavailable: `inMemory` carries it to the status page.
   }
 }
 
@@ -26,13 +30,14 @@ export function readApplicationAccess(): string | null {
   }
   try {
     const stored = sessionStorage.getItem(KEY);
-    return stored && TOKEN.test(stored) ? stored : null;
+    return stored && TOKEN.test(stored) ? stored : inMemory;
   } catch {
-    return null;
+    return inMemory;
   }
 }
 
 export function clearApplicationAccess() {
+  inMemory = null;
   try {
     sessionStorage.removeItem(KEY);
   } catch {

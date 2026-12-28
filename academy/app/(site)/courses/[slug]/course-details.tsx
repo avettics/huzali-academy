@@ -14,9 +14,11 @@ import {
 import { navigationAction } from "@/components/layout/navigation";
 import { ArtworkPattern } from "@/components/layout/page-header-artwork";
 import { SectionIntro } from "@/components/layout/section-intro";
+import { JsonLd } from "@/components/seo/json-ld";
 import { Reveal } from "@/components/motion/reveal";
 import { buttonVariants } from "@/components/ui/button";
 import { courses, getCourse } from "@/lib/courses";
+import { siteName, siteUrl } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 /*
@@ -84,14 +86,27 @@ function CoursePanel({ slug }: { slug: string }) {
  * The information column reads: About This Course, Apply Now, a rule, then
  * What you'll learn as a vertical checklist of the six approved areas.
  *
- * Apply Now goes to the Admissions page (online applications do not exist
- * yet); point it at the course's intake once Intakes exists.
+ * Apply Now goes to the Admissions page, which lists the open intakes.
  */
 export async function CourseContent({ params }: CourseParams) {
-  const { slug, about, learningPoints } = await findCourse(params);
+  const { slug, title, summary, about, learningPoints } =
+    await findCourse(params);
 
   return (
     <div className="grid gap-y-10 lg:grid-cols-[minmax(0,9fr)_minmax(0,11fr)] lg:gap-x-12 xl:gap-x-16">
+      <JsonLd
+        data={{
+          "@type": "Course",
+          name: title,
+          description: summary,
+          url: `${siteUrl}/courses/${slug}`,
+          provider: {
+            "@type": "EducationalOrganization",
+            name: siteName,
+            url: siteUrl,
+          },
+        }}
+      />
       <CoursePanel slug={slug} />
 
       <div>

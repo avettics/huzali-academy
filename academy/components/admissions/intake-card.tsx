@@ -181,7 +181,7 @@ export function IntakePanel({ intake }: { intake: PublicIntake }) {
           <li className="flex items-start gap-2.5">
             <MapPin
               aria-hidden="true"
-              className="mt-1 size-4 shrink-0 text-primary-hover"
+              className="mt-1 size-4 shrink-0 text-primary"
             />
             {place}
           </li>
@@ -189,7 +189,7 @@ export function IntakePanel({ intake }: { intake: PublicIntake }) {
             <li className="flex items-start gap-2.5">
               <CalendarDays
                 aria-hidden="true"
-                className="mt-1 size-4 shrink-0 text-primary-hover"
+                className="mt-1 size-4 shrink-0 text-primary"
               />
               <span>
                 Applications close{" "}

@@ -30,18 +30,22 @@ export const onlineFeaturesEnabled = apiBaseUrl !== null;
  */
 const TIMEOUT_MS = 15_000;
 
+/*
+ * The caller's own signal and the timeout, whichever comes first. Browsers
+ * the site supports may lack AbortSignal.any (Chrome before 116, Safari
+ * before 17.4); there the timeout alone applies, as only server code passes
+ * a signal of its own.
+ */
+function withTimeout(signal: AbortSignal) {
+  const timeout = AbortSignal.timeout(TIMEOUT_MS);
+  return "any" in AbortSignal ? AbortSignal.any([signal, timeout]) : timeout;
+}
+
 /* Never called while online features are off (the base address is unroutable). */
 export const api = createClient<paths>({
   baseUrl: apiBaseUrl ?? "https://api.invalid",
   fetch: (request: Request) =>
-    fetch(
-      new Request(request, {
-        signal: AbortSignal.any([
-          request.signal,
-          AbortSignal.timeout(TIMEOUT_MS),
-        ]),
-      }),
-    ),
+    fetch(new Request(request, { signal: withTimeout(request.signal) })),
 });
 
 export type { paths };
