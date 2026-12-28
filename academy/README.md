@@ -19,12 +19,46 @@ when the font files are not cached.
 
 ```bash
 npm run lint
-npx tsc --noEmit
-npx prettier --check app components lib "*.ts" "*.mjs"
-npm run build
+npm run typecheck
+npm run format:check
+npm run test:e2e
 ```
 
-There are no automated tests yet. Prettier is used with its default settings.
+`npm run format` applies Prettier, which is used with its default settings.
+
+## Browser tests
+
+`npm run test:e2e` makes a production build, starts it on port 3100 and tests
+it with Playwright in Chromium, Firefox and WebKit (`playwright.config.ts`).
+The browsers are downloaded once:
+
+```bash
+npx playwright install chromium firefox webkit
+```
+
+One browser, one file or one test:
+
+```bash
+npm run test:e2e -- --project=webkit
+npm run test:e2e -- --project=chromium payments
+npm run test:e2e -- --project=server-answers --no-deps
+```
+
+The API is simulated (`tests/support/api.ts`), so the tests never reach a real
+API, database or payment, and any request to another address fails them. The
+site's server and the browser each ask the API for different things:
+
+- Tests change what the browser is told through the `api` fixture, which is
+  separate for every test.
+- What the site's server is told is shared, so only
+  `tests/server-answers.spec.ts` changes it. That file runs last and alone.
+
+Add new public pages to `tests/support/pages.ts`; the address, layout and
+accessibility tests then include them. WebKit is Safari's engine, not Safari:
+check real Apple devices by hand.
+
+After running the tests, `.next` holds a build for the simulated API. Run
+`npm run build` before using `npm run start` for anything else.
 
 ## Huzali API
 

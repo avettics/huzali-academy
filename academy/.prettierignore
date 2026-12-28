@@ -1,0 +1,8 @@
+# Generated or not ours to format.
+.next
+next-env.d.ts
+package-lock.json
+lib/api/schema.ts
+public
+playwright-report
+test-results
