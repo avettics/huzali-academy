@@ -140,7 +140,7 @@
   --warning-foreground: oklch(0.879 0.169 91.605);
   --info: oklch(0.707 0.165 254.624);
   --info-foreground: oklch(0.809 0.105 251.813);
-  --border: #27272a;
+  --border: #34343a;
   --input: #6f6f78;
   --ring: #e9c5e2;
   --chart-1: oklch(0.87 0 0);
@@ -154,7 +154,7 @@
   --sidebar-primary-foreground: #500b46;
   --sidebar-accent: #27272a;
   --sidebar-accent-foreground: #fafafa;
-  --sidebar-border: #27272a;
+  --sidebar-border: #34343a;
   --sidebar-ring: #e9c5e2;
   --brand-gold: #d99b20;
   --gold-foreground: #d99b20;

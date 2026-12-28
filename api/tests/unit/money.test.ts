@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatMinor, parseAmountToMinor, sumMinor } from "@/shared/money";
+import { formatMinor, parseAmountToMinor } from "@/shared/money";
 
 describe("money", () => {
   it.each([
@@ -16,7 +16,6 @@ describe("money", () => {
 
   it("avoids floating-point error", () => {
     expect(parseAmountToMinor("0.1") + parseAmountToMinor("0.2")).toBe(parseAmountToMinor("0.3"));
-    expect(sumMinor([10, 20])).toBe(30);
   });
 
   it.each(["", "-5", "9.999", "1,23", "abc", "1e3", "9 999", "NaN", "99999999999999999999"])(

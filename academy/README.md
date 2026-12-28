@@ -42,9 +42,10 @@ the API's `openapi.json`. Set `NEXT_PUBLIC_API_URL` (see `.env.example`).
 | `/` | Home |
 | `/academy`, `/academy/our-story`, `/academy/our-team` | The Academy |
 | `/courses`, `/courses/[slug]` | Courses and course pages |
-| `/admissions` | Open intakes and how to apply (from the API), or the general text while none is open |
+| `/admissions` | Every public intake (open, upcoming, full or closed, from the API) and how to apply |
 | `/apply`, `/apply/application` | Application form, then the applicant's status and registration fee payment |
-| `/gallery` | Gallery |
+| `/support` | Support the Academy, with the contribution form |
+| `/gallery`, `/awards` | Awaiting content |
 | `/partnerships`, `/partnerships/become-a-partner` | Partnerships, and its partnership request form (sent to the admin's Enquiries) |
 | `/contact` | Contact details and a message form (sent to the admin's Enquiries) |
 | `/privacy-notice` | Privacy notice (draft: needs the Academy's and a legal adviser's review) |
@@ -60,7 +61,7 @@ Page content is in code (no CMS). Intakes, programmes, fees and applications com
 | Content | File |
 |---|---|
 | Courses | `lib/courses.ts` |
-| Partners | `lib/partners.ts` (placeholder logos until confirmed) |
+| Partners | `lib/partners.ts` (confirmed partners only) |
 | Phone and email | `lib/contact.ts` |
 | Navigation, footer links, social profiles | `components/layout/navigation.tsx` |
 | Team profiles | `components/academy/team-sections.tsx` |

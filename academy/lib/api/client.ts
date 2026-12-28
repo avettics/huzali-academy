@@ -1,6 +1,6 @@
 import createClient from "openapi-fetch";
 
-import type { components, paths } from "./schema";
+import type { paths } from "./schema";
 
 /*
  * Typed client for the Huzali API (api.huzali.com). Types come from the
@@ -10,7 +10,7 @@ import type { components, paths } from "./schema";
  * Public Academy endpoints need no credentials. NEXT_PUBLIC_API_URL is
  * inlined at build time, so set it per environment before `next build`.
  */
-export const apiBaseUrl: string | null =
+const apiBaseUrl: string | null =
   process.env.NEXT_PUBLIC_API_URL ||
   (process.env.NODE_ENV === "production" ? null : "http://localhost:4000");
 
@@ -44,14 +44,4 @@ export const api = createClient<paths>({
     ),
 });
 
-/* The error envelope every failed API request returns. */
-export type ApiError = {
-  error: {
-    code: string;
-    message: string;
-    details?: Record<string, unknown>;
-    requestId: string;
-  };
-};
-
-export type { components, paths };
+export type { paths };

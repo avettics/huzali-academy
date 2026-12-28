@@ -5,11 +5,7 @@ import { ArrowRight } from "lucide-react";
 import { Container } from "@/components/layout/container";
 import { Section } from "@/components/layout/section";
 import { Reveal } from "@/components/motion/reveal";
-import {
-  displayedPartners,
-  partnershipsHref,
-  type Partner,
-} from "@/lib/partners";
+import { partners, partnershipsHref, type Partner } from "@/lib/partners";
 
 /*
  * Our Partners: a quiet credibility strip on a light neutral surface. One
@@ -18,8 +14,6 @@ import {
  * transparent artwork (their white backgrounds removed, colours untouched)
  * on one white surface in both themes, so every logo reads as its owner made
  * it: no nested rectangles, rings or filters.
- * With no confirmed partners the row falls back to placeholders (see
- * lib/partners.ts).
  */
 export function HomePartners() {
   return (
@@ -44,13 +38,13 @@ export function HomePartners() {
           </Link>
         </Reveal>
 
-        {displayedPartners.length > 0 ? (
+        {partners.length > 0 ? (
           <Reveal
             as="ul"
             delay={1}
             className="mt-8 flex flex-wrap items-stretch justify-center gap-4 sm:mt-10 sm:gap-6"
           >
-            {displayedPartners.map((partner) => (
+            {partners.map((partner) => (
               <li key={partner.name} className="w-36 sm:w-44">
                 <PartnerLogo partner={partner} />
               </li>

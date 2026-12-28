@@ -22,8 +22,3 @@ export function localDate(instant: Date, timeZone: string): string {
   const value = (type: string) => parts.find((part) => part.type === type)?.value;
   return `${value("year")}-${value("month")}-${value("day")}`;
 }
-
-/* True when `date` falls within [from, to], both inclusive. */
-export function isWithinDates(date: string, from: string, to: string): boolean {
-  return date >= from && date <= to;
-}

@@ -1,9 +1,4 @@
-import {
-  api,
-  onlineFeaturesEnabled,
-  type components,
-  type paths,
-} from "@/lib/api/client";
+import { api, onlineFeaturesEnabled, type paths } from "@/lib/api/client";
 
 /*
  * Admissions data from the Huzali API. The API decides which intakes are
@@ -15,7 +10,6 @@ import {
 export type PublicIntake =
   paths["/v1/public/academy/intakes"]["get"]["responses"][200]["content"]["application/json"]["data"][number];
 export type Availability = NonNullable<PublicIntake["availability"]>;
-export type PublicProgramme = PublicIntake["programmes"][number];
 export type ApplicationForm =
   | { available: true; privacyNotice: { version: string; url: string } }
   | { available: false; privacyNotice: null };
@@ -122,5 +116,3 @@ export function formatDate(isoDate: string) {
     timeZone: "UTC",
   }).format(new Date(`${isoDate}T00:00:00Z`));
 }
-
-export type { components };

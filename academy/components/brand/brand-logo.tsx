@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
  */
 const LOGO_RATIO = 712 / 637;
 
-export const TAGLINE = "Learn · Heal · Empower";
+const TAGLINE = "Learn · Heal · Empower";
 
 /*
  * Header lockup: the logo alone on phones, tablets and small desktops (the

@@ -107,8 +107,6 @@ export async function applicantView(
   };
 }
 
-export type ApplicantView = Awaited<ReturnType<typeof applicantView>>;
-
 /* When applications for an intake close (end of its last day, UTC; tokens add 30 days). */
 const closesAt = (closesOn: string | null) => (closesOn ? new Date(`${closesOn}T23:59:59Z`) : null);
 

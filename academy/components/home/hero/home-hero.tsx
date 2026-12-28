@@ -64,7 +64,7 @@ export function HomeHero() {
       aria-labelledby="home-hero-title"
       className="relative isolate pt-10 pb-10 sm:pt-12 sm:pb-12 lg:pt-8 lg:pb-0"
     >
-      <BrandAtmosphere variant="hero" />
+      <BrandAtmosphere />
 
       <Container className="lg:flex lg:items-end lg:gap-x-10">
         <div className="max-w-xl lg:min-w-0 lg:flex-1 lg:self-center lg:pb-10 xl:flex-none xl:basis-[46%]">

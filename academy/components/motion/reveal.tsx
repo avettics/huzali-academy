@@ -6,7 +6,7 @@ import { useRevealOnce, type MotionDelay } from "./use-reveal-once";
 
 import "./motion.css";
 
-export type RevealElement =
+type RevealElement =
   | "div"
   | "section"
   | "header"
@@ -19,7 +19,7 @@ export type RevealElement =
   | "ol"
   | "li";
 
-export type RevealProps = {
+type RevealProps = {
   children: ReactNode;
   className?: string;
   /** Sequence position in motion steps (80ms each). */

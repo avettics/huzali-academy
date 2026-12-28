@@ -23,7 +23,7 @@ type PageHeaderProps = {
 };
 
 /** `id` of the page title, for any element that needs to reference it. */
-export const pageTitleId = "page-title";
+const pageTitleId = "page-title";
 
 /*
  * Page Header: the standard introduction for every internal public page

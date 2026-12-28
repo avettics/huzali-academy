@@ -6,7 +6,7 @@ import { useRevealOnce, type MotionDelay } from "./use-reveal-once";
 
 import "./motion.css";
 
-export type ImageRevealProps = {
+type ImageRevealProps = {
   /** The photograph, e.g. a Next.js `Image`. It is never altered. */
   children: ReactNode;
   /**

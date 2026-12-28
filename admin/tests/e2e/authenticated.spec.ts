@@ -48,7 +48,7 @@ test("an administrator signs in, sees the dashboard and applications, and signs 
   await expect(page.getByRole("heading", { name: /Welcome/ })).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole("link", { name: "Overview", exact: true }).first()).toBeVisible();
   await page.goto("/academy/admissions");
-  await expect(page.getByRole("heading", { name: "Applications", level: 1 })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("heading", { name: "Admissions", level: 1 })).toBeVisible({ timeout: 20_000 });
   await page.getByRole("button", { name: "Account menu" }).click();
   await page.getByRole("menuitem", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/sign-in/);

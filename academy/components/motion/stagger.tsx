@@ -11,7 +11,7 @@ import { useRevealOnce, type MotionDelay } from "./use-reveal-once";
 
 import "./motion.css";
 
-export type StaggerProps = {
+type StaggerProps = {
   /** `StaggerItem`s, as direct children. */
   children: ReactNode;
   className?: string;
@@ -52,7 +52,7 @@ export function Stagger({
   );
 }
 
-export type StaggerItemProps = {
+type StaggerItemProps = {
   children: ReactNode;
   className?: string;
   /** Rendered element; defaults to `div` (use `li` inside a `ul`/`ol` group). */

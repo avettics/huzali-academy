@@ -16,7 +16,7 @@ import {
  * as "Type of partner" on the request form.
  */
 
-export type PartnerCategory = {
+type PartnerCategory = {
   title: string;
   description: string;
   icon: LucideIcon;

@@ -10,7 +10,7 @@ export type NavigationItem = {
   children?: NavigationItem[];
 };
 
-export type NavigationGroup = {
+type NavigationGroup = {
   title: string;
   items: NavigationItem[];
 };
@@ -88,7 +88,7 @@ export const footerNavigation: NavigationGroup[] = [
   },
 ];
 
-export type SocialLink = {
+type SocialLink = {
   label: "Instagram" | "TikTok" | "Facebook";
   /**
    * Verified profile URL. Leave undefined until the owner confirms it; the

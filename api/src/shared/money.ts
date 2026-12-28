@@ -23,9 +23,3 @@ export function formatMinor(minor: number): string {
   const value = BigInt(minor);
   return `${value / HUNDRED}.${(value % HUNDRED).toString().padStart(2, "0")}`;
 }
-
-export function sumMinor(amounts: readonly number[]): number {
-  const total = amounts.reduce((sum, amount) => sum + BigInt(amount), BigInt(0));
-  if (total > BigInt(Number.MAX_SAFE_INTEGER)) throw new RangeError("Total is too large.");
-  return Number(total);
-}

@@ -12,7 +12,3 @@ export function newApplicationReference(): string {
   const pick = () => Array.from({ length: 4 }, () => ALPHABET[randomInt(ALPHABET.length)]).join("");
   return `HZ-${pick()}-${pick()}`;
 }
-
-export function normaliseReference(input: string): string {
-  return input.trim().toUpperCase().replace(/\s+/g, "");
-}
