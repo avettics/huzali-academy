@@ -318,7 +318,13 @@ export class FakePaystack {
       if (this.failVerify === "server") return json(500, { status: false, message: "Error" });
       const transaction = this.transactions.get(decodeURIComponent(verify[1]));
       if (!transaction)
-        return json(404, { status: false, message: "Transaction reference not found" });
+        // As Paystack really answers (checked in test mode, December 2026): 400, not 404.
+        return json(400, {
+          status: false,
+          message: "Transaction reference not found.",
+          type: "validation_error",
+          code: "transaction_not_found",
+        });
       return json(200, { status: true, message: "Verification successful", data: transaction });
     }
     if (

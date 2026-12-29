@@ -43,40 +43,43 @@ call to Paystack; each of those needs its own limit.
 Nothing cancels a handler whose client has gone, so a payment being recorded
 is never cut in half by an impatient browser.
 
-### Database time limits (recommended, not yet set in production)
+### Database time limits (on in staging, not yet set in production)
 
 Without them a blocked query waits for ever and holds one of the pool's
-connections; enough of them and the API cannot answer.
+connections; enough of them and the API cannot answer. Neon's own default ends
+only a transaction left idle for 5 minutes.
 
 ```sql
-ALTER ROLE huzali_runtime SET statement_timeout = '20s';
-ALTER ROLE huzali_runtime SET lock_timeout = '5s';
-ALTER ROLE huzali_runtime SET idle_in_transaction_session_timeout = '30s';
+ALTER ROLE huzali_runtime IN DATABASE huzali_db SET statement_timeout = '20s';
+ALTER ROLE huzali_runtime IN DATABASE huzali_db SET lock_timeout = '5s';
+ALTER ROLE huzali_runtime IN DATABASE huzali_db SET idle_in_transaction_session_timeout = '30s';
 ```
 
-- **On the role, not in code.** node-postgres sends these as start-up
-  parameters. PgBouncer in transaction mode refuses the connection
-  (`08P01 unsupported startup parameter`). A plain `SET` is worse: it stays on
-  the pooled connection and reaches other clients. Role settings apply through
-  the pooler. Checked with PgBouncer 1.18 locally, not on Neon itself.
+- **On the role, not in code.** node-postgres can send these when it connects,
+  but Neon accepts and silently ignores them, pooled or direct, and PgBouncer
+  elsewhere refuses the connection (`08P01`). A plain `SET` is worse: it stays
+  on the pooled connection and reaches other clients. Role settings work both
+  ways. Checked on Neon staging in December 2026.
+- **`IN DATABASE`** keeps the setting to that one database. Staging and
+  production are separate Neon projects with separate roles in any case.
 - **Why these values.** The slowest API query takes well under a second with
   20,000 applications. No transaction waits for Paystack or Clerk. Locks are
   held for milliseconds.
-- **Maintenance** uses the same role; its own 120 s statement limit overrides
-  the role's, and it inherits the other two. **Migrations** use
-  `huzali_migrator` and are unaffected.
+- **Maintenance** uses the same role on a direct connection. It asks for its own
+  120 s statement limit through `options`, which Neon does honour, and inherits
+  the other two. **Migrations** use `huzali_migrator` and are unaffected.
 - **Effect.** A query over a limit fails with 57014 or 55P03, its transaction
   rolls back, the caller gets the generic 500 and the log has the code. The
   connection survives, except when a transaction sat idle: that session is
-  closed and the pool opens another. `tests/postgres/timeouts.test.ts` covers
-  all of it.
+  closed (25P03) and the pool opens another. `tests/postgres/timeouts.test.ts`
+  covers all of it.
 
-To apply, outside intake hours: do it on staging first and watch the logs for
-those codes for a day. In production run the three statements as the role's
-administrator. They reach new server connections only, so restart the API,
-then check with `SHOW statement_timeout` as `huzali_runtime` through the
-pooler. To undo: `ALTER ROLE huzali_runtime RESET statement_timeout` (and the
-other two), then restart.
+To apply in production, outside intake hours: run the three statements as
+`neondb_owner` in `huzali_db`. They reach new server connections only, so
+restart the API, then check `SHOW statement_timeout` as `huzali_runtime`
+through the pooler. Watch the logs for those codes for a day. To undo:
+`ALTER ROLE huzali_runtime IN DATABASE huzali_db RESET statement_timeout` (and
+the other two), then restart.
 
 ## Maintenance
 
@@ -144,6 +147,19 @@ remove the variable. Webhooks refused meanwhile are not stored, but maintenance
 still finds the payments. Paystack signs with both the old and new secret for a
 day when a signing secret is replaced; the API holds one, so update it that
 day. Do not delete the secret key: the API calls Paystack with it.
+
+## Paystack checkouts
+
+A checkout link cannot be cancelled: Paystack has no call for it. The only
+control is an account-wide session timeout
+(`/integration/payment_session_timeout`), which was off (0) in December 2026,
+so a link may stay payable for as long as Paystack keeps it. The API therefore
+goes on checking a link it handed out for a time, and a payment that arrives
+after the application was paid, lapsed or closed is still recorded, never
+allocated twice, and raised for staff under Payments.
+
+For a reference it does not know, Paystack's verify call answers 400 with
+`code: "transaction_not_found"`, not 404. Refunds and disputes do answer 404.
 
 ## Migrations
 

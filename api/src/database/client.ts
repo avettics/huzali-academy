@@ -38,7 +38,11 @@ export function createDatabase(options: {
   const pool = new Pool({
     connectionString: options.url,
     max: options.maxConnections ?? 10,
-    ...(options.statementTimeoutMs ? { statement_timeout: options.statementTimeoutMs } : {}),
+    // Not the `statement_timeout` option: Neon accepts that and ignores it.
+    // Needs a direct connection, which scheduled jobs have.
+    ...(options.statementTimeoutMs
+      ? { options: `-c statement_timeout=${options.statementTimeoutMs}` }
+      : {}),
     ...(options.applicationName ? { application_name: options.applicationName } : {}),
     idleTimeoutMillis: 10_000,
     connectionTimeoutMillis: 10_000,

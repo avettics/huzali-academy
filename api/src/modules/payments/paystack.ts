@@ -342,7 +342,8 @@ export function createPaystackVerifier(
       const { status, body } = await send(`/transaction/verify/${encodeURIComponent(reference)}`, {
         method: "GET",
       });
-      if (status === 404) return null;
+      // Paystack answers 400 with this code, not 404, for a reference it does not know.
+      if (body?.code === "transaction_not_found") return null;
       if (status >= 200 && status < 300 && body?.status === true) {
         const transaction = parseTransaction(body.data);
         if (transaction) return transaction;
