@@ -15,6 +15,8 @@ import Link from "next/link";
 
 import { StatCards, type StatFigure } from "@/components/dashboard/stat-card";
 import { Page, PageHeader, Reference } from "@/components/shared/page";
+import { InlineError } from "@/components/shared/inline-error";
+import { StaleNotice } from "@/components/shared/stale-notice";
 import { EmptyState, ErrorState } from "@/components/shared/states";
 import { StatusBadge, type StatusTone } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
@@ -66,7 +68,7 @@ const plural = (count: number, one: string, many: string) => `${count} ${count =
 
 function OverviewContent({ query, canReadAudit }: { query: UseQueryResult<Overview>; canReadAudit: boolean }) {
   if (query.isPending) return <OverviewSkeleton />;
-  if (query.error || !query.data) {
+  if (!query.data) {
     return (
       <ErrorState
         title="The summary couldn’t be loaded"
@@ -93,6 +95,7 @@ function OverviewContent({ query, canReadAudit }: { query: UseQueryResult<Overvi
 
   return (
     <div className="flex flex-col gap-4">
+      <StaleNotice query={query} />
       <KeyFigures overview={overview} />
       <Pair
         narrow={<NeedsAttention overview={overview} />}
@@ -538,13 +541,12 @@ export function RecentActivity() {
             <Skeleton key={i} className="h-9 w-full" />
           ))}
         </div>
-      ) : activity.error ? (
-        <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
-          Recent activity couldn’t be loaded.
-          <Button variant="outline" size="sm" onClick={() => activity.refetch()}>
-            Try again
-          </Button>
-        </div>
+      ) : !activity.data ? (
+        <InlineError
+          message="Recent activity couldn’t be loaded."
+          error={activity.error}
+          onRetry={() => activity.refetch()}
+        />
       ) : (
         <List empty="Nothing recorded yet.">
           {activity.data.events.map((event) => (

@@ -13,7 +13,7 @@ export default function NotFound() {
         title="Page not found"
         description="This page doesn’t exist, or isn’t available yet."
         action={
-          <Button nativeButton={false} render={<Link href="/" />}>
+          <Button nativeButton={false} render={<Link href="/" prefetch={false} />}>
             Go to the dashboard
           </Button>
         }

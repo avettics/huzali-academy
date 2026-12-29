@@ -36,13 +36,15 @@ export function attentionItems(overview: Overview | undefined): AttentionItem[] 
       one: "new application",
       href: "/academy/admissions",
     },
-    enrollments && {
-      key: "awaiting-enrolment",
-      count: enrollments.awaitingEnrolment,
-      label: "accepted applicants to enrol",
-      one: "accepted applicant to enrol",
-      href: "/academy/admissions",
-    },
+    // Enrolling happens on the application's page, so only for those who may open it.
+    enrollments &&
+      admissions && {
+        key: "awaiting-enrolment",
+        count: enrollments.awaitingEnrolment,
+        label: "accepted applicants to enrol",
+        one: "accepted applicant to enrol",
+        href: "/academy/admissions",
+      },
     enquiries && {
       key: "partnership-requests",
       count: enquiries.newPartnership,

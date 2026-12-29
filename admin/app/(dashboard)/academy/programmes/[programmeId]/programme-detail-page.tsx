@@ -10,6 +10,7 @@ import { useBreadcrumbTrail } from "@/components/layout/breadcrumbs";
 import { DetailFallback } from "@/components/shared/detail-fallback";
 import { DetailList, Page, PageHeader, PageSection } from "@/components/shared/page";
 import { EmptyState } from "@/components/shared/states";
+import { StaleNotice } from "@/components/shared/stale-notice";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -95,6 +96,7 @@ export function ProgrammeDetailPage() {
         }
       />
 
+      <StaleNotice query={programme} />
       <Card>
         <CardContent>
           <DetailList

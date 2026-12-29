@@ -1,10 +1,12 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import type { PaginationState } from "@tanstack/react-table";
 
 import { unwrap } from "@/lib/api/client";
 import type { SupportStatus } from "@/lib/api/types";
 import { adminKeys, RESOURCES } from "@/lib/query/keys";
+import { pageQuery, toPage } from "@/lib/query/paged";
 import { useAdminContext } from "@/providers/admin-providers";
 
 /* Reads for support contributions (platform.support.manage). */
@@ -17,25 +19,27 @@ export function useSupportSummary() {
   });
 }
 
-/* Newest first, up to 200 (filtering and search run on the API). */
-export function useSupportContributions(filter: { status?: SupportStatus[]; search?: string }) {
+/* A page, newest first (filtering, search and paging run on the API). */
+export function useSupportContributions(filter: { status?: SupportStatus[]; search?: string }, page: PaginationState) {
   const { api, identity } = useAdminContext();
   return useQuery({
-    queryKey: adminKeys(identity.adminUserId).list(RESOURCES.support, filter),
-    queryFn: ({ signal }) =>
-      unwrap(
+    queryKey: adminKeys(identity.adminUserId).list(RESOURCES.support, { ...filter, ...page }),
+    queryFn: async ({ signal }) => {
+      const rows = await unwrap(
         api.GET("/v1/admin/support/contributions", {
           params: {
             query: {
               status: filter.status?.length ? filter.status.join(",") : undefined,
               search: filter.search || undefined,
-              limit: 200,
+              ...pageQuery(page),
             },
           },
           signal,
         }),
-      ),
-    placeholderData: (previous) => previous,
+      );
+      return toPage(rows, page);
+    },
+    placeholderData: keepPreviousData,
   });
 }
 

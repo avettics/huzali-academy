@@ -93,8 +93,12 @@ export function LocationsPage() {
   );
 
   const term = search.trim().toLowerCase();
-  const rows = locations.data?.filter((l) =>
-    term ? [l.name, l.area, l.city, l.slug].some((v) => v?.toLowerCase().includes(term)) : true,
+  const rows = useMemo(
+    () =>
+      locations.data?.filter((l) =>
+        term ? [l.name, l.area, l.city, l.slug].some((v) => v?.toLowerCase().includes(term)) : true,
+      ),
+    [locations.data, term],
   );
 
   return (
@@ -122,6 +126,7 @@ export function LocationsPage() {
         isLoading={locations.isLoading}
         error={locations.error}
         onRetry={() => locations.refetch()}
+        resetPageOn={term}
         empty={
           term
             ? { title: "No matching locations", description: "Try a different name or city." }

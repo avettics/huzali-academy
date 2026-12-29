@@ -1,9 +1,10 @@
 "use client";
 
 import { PencilIcon } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { Page, PageHeader, PageSection } from "@/components/shared/page";
+import { StaleNotice } from "@/components/shared/stale-notice";
 import { ErrorState, LoadingState } from "@/components/shared/states";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -37,9 +38,10 @@ export function SettingsPage() {
         title="Settings"
         description="Choices the Academy can change at any time. Every change is checked and recorded in the audit log."
       />
+      <StaleNotice query={settings} />
       {settings.isLoading ? (
         <LoadingState label="Loading settings" rows={5} />
-      ) : settings.error ? (
+      ) : !settings.data ? (
         <ErrorState
           error={settings.error}
           action={
@@ -50,7 +52,7 @@ export function SettingsPage() {
         />
       ) : (
         SETTING_GROUPS.map((group) => {
-          const entries = (settings.data ?? []).filter((s) => SETTING_INFO[s.key]?.group === group.id);
+          const entries = settings.data.filter((s) => SETTING_INFO[s.key]?.group === group.id);
           if (entries.length === 0) return null;
           return (
             <PageSection key={group.id} title={group.title} description={group.description}>
@@ -155,11 +157,15 @@ function SettingForm({ entry, info, onDone }: { entry: SettingEntry; info: Setti
     success: `${info.label} updated.`,
   });
 
+  const running = useRef(false);
+
   async function submit(event: React.FormEvent) {
     event.preventDefault();
+    if (running.current) return;
     const result = draftValue(info, draft);
     if ("problem" in result) return setProblem(result.problem);
     setProblem(null);
+    running.current = true;
     try {
       await save.mutateAsync(result.value);
       onDone();
@@ -172,10 +178,14 @@ function SettingForm({ entry, info, onDone }: { entry: SettingEntry; info: Setti
             ? error.message
             : "The setting couldn't be saved.",
       );
+    } finally {
+      running.current = false;
     }
   }
 
   const editor = info.editor;
+  // Says what is wrong when a screen reader reaches the field.
+  const invalid = problem ? { "aria-invalid": true, "aria-describedby": `${id}-problem` } : undefined;
   return (
     <form onSubmit={submit} className="flex flex-col gap-3 rounded-lg bg-muted/40 p-4" noValidate>
       {(editor.kind === "text" || editor.kind === "url") && (
@@ -188,7 +198,7 @@ function SettingForm({ entry, info, onDone }: { entry: SettingEntry; info: Setti
             placeholder={editor.placeholder}
             maxLength={editor.kind === "text" ? editor.maxLength : 500}
             onChange={(e) => set({ text: e.target.value })}
-            aria-invalid={problem ? true : undefined}
+            {...invalid}
           />
           {editor.nullable && <p className="text-xs text-muted-foreground">Leave empty to clear it.</p>}
         </div>
@@ -212,7 +222,7 @@ function SettingForm({ entry, info, onDone }: { entry: SettingEntry; info: Setti
                 className="w-32"
                 value={draft.text}
                 onChange={(e) => set({ text: e.target.value })}
-                aria-invalid={problem ? true : undefined}
+                {...invalid}
               />
               <span className="text-sm text-muted-foreground">{editor.unit}</span>
             </div>
@@ -260,6 +270,7 @@ function SettingForm({ entry, info, onDone }: { entry: SettingEntry; info: Setti
             className="w-24"
             value={draft.limit}
             onChange={(e) => set({ limit: e.target.value })}
+            {...invalid}
           />
           <span>per</span>
           <Label htmlFor={`${id}-window`} className="sr-only">
@@ -271,12 +282,13 @@ function SettingForm({ entry, info, onDone }: { entry: SettingEntry; info: Setti
             className="w-24"
             value={draft.window}
             onChange={(e) => set({ window: e.target.value })}
+            {...invalid}
           />
           <span>minutes</span>
         </div>
       )}
       {problem && (
-        <p role="alert" className="text-sm text-destructive">
+        <p id={`${id}-problem`} role="alert" className="text-sm text-destructive">
           {problem}
         </p>
       )}

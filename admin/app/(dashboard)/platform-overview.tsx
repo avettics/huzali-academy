@@ -5,6 +5,7 @@ import Link from "next/link";
 
 import type { StatFigure } from "@/components/dashboard/stat-card";
 import { Page, PageHeader } from "@/components/shared/page";
+import { StaleNotice } from "@/components/shared/stale-notice";
 import { ErrorState } from "@/components/shared/states";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -44,6 +45,7 @@ export function PlatformOverview() {
     <Page>
       <PageHeader title={`Welcome, ${firstName}`} description="Here’s what’s happening across Huzali." />
 
+      <StaleNotice query={overview} />
       <section aria-label="Businesses" className="grid gap-4 lg:grid-cols-2">
         <AcademyCard query={overview} />
         <BeautyCard />
@@ -117,7 +119,7 @@ function AcademyCard({ query }: { query: ReturnType<typeof useOverview> }) {
               <Skeleton key={i} className="h-20 rounded-xl" />
             ))}
           </div>
-        ) : query.error || !data ? (
+        ) : !data ? (
           <ErrorState
             title="Figures couldn’t load"
             error={query.error}

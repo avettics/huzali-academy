@@ -95,11 +95,13 @@ export interface paths {
         };
         /**
          * List intakes taking applications
-         * @description Active intakes only: published, within their application dates, with at least one programme that is open, not full and has a registration fee. Only those programmes are listed. Capacities stay private.
+         * @description Active intakes only: published, within their application dates, with at least one programme that is open, not full and has a registration fee. Only those programmes are listed. Capacities stay private. With `include=all`, also intakes that are not open yet, full or closed, each with its `availability` (`open`, `upcoming`, `full`, `closed`). Draft, suspended and cancelled intakes are never returned. Not cached, since availability changes by date.
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    include?: "all";
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -123,6 +125,8 @@ export interface paths {
                                     city: string;
                                 };
                                 timeZone: string;
+                                /** @enum {string} */
+                                availability?: "open" | "upcoming" | "full" | "closed";
                                 applications: {
                                     /** Format: date */
                                     opensOn: string;
@@ -197,11 +201,13 @@ export interface paths {
         };
         /**
          * Get an intake taking applications
-         * @description Not found unless the intake is active (see the list), exactly as for an unknown slug.
+         * @description Not found unless the intake is active (see the list), exactly as for an unknown slug. With `include=all`, also intakes that are not open yet, full or closed, each with its `availability` (`open`, `upcoming`, `full`, `closed`). Draft, suspended and cancelled intakes are never returned. Not cached, since availability changes by date.
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    include?: "all";
+                };
                 header?: never;
                 path: {
                     slug: string;
@@ -227,6 +233,8 @@ export interface paths {
                                     city: string;
                                 };
                                 timeZone: string;
+                                /** @enum {string} */
+                                availability?: "open" | "upcoming" | "full" | "closed";
                                 applications: {
                                     /** Format: date */
                                     opensOn: string;

@@ -26,7 +26,7 @@ export function useAdminInvitations() {
 export function usePermissionCatalogue() {
   const { api, identity } = useAdminContext();
   return useQuery({
-    queryKey: adminKeys(identity.adminUserId).resource("permission-catalogue"),
+    queryKey: adminKeys(identity.adminUserId).resource(RESOURCES.permissionCatalogue),
     queryFn: ({ signal }) => unwrap(api.GET("/v1/admin/permissions", { signal })),
     staleTime: 60 * 60_000,
   });

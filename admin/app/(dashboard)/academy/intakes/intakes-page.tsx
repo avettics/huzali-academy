@@ -70,8 +70,12 @@ export function IntakesPage() {
   );
 
   const term = search.trim().toLowerCase();
-  const rows = intakes.data?.filter((i) =>
-    term ? [i.name, i.slug, i.edition.name, i.location.name].some((v) => v.toLowerCase().includes(term)) : true,
+  const rows = useMemo(
+    () =>
+      intakes.data?.filter((i) =>
+        term ? [i.name, i.slug, i.edition.name, i.location.name].some((v) => v.toLowerCase().includes(term)) : true,
+      ),
+    [intakes.data, term],
   );
 
   return (
@@ -94,6 +98,7 @@ export function IntakesPage() {
         isLoading={intakes.isLoading}
         error={intakes.error}
         onRetry={() => intakes.refetch()}
+        resetPageOn={term}
         empty={
           term
             ? { title: "No matching intakes", description: "Try a different name, edition or location." }

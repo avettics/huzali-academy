@@ -56,8 +56,12 @@ export function ProgrammesPage() {
   );
 
   const term = search.trim().toLowerCase();
-  const rows = programmes.data?.filter((p) =>
-    term ? [p.name, p.slug, p.summary].some((v) => v?.toLowerCase().includes(term)) : true,
+  const rows = useMemo(
+    () =>
+      programmes.data?.filter((p) =>
+        term ? [p.name, p.slug, p.summary].some((v) => v?.toLowerCase().includes(term)) : true,
+      ),
+    [programmes.data, term],
   );
 
   return (
@@ -80,6 +84,7 @@ export function ProgrammesPage() {
         isLoading={programmes.isLoading}
         error={programmes.error}
         onRetry={() => programmes.refetch()}
+        resetPageOn={term}
         empty={
           term
             ? { title: "No matching programmes", description: "Try a different name." }

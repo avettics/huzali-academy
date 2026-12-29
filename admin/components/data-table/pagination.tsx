@@ -5,27 +5,39 @@ import { ChevronLeftIcon, ChevronRightIcon, ChevronsLeftIcon, ChevronsRightIcon 
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
+import { PAGE_SIZES } from "@/hooks/use-list-state";
+
 import type { RowData } from "@tanstack/react-table";
 
 import type { DataTableInstance } from "./data-table";
 
 export function DataTablePagination<T extends RowData>({
   table,
-  pageSizes = [10, 20, 50, 100],
+  pageSizes = PAGE_SIZES,
+  isUpdating = false,
 }: {
   table: DataTableInstance<T>;
   pageSizes?: number[];
+  /* The next page is on its way: wait for it before moving again. */
+  isUpdating?: boolean;
 }) {
   const { pageIndex, pageSize } = table.state.pagination;
+  // The API's lists don't say how many rows there are until the last page.
+  const totalKnown = table.getPageCount() !== -1;
   const pageCount = Math.max(table.getPageCount(), 1);
   const rowCount = table.getRowCount();
-  const first = rowCount === 0 ? 0 : pageIndex * pageSize + 1;
-  const last = Math.min((pageIndex + 1) * pageSize, rowCount);
+  const shown = table.getRowModel().rows.length;
+  const first = pageIndex * pageSize + 1;
+  const last = first + shown - 1;
 
   return (
     <div className="flex flex-col-reverse items-center justify-between gap-3 text-sm sm:flex-row">
       <p className="text-muted-foreground" aria-live="polite">
-        {rowCount === 0 ? "No results" : `Showing ${first}–${last} of ${rowCount}`}
+        {shown === 0
+          ? "No results"
+          : totalKnown
+            ? `Showing ${first}–${last} of ${rowCount}`
+            : `Showing ${first}–${last}, more on the next page`}
       </p>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
         <div className="flex items-center gap-2">
@@ -52,7 +64,8 @@ export function DataTablePagination<T extends RowData>({
           </Select>
         </div>
         <span className="tabular-nums">
-          Page {pageIndex + 1} of {pageCount}
+          Page {pageIndex + 1}
+          {totalKnown && ` of ${Math.max(pageCount, pageIndex + 1)}`}
         </span>
         <div className="flex items-center gap-1">
           <Button
@@ -61,7 +74,7 @@ export function DataTablePagination<T extends RowData>({
             className="hidden md:inline-flex"
             aria-label="First page"
             onClick={() => table.setPageIndex(0)}
-            disabled={!table.getCanPreviousPage()}
+            disabled={isUpdating || !table.getCanPreviousPage()}
           >
             <ChevronsLeftIcon />
           </Button>
@@ -70,7 +83,7 @@ export function DataTablePagination<T extends RowData>({
             size="icon-sm"
             aria-label="Previous page"
             onClick={() => table.previousPage()}
-            disabled={!table.getCanPreviousPage()}
+            disabled={isUpdating || !table.getCanPreviousPage()}
           >
             <ChevronLeftIcon />
           </Button>
@@ -79,20 +92,22 @@ export function DataTablePagination<T extends RowData>({
             size="icon-sm"
             aria-label="Next page"
             onClick={() => table.nextPage()}
-            disabled={!table.getCanNextPage()}
+            disabled={isUpdating || !table.getCanNextPage()}
           >
             <ChevronRightIcon />
           </Button>
-          <Button
-            variant="outline"
-            size="icon-sm"
-            className="hidden md:inline-flex"
-            aria-label="Last page"
-            onClick={() => table.setPageIndex(pageCount - 1)}
-            disabled={!table.getCanNextPage()}
-          >
-            <ChevronsRightIcon />
-          </Button>
+          {totalKnown && (
+            <Button
+              variant="outline"
+              size="icon-sm"
+              className="hidden md:inline-flex"
+              aria-label="Last page"
+              onClick={() => table.setPageIndex(pageCount - 1)}
+              disabled={isUpdating || !table.getCanNextPage()}
+            >
+              <ChevronsRightIcon />
+            </Button>
+          )}
         </div>
       </div>
     </div>

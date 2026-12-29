@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { useBreadcrumbTrail } from "@/components/layout/breadcrumbs";
 import { DetailFallback } from "@/components/shared/detail-fallback";
 import { DetailList, Page, PageHeader } from "@/components/shared/page";
+import { StaleNotice } from "@/components/shared/stale-notice";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -48,10 +49,16 @@ export function ContributionDetailPage() {
       />
     );
   }
-  return <ContributionView detail={contribution.data} />;
+  return <ContributionView detail={contribution.data} query={contribution} />;
 }
 
-function ContributionView({ detail }: { detail: SupportDetail }) {
+function ContributionView({
+  detail,
+  query,
+}: {
+  detail: SupportDetail;
+  query: ReturnType<typeof useSupportContribution>;
+}) {
   const { api } = useAdminContext();
   const { contribution: c, refunds, history } = detail;
   const status = SUPPORT_STATUS[c.status];
@@ -65,6 +72,7 @@ function ContributionView({ detail }: { detail: SupportDetail }) {
       ),
     invalidates: [RESOURCES.support],
     success: "Checked with Paystack.",
+    failure: "Paystack couldn’t be reached. Try again.",
   });
 
   return (
@@ -88,6 +96,7 @@ function ContributionView({ detail }: { detail: SupportDetail }) {
         }
       />
 
+      <StaleNotice query={query} />
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>

@@ -32,6 +32,7 @@ import { useBreadcrumbTrail } from "@/components/layout/breadcrumbs";
 import { DetailFallback } from "@/components/shared/detail-fallback";
 import { useCan } from "@/components/shared/require-permission";
 import { DetailList, Page, PageHeader, PageSection } from "@/components/shared/page";
+import { StaleNotice } from "@/components/shared/stale-notice";
 import { EmptyState } from "@/components/shared/states";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -39,7 +40,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { useEditions, useIntake, useLocations } from "@/lib/academy/queries";
+import { useIntake, useIntakes } from "@/lib/academy/queries";
 import { CLASS_STATUS, CLASS_TRANSITIONS, FEE_STATUS, INTAKE_STATUS, OFFERING_STATUS } from "@/lib/academy/status";
 import { unwrap } from "@/lib/api/client";
 import type { Fee, IntakeDetail, IntakeStatus, Offering, TrainingClass } from "@/lib/api/types";
@@ -102,17 +103,17 @@ export function IntakeDetailPage() {
   useBreadcrumbTrail(intake.data ? [{ title: intake.data.intake.name }] : []);
 
   if (!intake.data) return <DetailFallback query={intake} notFoundTitle="Intake not found" />;
-  return <IntakeDetail detail={intake.data} />;
+  return <IntakeDetail detail={intake.data} query={intake} />;
 }
 
-function IntakeDetail({ detail }: { detail: IntakeDetail }) {
+function IntakeDetail({ detail, query }: { detail: IntakeDetail; query: ReturnType<typeof useIntake> }) {
   const { api } = useAdminContext();
   const { intake } = detail;
   const canPublish = useCan("academy.intakes.publish");
   const canReadApplications = useCan("academy.applications.read");
   const canManageFees = useCan("academy.fees.manage");
-  const editions = useEditions();
-  const locations = useLocations();
+  // The list names the edition and location; reading those directly needs other permissions.
+  const listed = useIntakes().data?.find((i) => i.id === intake.id);
   const cancelled = intake.status === "cancelled";
   const status = INTAKE_STATUS[intake.status];
 
@@ -135,9 +136,6 @@ function IntakeDetail({ detail }: { detail: IntakeDetail }) {
   const publishBlocked = detail.publishProblems.length > 0;
   const copy = transition ? transitionCopy(intake.status, transition) : null;
 
-  const editionName = editions.data?.find((e) => e.id === intake.editionId)?.name;
-  const locationName = locations.data?.find((l) => l.id === intake.locationId)?.name;
-
   return (
     <Page>
       <PageHeader
@@ -147,7 +145,7 @@ function IntakeDetail({ detail }: { detail: IntakeDetail }) {
             <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
           </span>
         }
-        description={[editionName, locationName].filter(Boolean).join(" · ") || undefined}
+        description={[listed?.edition.name, listed?.location.name].filter(Boolean).join(" · ") || undefined}
         actions={
           <>
             {canReadApplications && intake.status !== "draft" && (
@@ -186,6 +184,7 @@ function IntakeDetail({ detail }: { detail: IntakeDetail }) {
         }
       />
 
+      <StaleNotice query={query} />
       {canPublish && transitions.includes("published") && publishBlocked && (
         <Alert>
           <AlertTitle>
@@ -278,6 +277,7 @@ function Offerings({ detail }: { detail: IntakeDetail }) {
     invalidates: [RESOURCES.intakes],
     success: (_, { offering, status }) =>
       `${offering.programmeName} ${status === "open" ? "opened" : "closed"} for applications.`,
+    failure: "The programme couldn’t be changed. Try again.",
   });
   const remove = useAdminMutation({
     mutationFn: (offering: Offering) =>
@@ -293,7 +293,7 @@ function Offerings({ detail }: { detail: IntakeDetail }) {
           body: { status: to },
         }),
       ),
-    invalidates: [RESOURCES.intakes],
+    invalidates: [RESOURCES.intakes, RESOURCES.classOptions],
     success: (_, { trainingClass, to }) => `${trainingClass.name} marked ${CLASS_STATUS[to].label.toLowerCase()}.`,
   });
 

@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import { RecordSelectField, SlugField, TextField, TimeZoneField } from "@/components/academy/fields";
 import { FormDialog } from "@/components/forms/form-dialog";
+import { useCan } from "@/components/shared/require-permission";
 import { useServerForm } from "@/hooks/use-server-form";
 import { capacityValue, optionalCapacity, optionalDate, requiredName, slugField } from "@/lib/academy/form-schemas";
 import { useEditions, useLocations } from "@/lib/academy/queries";
@@ -63,8 +64,10 @@ export function NewIntakeDialog({
   onCreated: (intake: { id: string }) => void;
 }) {
   const { api } = useAdminContext();
-  const editions = useEditions({ enabled: open });
-  const locations = useLocations({ enabled: open });
+  const canReadEditions = useCan("academy.editions.manage");
+  const canReadLocations = useCan("academy.locations.manage");
+  const editions = useEditions({ enabled: open && canReadEditions });
+  const locations = useLocations({ enabled: open && canReadLocations });
   const empty: CreateValues = {
     editionId: "",
     locationId: "",
@@ -137,9 +140,13 @@ export function NewIntakeDialog({
             .filter((e) => e.status === "planned" || e.status === "active")
             .map((e) => ({ value: e.id, label: e.name }))}
           description={
-            editions.data && !editions.data.some((e) => e.status === "planned" || e.status === "active")
-              ? "Create a planned or active edition first."
-              : undefined
+            !canReadEditions
+              ? "Choosing an edition needs permission to manage editions. Ask an administrator who has it."
+              : editions.error && !editions.data
+                ? "The editions couldn’t be loaded. Close this and try again."
+                : editions.data && !editions.data.some((e) => e.status === "planned" || e.status === "active")
+                  ? "Create a planned or active edition first."
+                  : undefined
           }
         />
         <RecordSelectField
@@ -152,7 +159,13 @@ export function NewIntakeDialog({
             .filter((l) => l.status === "active")
             .map((l) => ({ value: l.id, label: l.name }))}
           description={
-            locations.data && !locations.data.some((l) => l.status === "active") ? "Add a location first." : undefined
+            !canReadLocations
+              ? "Choosing a location needs permission to manage locations. Ask an administrator who has it."
+              : locations.error && !locations.data
+                ? "The locations couldn’t be loaded. Close this and try again."
+                : locations.data && !locations.data.some((l) => l.status === "active")
+                  ? "Add a location first."
+                  : undefined
           }
         />
       </div>

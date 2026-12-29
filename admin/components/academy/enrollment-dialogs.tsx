@@ -24,15 +24,8 @@ import { RESOURCES } from "@/lib/query/keys";
 
 const NO_CLASS = "none";
 
-/* Every change here can move counts on the dashboard, application and intake pages. */
-const INVALIDATES = [
-  RESOURCES.enrollments,
-  RESOURCES.classOptions,
-  RESOURCES.applications,
-  RESOURCES.intakes,
-  RESOURCES.audit,
-  RESOURCES.overview,
-];
+/* Every change here can move counts on the application and intake pages. */
+const INVALIDATES = [RESOURCES.enrollments, RESOURCES.classOptions, RESOURCES.applications, RESOURCES.intakes];
 
 function classLabel(option: ClassOption) {
   const places =
@@ -54,6 +47,11 @@ function classChoices(options: ClassOption[] | undefined, currentId?: string | n
         disabled: o.id !== currentId && o.capacity !== null && o.taken >= o.capacity,
       })),
   ];
+}
+
+function classHelp(options: { isLoading: boolean; data?: unknown; error: unknown }, help?: string) {
+  if (options.isLoading) return "Loading classes…";
+  return options.error && !options.data ? "The classes couldn’t be loaded. Close this and try again." : help;
 }
 
 const classSchema = z.object({ classId: z.string() });
@@ -116,7 +114,7 @@ export function EnrolDialog({
         control={form.control}
         name="classId"
         label="Class"
-        description={options.isLoading ? "Loading classes…" : "Optional. You can assign or change the class later."}
+        description={classHelp(options, "Optional. You can assign or change the class later.")}
         placeholder="Choose a class"
         options={classChoices(options.data)}
       />
@@ -176,7 +174,7 @@ export function ChangeClassDialog({
         control={form.control}
         name="classId"
         label="Class"
-        description={options.isLoading ? "Loading classes…" : undefined}
+        description={classHelp(options)}
         placeholder="Choose a class"
         options={classChoices(options.data, enrollment?.trainingClass?.id)}
       />

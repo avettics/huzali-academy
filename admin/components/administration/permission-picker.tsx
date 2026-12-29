@@ -1,5 +1,6 @@
 "use client";
 
+import { InlineError } from "@/components/shared/inline-error";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldContent, FieldDescription, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -24,6 +25,15 @@ export function PermissionPicker({
   invalid?: boolean;
 }) {
   const catalogue = usePermissionCatalogue();
+  if (!catalogue.data && catalogue.error) {
+    return (
+      <InlineError
+        message="The permissions couldn’t be loaded."
+        error={catalogue.error}
+        onRetry={() => catalogue.refetch()}
+      />
+    );
+  }
   if (!catalogue.data) {
     return (
       <div className="flex flex-col gap-2" aria-busy>

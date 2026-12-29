@@ -62,6 +62,8 @@ export function DataTableSearch({
         type="search"
         aria-label={label}
         placeholder={placeholder}
+        // The API's limit for a search.
+        maxLength={100}
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
         className="pr-8 pl-9"

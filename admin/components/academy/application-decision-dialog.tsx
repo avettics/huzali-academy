@@ -113,7 +113,13 @@ export function ApplicationDecisionDialog({
           },
         }),
       ),
-    invalidates: [RESOURCES.applications, RESOURCES.paymentAttempts, RESOURCES.audit, RESOURCES.overview],
+    invalidates: [
+      RESOURCES.applications,
+      RESOURCES.paymentAttempts,
+      RESOURCES.paymentRefunds,
+      // Accepting, rejecting and withdrawing take or free places.
+      RESOURCES.intakes,
+    ],
     success: (result) => `${application.reference}: ${APPLICATION_STATUS[result.status].label.toLowerCase()}.`,
   });
 

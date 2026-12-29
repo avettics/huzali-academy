@@ -3,18 +3,18 @@
 import { CheckCircle2Icon, RefreshCwIcon } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { toast } from "sonner";
 
 import { ResolveIssueDialog } from "@/components/academy/resolve-issue-dialog";
 import { DataTable, dataTableColumns, type DataTableColumn } from "@/components/data-table/data-table";
 import { DataTableColumnHeader } from "@/components/data-table/column-header";
+import { FilterTabs } from "@/components/data-table/filter-tabs";
 import { DataTableSearch, DataTableToolbar } from "@/components/data-table/toolbar";
 import { useCan } from "@/components/shared/require-permission";
 import { Page, PageHeader, Reference } from "@/components/shared/page";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { usePaymentAttempts, usePaymentIssues } from "@/lib/academy/queries";
+import { PAYMENT_ATTEMPTS_LIMIT, usePaymentAttempts, usePaymentIssues } from "@/lib/academy/queries";
 import {
   APPLICATION_STATUS,
   ENROLLMENT_STATUS,
@@ -43,6 +43,7 @@ const issueCol = dataTableColumns<PaymentIssue>();
 
 export function PaymentsPage() {
   const { api } = useAdminContext();
+  const canReadApplications = useCan("academy.applications.read");
   const attempts = usePaymentAttempts();
   const [issueStatus, setIssueStatus] = useState<"open" | "resolved">("open");
   const issues = usePaymentIssues(issueStatus);
@@ -50,14 +51,15 @@ export function PaymentsPage() {
   const [search, setSearch] = useState("");
   const [resolving, setResolving] = useState<PaymentIssue | null>(null);
 
-  const recheck = useAdminMutation({
+  const { mutate: recheck, isPending: rechecking } = useAdminMutation({
     mutationFn: (attempt: PaymentAttempt) =>
       unwrap(
         api.POST("/v1/admin/academy/payment-attempts/{attemptId}/check", {
           params: { path: { attemptId: attempt.id } },
         }),
       ),
-    invalidates: [RESOURCES.paymentAttempts, RESOURCES.paymentIssues],
+    invalidates: [RESOURCES.paymentAttempts, RESOURCES.paymentIssues, RESOURCES.paymentRefunds, RESOURCES.applications],
+    failure: "Paystack couldn’t be reached. Try again.",
     success: (result, attempt) =>
       `${attempt.applicationReference}: ${PAYMENT_ATTEMPT_STATUS[result.status].label.toLowerCase()} according to Paystack.`,
   });
@@ -73,7 +75,11 @@ export function PaymentsPage() {
           header: "Application",
           enableSorting: false,
           cell: ({ row }) => (
-            <ApplicationLink id={row.original.applicationId} reference={row.original.applicationReference} />
+            <ApplicationLink
+              id={row.original.applicationId}
+              reference={row.original.applicationReference}
+              canRead={canReadApplications}
+            />
           ),
         }),
         attemptCol.accessor("purpose", {
@@ -121,16 +127,7 @@ export function PaymentsPage() {
           cell: ({ row }) =>
             row.original.status === "succeeded" ? null : (
               <div className="flex justify-end">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={recheck.isPending}
-                  onClick={() =>
-                    recheck.mutate(row.original, {
-                      onError: (error) => toast.error(error.message || "Paystack couldn't be reached. Try again."),
-                    })
-                  }
-                >
+                <Button variant="outline" size="sm" disabled={rechecking} onClick={() => recheck(row.original)}>
                   <RefreshCwIcon data-icon="inline-start" />
                   Re-check with Paystack
                 </Button>
@@ -138,8 +135,7 @@ export function PaymentsPage() {
             ),
         }),
       ]),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [recheck.isPending],
+    [recheck, rechecking, canReadApplications],
   );
 
   const issueColumns: DataTableColumn<PaymentIssue>[] = useMemo(
@@ -153,7 +149,11 @@ export function PaymentsPage() {
           header: "Application",
           enableSorting: false,
           cell: ({ row }) => (
-            <ApplicationLink id={row.original.applicationId} reference={row.original.applicationReference} />
+            <ApplicationLink
+              id={row.original.applicationId}
+              reference={row.original.applicationReference}
+              canRead={canReadApplications}
+            />
           ),
         }),
         issueCol.accessor("kind", {
@@ -201,12 +201,16 @@ export function PaymentsPage() {
             ) : null,
         }),
       ]),
-    [],
+    [canReadApplications],
   );
 
   const term = search.trim().toLowerCase();
-  const attemptRows = attempts.data?.filter((a) =>
-    term ? [a.applicationReference, a.reference].some((v) => v.toLowerCase().includes(term)) : true,
+  const attemptRows = useMemo(
+    () =>
+      attempts.data?.filter((a) =>
+        term ? [a.applicationReference, a.reference].some((v) => v.toLowerCase().includes(term)) : true,
+      ),
+    [attempts.data, term],
   );
   const openCount = openIssues.data?.length ?? 0;
 
@@ -217,7 +221,7 @@ export function PaymentsPage() {
         description="Payments received online through Paystack. A payment counts only when Paystack confirms it for the exact amount owed."
       />
       <Tabs defaultValue="payments">
-        <TabsList>
+        <TabsList aria-label="Payments">
           <TabsTrigger value="payments">Online payments</TabsTrigger>
           <TabsTrigger value="issues">Issues{openCount > 0 ? ` (${openCount})` : ""}</TabsTrigger>
         </TabsList>
@@ -230,6 +234,7 @@ export function PaymentsPage() {
             isLoading={attempts.isLoading}
             error={attempts.error}
             onRetry={() => attempts.refetch()}
+            resetPageOn={term}
             empty={
               term
                 ? { title: "No matching payments", description: "Try another application or Paystack reference." }
@@ -250,35 +255,42 @@ export function PaymentsPage() {
               </DataTableToolbar>
             )}
           />
+          {(attempts.data?.length ?? 0) >= PAYMENT_ATTEMPTS_LIMIT && (
+            <p className="mt-3 text-sm text-muted-foreground">
+              These are the latest {PAYMENT_ATTEMPTS_LIMIT} payments. Earlier ones are on each application’s page.
+            </p>
+          )}
         </TabsContent>
         <TabsContent value="issues" className="mt-4">
-          <DataTable
-            label="Payment issues"
-            columns={issueColumns}
-            data={issues.data}
-            getRowId={(row) => row.id}
-            isLoading={issues.isLoading}
-            error={issues.error}
-            onRetry={() => issues.refetch()}
-            empty={
-              issueStatus === "open"
-                ? {
-                    title: "No open issues",
-                    description: "Mismatched or duplicate payments, refunds and disputes would appear here.",
-                  }
-                : { title: "No resolved issues yet", description: "Resolved issues are kept here for the record." }
-            }
-            toolbar={() => (
-              <DataTableToolbar>
-                <Tabs value={issueStatus} onValueChange={(value) => setIssueStatus(value as "open" | "resolved")}>
-                  <TabsList>
-                    <TabsTrigger value="open">Open</TabsTrigger>
-                    <TabsTrigger value="resolved">Resolved</TabsTrigger>
-                  </TabsList>
-                </Tabs>
-              </DataTableToolbar>
-            )}
-          />
+          <FilterTabs
+            label="Issue status"
+            value={issueStatus}
+            onValueChange={setIssueStatus}
+            options={[
+              { value: "open", label: "Open" },
+              { value: "resolved", label: "Resolved" },
+            ]}
+            className="gap-3"
+          >
+            <DataTable
+              label="Payment issues"
+              columns={issueColumns}
+              data={issues.data}
+              getRowId={(row) => row.id}
+              isLoading={issues.isLoading}
+              error={issues.error}
+              onRetry={() => issues.refetch()}
+              empty={
+                issueStatus === "open"
+                  ? {
+                      title: "No open issues",
+                      description: "Mismatched or duplicate payments, refunds and disputes would appear here.",
+                    }
+                  : { title: "No resolved issues yet", description: "Resolved issues are kept here for the record." }
+              }
+              resetPageOn={issueStatus}
+            />
+          </FilterTabs>
         </TabsContent>
       </Tabs>
       <ResolveIssueDialog issue={resolving} onOpenChange={(open) => !open && setResolving(null)} />
@@ -287,8 +299,7 @@ export function PaymentsPage() {
 }
 
 /* An application reference that opens the application (for staff who can read applications). */
-function ApplicationLink({ id, reference }: { id: string; reference: string }) {
-  const canRead = useCan("academy.applications.read");
+function ApplicationLink({ id, reference, canRead }: { id: string; reference: string; canRead: boolean }) {
   return canRead ? (
     <Link href={`/academy/admissions/${id}`} className="hover:underline">
       <Reference>{reference}</Reference>

@@ -1,36 +1,40 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import type { PaginationState } from "@tanstack/react-table";
 
 import { unwrap } from "@/lib/api/client";
 import type { EnquiryKind, EnquiryStatus } from "@/lib/api/types";
 import { adminKeys, RESOURCES } from "@/lib/query/keys";
+import { pageQuery, toPage } from "@/lib/query/paged";
 import { useAdminContext } from "@/providers/admin-providers";
 
 /* Reads for the website's enquiries (partnership requests and contact messages). */
 
 type EnquiryFilter = { kind?: EnquiryKind; status?: EnquiryStatus[]; search?: string };
 
-/* Newest first, up to 200 (filtering and search run on the API). */
-export function useEnquiries(filter: EnquiryFilter) {
+/* A page, newest first (filtering, search and paging run on the API). */
+export function useEnquiries(filter: EnquiryFilter, page: PaginationState) {
   const { api, identity } = useAdminContext();
   return useQuery({
-    queryKey: adminKeys(identity.adminUserId).list(RESOURCES.enquiries, filter),
-    queryFn: ({ signal }) =>
-      unwrap(
+    queryKey: adminKeys(identity.adminUserId).list(RESOURCES.enquiries, { ...filter, ...page }),
+    queryFn: async ({ signal }) => {
+      const rows = await unwrap(
         api.GET("/v1/admin/enquiries", {
           params: {
             query: {
               kind: filter.kind,
               status: filter.status?.length ? filter.status.join(",") : undefined,
               search: filter.search || undefined,
-              limit: 200,
+              ...pageQuery(page),
             },
           },
           signal,
         }),
-      ),
-    placeholderData: (previous) => previous,
+      );
+      return toPage(rows, page);
+    },
+    placeholderData: keepPreviousData,
   });
 }
 
