@@ -12,10 +12,11 @@
  *      an administrator sets that setting)
  *
  * One run at a time (a PostgreSQL advisory lock on a direct connection);
- * each step runs even if another fails; an 8-minute watchdog ends a stuck
+ * each step runs even if another fails, and within a step each record is
+ * handled even if another fails; an 8-minute watchdog ends a stuck
  * run. Exit 0: completed, or skipped because another run holds the lock.
- * Exit 1: invalid configuration, no database, a failed step, a lost lock or
- * a timeout. Every log line carries the run id; the last line states the
+ * Exit 1: invalid configuration, no database, a failed step or record (the
+ * summary line's outcome is "partial" or "failed"), a lost lock or a timeout. Every log line carries the run id; the last line states the
  * exit code. See src/modules/maintenance/run.ts.
  *
  *   npm run maintenance          (development, reads .env)

@@ -14,6 +14,7 @@ import {
 import type { Database } from "@/database/types";
 import { recordAudit, type AuditActor } from "@/modules/audit/record";
 import { allocatePayment, amountDue } from "@/modules/finance/obligations";
+import { eachRecord, throwFailure } from "@/modules/maintenance/each-record";
 import { getSetting } from "@/modules/settings/settings";
 import { AppError, conflict, isAppError, translateDbErrors } from "@/shared/errors";
 
@@ -754,6 +755,7 @@ export async function verifyDueAttempts(
   paystack: PaystackVerifier,
   now = new Date(),
   batch = 50,
+  onFailure = throwFailure,
 ) {
   const due = await db
     .select()
@@ -776,12 +778,16 @@ export async function verifyDueAttempts(
     )
     .orderBy(asc(paymentAttempts.nextCheckAt))
     .limit(batch);
-  let checked = 0;
-  for (const attempt of due) {
-    await verifyAttempt(db, paystack, attempt, now);
-    checked++;
-  }
-  return checked;
+  return eachRecord(due, {
+    id: (attempt) => attempt.id,
+    work: (attempt) => verifyAttempt(db, paystack, attempt, now, { strict: true }),
+    defer: (attempt) =>
+      markAttempt(db, attempt, {
+        checkCount: attempt.checkCount + 1,
+        nextCheckAt: nextCheck(now, attempt.checkCount + 1),
+      }),
+    onFailure,
+  });
 }
 
 /*
@@ -796,6 +802,7 @@ export async function lapseUnpaidApplications(
   paystack: PaystackVerifier | null,
   now = new Date(),
   batch = 100,
+  onFailure = throwFailure,
 ) {
   const hours = await getSetting(db, "applications.paymentWindowHours");
   const cutoff = new Date(now.getTime() - hours * 3_600_000);
@@ -821,7 +828,7 @@ export async function lapseUnpaidApplications(
     .limit(batch);
 
   let lapsed = 0;
-  for (const { id } of candidates) {
+  const lapse = async (id: string) => {
     await refreshPayment(db, paystack, id, now);
     const done = await db.transaction(async (tx) => {
       const [application] = await tx
@@ -870,7 +877,8 @@ export async function lapseUnpaidApplications(
       return true;
     });
     if (done) lapsed++;
-  }
+  };
+  await eachRecord(candidates, { id: (c) => c.id, work: (c) => lapse(c.id), onFailure });
   return lapsed;
 }
 

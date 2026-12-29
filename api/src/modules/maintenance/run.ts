@@ -10,6 +10,8 @@ import { processPendingEvents } from "@/modules/payments/webhooks";
 import { pruneRateLimitBuckets } from "@/shared/rate-limit";
 import { safeError, type SafeError } from "@/shared/safe-error";
 
+import type { OnRecordFailure } from "./each-record";
+
 export { safeError, type SafeError };
 
 /*
@@ -23,6 +25,9 @@ export { safeError, type SafeError };
  * - Steps are independent: each runs even if an earlier one failed, and the
  *   run reports failure if any did. Every step keeps its own transactions,
  *   row locks and idempotency, unchanged.
+ * - Records within a step are independent too (./each-record.ts): one that
+ *   fails is logged by id and retried later, and the step is "partial".
+ *   Only a database or Paystack outage ends a step early ("failed").
  * - Logs carry a run id, times, step names, counts, durations and error
  *   codes only: never a connection string, query parameters or applicant
  *   data. One line per step, then one summary line, so a log viewer that
@@ -115,7 +120,8 @@ export async function acquireRunLock(
 }
 
 export type MaintenanceStep =
-  { name: string; run: () => Promise<number | null> } | { name: string; skip: string };
+  | { name: string; run: (onFailure: OnRecordFailure) => Promise<number | null> }
+  | { name: string; skip: string };
 
 export function maintenanceSteps(
   db: Database,
@@ -124,26 +130,47 @@ export function maintenanceSteps(
   const paymentsOff = "online payment is not configured";
   return [
     paystack
-      ? { name: "paystackEvents", run: () => processPendingEvents(db, paystack) }
+      ? {
+          name: "paystackEvents",
+          run: (failed) => processPendingEvents(db, paystack, new Date(), undefined, failed),
+        }
       : { name: "paystackEvents", skip: paymentsOff },
     paystack
-      ? { name: "paymentChecks", run: () => verifyDueAttempts(db, paystack) }
+      ? {
+          name: "paymentChecks",
+          run: (failed) => verifyDueAttempts(db, paystack, new Date(), undefined, failed),
+        }
       : { name: "paymentChecks", skip: paymentsOff },
     paystack
-      ? { name: "refundChecks", run: () => reconcileRefunds(db, paystack) }
+      ? {
+          name: "refundChecks",
+          run: (failed) => reconcileRefunds(db, paystack, new Date(), undefined, failed),
+        }
       : { name: "refundChecks", skip: paymentsOff },
     paystack
-      ? { name: "disputeChecks", run: () => reconcileDisputes(db, paystack) }
+      ? {
+          name: "disputeChecks",
+          run: (failed) => reconcileDisputes(db, paystack, new Date(), undefined, failed),
+        }
       : { name: "disputeChecks", skip: paymentsOff },
     paystack
-      ? { name: "supportChecks", run: () => verifyDueContributions(db, paystack) }
+      ? {
+          name: "supportChecks",
+          run: (failed) => verifyDueContributions(db, paystack, new Date(), undefined, failed),
+        }
       : { name: "supportChecks", skip: paymentsOff },
     paystack
-      ? { name: "supportRefundChecks", run: () => reconcileSupportRefunds(db, paystack) }
+      ? {
+          name: "supportRefundChecks",
+          run: (failed) => reconcileSupportRefunds(db, paystack, new Date(), undefined, failed),
+        }
       : { name: "supportRefundChecks", skip: paymentsOff },
     // Runs without Paystack too: it never lapses an application whose
     // payment is unresolved, and cannot ask Paystack about one meanwhile.
-    { name: "lapseUnpaid", run: () => lapseUnpaidApplications(db, paystack) },
+    {
+      name: "lapseUnpaid",
+      run: (failed) => lapseUnpaidApplications(db, paystack, new Date(), undefined, failed),
+    },
     {
       name: "pruneRateLimits",
       run: async () => {
@@ -151,19 +178,29 @@ export function maintenanceSteps(
         return null;
       },
     },
-    { name: "redactClosed", run: async () => (await redactClosedApplications(db)).redacted },
+    {
+      name: "redactClosed",
+      run: async (failed) => (await redactClosedApplications(db, new Date(), failed)).redacted,
+    },
   ];
 }
 
 export type StepResult = { step: string; durationMs?: number } & (
   | { status: "ok"; count: number | null }
+  /* Finished, but `failedRecords` of its records failed and will be retried. */
+  | { status: "partial"; count: number | null; failedRecords: number }
   | { status: "skipped"; reason: string }
-  | { status: "failed"; error: SafeError }
+  | { status: "failed"; error: SafeError; failedRecords?: number }
   | { status: "not_run" }
 );
 
+/* "partial": every step finished but some records failed. "failed": a step did not finish. */
+export type RunOutcome = "complete" | "partial" | "failed";
+
 export type RunSummary = {
+  /* Only when complete. */
   ok: boolean;
+  outcome: RunOutcome;
   results: StepResult[];
   startedAt: Date;
   finishedAt: Date;
@@ -187,7 +224,6 @@ export async function runMaintenance(options: {
   const run = options.runId;
   const startedAt = now();
   const results: StepResult[] = [];
-  let ok = true;
   let lockLost = false;
   const record = (result: StepResult) => {
     results.push(result);
@@ -198,6 +234,15 @@ export async function runMaintenance(options: {
         msg: "maintenance step done",
         ...base,
         count: result.count,
+        durationMs: result.durationMs,
+      });
+    } else if (result.status === "partial") {
+      options.log({
+        level: "error",
+        msg: "maintenance step finished with failed records",
+        ...base,
+        count: result.count,
+        failedRecords: result.failedRecords,
         durationMs: result.durationMs,
       });
     } else if (result.status === "skipped") {
@@ -214,6 +259,7 @@ export async function runMaintenance(options: {
         ...base,
         durationMs: result.durationMs,
         error: result.error,
+        ...(result.failedRecords ? { failedRecords: result.failedRecords } : {}),
       });
     } else {
       options.log({ level: "warn", msg: "maintenance step not run", ...base });
@@ -226,7 +272,6 @@ export async function runMaintenance(options: {
     }
     if (!(await options.lock.check())) {
       lockLost = true;
-      ok = false;
       options.log({
         level: "error",
         msg: "run lock lost; remaining steps not run",
@@ -242,36 +287,59 @@ export async function runMaintenance(options: {
     }
     options.onStep?.(step.name);
     const began = now().getTime();
+    let failedRecords = 0;
     try {
-      const count = await step.run();
-      record({ step: step.name, status: "ok", count, durationMs: now().getTime() - began });
+      const count = await step.run(({ record: id, error }) => {
+        failedRecords++;
+        options.log({
+          level: "error",
+          msg: "maintenance record failed; it will be retried",
+          run,
+          step: step.name,
+          record: id,
+          error: safeError(error),
+        });
+      });
+      const durationMs = now().getTime() - began;
+      record(
+        failedRecords
+          ? { step: step.name, status: "partial", count, failedRecords, durationMs }
+          : { step: step.name, status: "ok", count, durationMs },
+      );
     } catch (error) {
-      ok = false;
       record({
         step: step.name,
         status: "failed",
         error: safeError(error),
+        ...(failedRecords ? { failedRecords } : {}),
         durationMs: now().getTime() - began,
       });
     }
   }
   const finishedAt = now();
   const durationMs = finishedAt.getTime() - startedAt.getTime();
+  const outcome: RunOutcome = results.some((r) => r.status === "failed" || r.status === "not_run")
+    ? "failed"
+    : results.some((r) => r.status === "partial")
+      ? "partial"
+      : "complete";
   options.log({
-    level: ok ? "info" : "error",
-    msg: ok ? "maintenance complete" : "maintenance finished with failures",
+    level: outcome === "complete" ? "info" : "error",
+    msg: {
+      complete: "maintenance complete",
+      partial: "maintenance finished; some records failed",
+      failed: "maintenance finished with failures",
+    }[outcome],
+    outcome,
     run,
     startedAt: startedAt.toISOString(),
     finishedAt: finishedAt.toISOString(),
     durationMs,
     steps: Object.fromEntries(
-      results.map((r) => [
-        r.step,
-        r.status === "ok" ? (r.count ?? "done") : r.status === "failed" ? "failed" : r.status,
-      ]),
+      results.map((r) => [r.step, r.status === "ok" ? (r.count ?? "done") : r.status]),
     ),
   });
-  return { ok, results, startedAt, finishedAt, durationMs };
+  return { ok: outcome === "complete", outcome, results, startedAt, finishedAt, durationMs };
 }
 
 /*

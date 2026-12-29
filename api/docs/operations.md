@@ -43,7 +43,8 @@ then no connection opens at all. Set them on the `huzali_runtime` role.
 
 ## Maintenance
 
-One run at a time. Each step runs even if an earlier one failed:
+One run at a time. Each step runs even if an earlier one failed, and each
+record in a step is handled even if another failed:
 
 1. `paystackEvents`: stored webhooks not yet processed (10 attempts at most)
 2. `paymentChecks`: checkouts still open, or recently abandoned or failed
@@ -53,9 +54,23 @@ One run at a time. Each step runs even if an earlier one failed:
 6. `pruneRateLimits`: counters older than a day
 7. `redactClosed`: only once a retention period is set
 
-Exit 0 means complete, or skipped because another run holds the lock. Exit 1
-means bad configuration, no database, a failed step, a lost lock or a timeout.
-The logs name the step.
+A record that fails is rolled back, logged by id with its error code, and
+retried later. A payment waits longer after each failure, up to 6 hours; a
+refund or dispute goes to the back of its queue; a stored webhook is given up
+after 10 attempts. If the database is gone, or Paystack fails three records in
+a row, the step stops there instead of failing every record.
+
+The last summary line has an `outcome`:
+
+| Outcome    | Meaning                                                      | Exit |
+| ---------- | ------------------------------------------------------------ | ---- |
+| `complete` | Everything worked                                            | 0    |
+| `partial`  | Every step finished, but some records failed                 | 1    |
+| `failed`   | A step stopped (`error` names why), or the run lock was lost | 1    |
+
+Exit 0 also covers a run skipped because another holds the lock. Exit 1 also
+covers bad configuration, no database and a timeout. After `partial`, look for
+`maintenance record failed`. The same record failing for a day needs a person.
 
 ## Configuration
 

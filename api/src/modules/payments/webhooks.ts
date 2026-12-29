@@ -16,6 +16,7 @@ import {
   verifyContribution,
 } from "@/modules/support/contributions";
 import { supportContributions } from "@/database/schema";
+import { eachRecord, throwFailure } from "@/modules/maintenance/each-record";
 import { safeErrorText } from "@/shared/safe-error";
 
 /*
@@ -219,6 +220,7 @@ export async function processPendingEvents(
   paystack: PaystackVerifier,
   now = new Date(),
   batch = 50,
+  onFailure = throwFailure,
 ) {
   const pending = await db
     .select()
@@ -231,14 +233,11 @@ export async function processPendingEvents(
     )
     .orderBy(asc(paymentProviderEvents.receivedAt))
     .limit(batch);
-  let processed = 0;
-  for (const event of pending) {
-    try {
-      await processEvent(db, paystack, event, now);
-      processed++;
-    } catch {
-      // Recorded on the event; retried on the next run.
-    }
-  }
-  return processed;
+  // processEvent records the failure on the event; after MAX_ATTEMPTS it is
+  // left for staff (the refund and dispute sweeps still find what it named).
+  return eachRecord(pending, {
+    id: (event) => event.id,
+    work: (event) => processEvent(db, paystack, event, now),
+    onFailure,
+  });
 }

@@ -13,6 +13,7 @@ import {
 } from "@/database/schema";
 import type { Database } from "@/database/types";
 import { recordAudit } from "@/modules/audit/record";
+import { eachRecord, throwFailure } from "@/modules/maintenance/each-record";
 
 import type { PaystackVerifier, ProviderDispute, ProviderRefund } from "./paystack";
 
@@ -582,8 +583,8 @@ export async function reconcileRefunds(
   paystack: PaystackVerifier,
   now = new Date(),
   batch = 50,
+  onFailure = throwFailure,
 ) {
-  let checked = 0;
   const open = await db
     .select({ refund: paymentRefunds, mode: paymentAttempts.mode })
     .from(paymentRefunds)
@@ -598,25 +599,38 @@ export async function reconcileRefunds(
     )
     .orderBy(asc(paymentRefunds.lastCheckedAt))
     .limit(batch);
-  for (const { refund } of open) {
-    const reported = await paystack.fetchRefund(refund.providerRefundId);
-    if (reported) await recordRefund(db, refund.paymentId, reported, now);
-    checked++;
-  }
+  // Marked as looked at even when Paystack has no answer, so it goes to the
+  // back of the queue instead of being first on every run.
+  const touch = (refund: Refund) =>
+    db.update(paymentRefunds).set({ lastCheckedAt: now }).where(eq(paymentRefunds.id, refund.id));
+  let checked = await eachRecord(open, {
+    id: ({ refund }) => refund.id,
+    work: async ({ refund }) => {
+      const reported = await paystack.fetchRefund(refund.providerRefundId);
+      if (reported) await recordRefund(db, refund.paymentId, reported, now);
+      else await touch(refund);
+    },
+    defer: ({ refund }) => touch(refund),
+    onFailure,
+  });
 
   const from = new Date(now.getTime() - SWEEP_DAYS * 86_400_000);
   for (let page = 1; page <= SWEEP_MAX_PAGES; page++) {
     const result = await paystack.listRefunds({ from, to: now, page, perPage: 100 });
-    for (const refund of result.items) {
-      if (refund.domain && refund.domain !== paystack.mode) continue;
-      const payment = await findProviderPayment(db, paystack, {
-        transactionId: refund.transactionId,
-        reference: refund.transactionReference,
-      });
-      if (!payment) continue;
-      await recordRefund(db, payment.id, refund, now);
-      checked++;
-    }
+    await eachRecord(result.items, {
+      id: (refund) => `paystack refund ${refund.id}`,
+      work: async (refund) => {
+        if (refund.domain && refund.domain !== paystack.mode) return;
+        const payment = await findProviderPayment(db, paystack, {
+          transactionId: refund.transactionId,
+          reference: refund.transactionReference,
+        });
+        if (!payment) return;
+        await recordRefund(db, payment.id, refund, now);
+        checked++;
+      },
+      onFailure,
+    });
     if (page >= result.pageCount) break;
   }
   return checked;
@@ -632,8 +646,8 @@ export async function reconcileDisputes(
   paystack: PaystackVerifier,
   now = new Date(),
   batch = 50,
+  onFailure = throwFailure,
 ) {
-  let checked = 0;
   const open = await db
     .select({ providerDisputeId: paymentDisputes.providerDisputeId })
     .from(paymentDisputes)
@@ -672,24 +686,43 @@ export async function reconcileDisputes(
       ),
     )
     .limit(batch);
-  for (const { providerDisputeId } of [...open, ...awaiting]) {
-    await syncDispute(db, paystack, providerDisputeId, now);
-    checked++;
-  }
+  const touch = (providerDisputeId: string) =>
+    db
+      .update(paymentDisputes)
+      .set({ lastCheckedAt: now })
+      .where(
+        and(
+          eq(paymentDisputes.provider, "paystack"),
+          eq(paymentDisputes.providerDisputeId, providerDisputeId),
+        ),
+      );
+  let checked = await eachRecord([...open, ...awaiting], {
+    id: ({ providerDisputeId }) => `paystack dispute ${providerDisputeId}`,
+    work: async ({ providerDisputeId }) => {
+      if (!(await syncDispute(db, paystack, providerDisputeId, now)))
+        await touch(providerDisputeId);
+    },
+    defer: ({ providerDisputeId }) => touch(providerDisputeId),
+    onFailure,
+  });
 
   const from = new Date(now.getTime() - SWEEP_DAYS * 86_400_000);
   for (let page = 1; page <= SWEEP_MAX_PAGES; page++) {
     const result = await paystack.listDisputes({ from, to: now, page, perPage: 100 });
-    for (const dispute of result.items) {
-      if (dispute.domain && dispute.domain !== paystack.mode) continue;
-      const payment = await findProviderPayment(db, paystack, {
-        transactionId: dispute.transactionId,
-        reference: dispute.transactionReference,
-      });
-      if (!payment) continue;
-      await recordDispute(db, payment.id, dispute, now);
-      checked++;
-    }
+    await eachRecord(result.items, {
+      id: (dispute) => `paystack dispute ${dispute.id}`,
+      work: async (dispute) => {
+        if (dispute.domain && dispute.domain !== paystack.mode) return;
+        const payment = await findProviderPayment(db, paystack, {
+          transactionId: dispute.transactionId,
+          reference: dispute.transactionReference,
+        });
+        if (!payment) return;
+        await recordDispute(db, payment.id, dispute, now);
+        checked++;
+      },
+      onFailure,
+    });
     if (page >= result.pageCount) break;
   }
   return checked;

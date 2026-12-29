@@ -37,6 +37,15 @@ database with the role script applied:
 
 Never use production. Databases named like the operational ones are refused.
 
+## Races and failures
+
+- `tests/postgres/checkout.test.ts`: checkout against payments, webhooks and
+  staff decisions at the same moment. The competing event runs inside the
+  simulated Paystack call, or while PostgreSQL reports the checkout waiting for
+  its lock, so nothing depends on timing.
+- `tests/integration/maintenance-records.test.ts`: a database trigger makes a
+  chosen record fail for real.
+
 ## External services
 
 Paystack and Clerk are never contacted. Paystack is a stand-in behind the real

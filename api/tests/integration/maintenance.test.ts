@@ -196,6 +196,7 @@ describe("scheduled maintenance (payments off)", () => {
       {
         level: "info",
         msg: "maintenance complete",
+        outcome: "complete",
         run: RUN,
         startedAt: "2026-12-20T00:00:00.000Z",
         finishedAt: "2026-12-20T00:00:00.035Z",

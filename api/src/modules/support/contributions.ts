@@ -8,6 +8,7 @@ import type { Database } from "@/database/types";
 import type { PublicContext } from "@/modules/admissions/context";
 import { applicationForm } from "@/modules/admissions/public";
 import { recordAudit } from "@/modules/audit/record";
+import { eachRecord, throwFailure } from "@/modules/maintenance/each-record";
 import {
   CHECKOUT_REUSE_MS,
   GIVE_UP_MS,
@@ -328,6 +329,8 @@ export async function verifyContribution(
   paystack: PaystackVerifier,
   row: Contribution,
   now = new Date(),
+  /* Rethrow when Paystack cannot be reached, instead of leaving it as it was. */
+  { strict = false } = {},
 ): Promise<Status> {
   if (row.status === "succeeded" || row.mode !== paystack.mode) return row.status;
   const checks = row.checkCount + 1;
@@ -341,6 +344,7 @@ export async function verifyContribution(
       checkCount: checks,
       nextCheckAt: nextCheck(now, checks),
     });
+    if (strict) throw error;
     return row.status;
   }
   const age = now.getTime() - row.createdAt.getTime();
@@ -465,6 +469,7 @@ export async function verifyDueContributions(
   paystack: PaystackVerifier,
   now = new Date(),
   batch = 50,
+  onFailure = throwFailure,
 ) {
   const due = await db
     .select()
@@ -478,8 +483,16 @@ export async function verifyDueContributions(
     )
     .orderBy(asc(supportContributions.nextCheckAt))
     .limit(batch);
-  for (const row of due) await verifyContribution(db, paystack, row, now);
-  return due.length;
+  return eachRecord(due, {
+    id: (row) => row.id,
+    work: (row) => verifyContribution(db, paystack, row, now, { strict: true }),
+    defer: (row) =>
+      mark(db, row, {
+        checkCount: row.checkCount + 1,
+        nextCheckAt: nextCheck(now, row.checkCount + 1),
+      }),
+    onFailure,
+  });
 }
 
 /* The succeeded contribution a Paystack transaction belongs to, in this mode. */
@@ -616,8 +629,8 @@ export async function reconcileSupportRefunds(
   paystack: PaystackVerifier,
   now = new Date(),
   batch = 50,
+  onFailure = throwFailure,
 ) {
-  let checked = 0;
   const open = await db
     .select({ refund: supportRefunds, contribution: supportContributions })
     .from(supportRefunds)
@@ -631,11 +644,18 @@ export async function reconcileSupportRefunds(
     )
     .orderBy(asc(supportRefunds.lastCheckedAt))
     .limit(batch);
-  for (const { refund, contribution } of open) {
-    const reported = await paystack.fetchRefund(refund.providerRefundId);
-    if (reported) await recordSupportRefund(db, contribution, reported, now);
-    checked++;
-  }
+  const touch = (refundId: string) =>
+    db.update(supportRefunds).set({ lastCheckedAt: now }).where(eq(supportRefunds.id, refundId));
+  let checked = await eachRecord(open, {
+    id: ({ refund }) => refund.id,
+    work: async ({ refund, contribution }) => {
+      const reported = await paystack.fetchRefund(refund.providerRefundId);
+      if (reported) await recordSupportRefund(db, contribution, reported, now);
+      else await touch(refund.id);
+    },
+    defer: ({ refund }) => touch(refund.id),
+    onFailure,
+  });
 
   // Nothing to match before the first succeeded contribution in this mode.
   const [any] = await db
@@ -652,16 +672,20 @@ export async function reconcileSupportRefunds(
   const from = new Date(now.getTime() - SWEEP_DAYS * 86_400_000);
   for (let page = 1; page <= SWEEP_MAX_PAGES; page++) {
     const result = await paystack.listRefunds({ from, to: now, page, perPage: 100 });
-    for (const refund of result.items) {
-      if (refund.domain && refund.domain !== paystack.mode) continue;
-      const contribution = await findContribution(db, paystack, {
-        transactionId: refund.transactionId,
-        reference: refund.transactionReference,
-      });
-      if (!contribution) continue;
-      await recordSupportRefund(db, contribution, refund, now);
-      checked++;
-    }
+    await eachRecord(result.items, {
+      id: (refund) => `paystack refund ${refund.id}`,
+      work: async (refund) => {
+        if (refund.domain && refund.domain !== paystack.mode) return;
+        const contribution = await findContribution(db, paystack, {
+          transactionId: refund.transactionId,
+          reference: refund.transactionReference,
+        });
+        if (!contribution) return;
+        await recordSupportRefund(db, contribution, refund, now);
+        checked++;
+      },
+      onFailure,
+    });
     if (page >= result.pageCount) break;
   }
   return checked;
