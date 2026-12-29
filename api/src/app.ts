@@ -72,14 +72,6 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
   const app = Fastify({
     logger: deps.logger ?? loggerOptions(config),
     bodyLimit: BODY_LIMIT,
-    requestTimeout: REQUEST_TIMEOUT_MS,
-    http: {
-      // Node's own limit for the headers is 60 s, and when that is the longer
-      // of the two it is applied to the whole request instead of ours.
-      headersTimeout: REQUEST_TIMEOUT_MS,
-      // How often Node looks for late requests (30 s unless set).
-      connectionsCheckingInterval: 5_000,
-    },
     // Trust exactly the configured number of proxy hops (as a numeric setting would).
     trustProxy:
       config.trustProxyHops > 0
