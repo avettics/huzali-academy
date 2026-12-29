@@ -6,6 +6,7 @@
     "skipLibCheck": true,
     "strict": true,
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "esModuleInterop": true,
     "module": "esnext",
     "moduleResolution": "bundler",
@@ -36,7 +37,9 @@
     ".next-e2e-live-key/types/**/*.ts",
     ".next-e2e-live-key/dev/types/**/*.ts",
     ".next-build-check/types/**/*.ts",
-    ".next-build-check/dev/types/**/*.ts"
+    ".next-build-check/dev/types/**/*.ts",
+    ".next-e2e-signed-in/types/**/*.ts",
+    ".next-e2e-signed-in/dev/types/**/*.ts"
   ],
   "exclude": ["node_modules"]
 }
