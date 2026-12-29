@@ -195,7 +195,7 @@ export async function resolveReconciliationIssue(ctx: AdminContext, input: unkno
       })
       .from(applications)
       .where(eq(applications.id, issue.applicationId))
-      .for("update");
+      .for("no key update");
     const [fee] = await tx
       .select({ status: feeObligations.status })
       .from(feeObligations)
@@ -323,7 +323,7 @@ export async function reopenApplicationPayment(ctx: AdminContext, input: unknown
       })
       .from(applications)
       .where(eq(applications.id, values.applicationId))
-      .for("update");
+      .for("no key update");
     if (!application) throw notFound("Application");
     const before = await paymentHold(tx, application.id);
     if (before.state !== "admissions") {

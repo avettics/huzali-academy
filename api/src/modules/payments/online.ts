@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 
-import { and, asc, desc, eq, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, lte, or } from "drizzle-orm";
 
 import {
   applications,
@@ -178,7 +178,7 @@ export async function applicantPayment(
     ? "review"
     : !attempt
       ? "unpaid"
-      : (OPEN_ATTEMPT_STATUSES as readonly string[]).includes(attempt.status)
+      : isOpen(attempt.status)
         ? "processing"
         : attempt.status === "mismatch"
           ? "review"
@@ -287,7 +287,7 @@ async function applySuccess(
       .select()
       .from(applications)
       .where(eq(applications.id, attempt.applicationId))
-      .for("update");
+      .for("no key update"); // see lockApplicationFee
     const [payment] = await tx
       .insert(payments)
       .values({
@@ -357,12 +357,26 @@ async function applySuccess(
   });
 }
 
+const isOpen = (status: Attempt["status"]) =>
+  (OPEN_ATTEMPT_STATUSES as readonly string[]).includes(status);
+
+/*
+ * Records what a check found, unless the attempt's status changed since it
+ * was read: a slow answer from Paystack must not undo what a concurrent
+ * check, webhook or checkout recorded. Returns the status now on record.
+ */
 async function markAttempt(db: Database, attempt: Attempt, set: Partial<Attempt>) {
-  // Never overwrites a success recorded concurrently.
-  await db
+  const [marked] = await db
     .update(paymentAttempts)
     .set(set)
-    .where(and(eq(paymentAttempts.id, attempt.id), sql`${paymentAttempts.status} <> 'succeeded'`));
+    .where(and(eq(paymentAttempts.id, attempt.id), eq(paymentAttempts.status, attempt.status)))
+    .returning({ status: paymentAttempts.status });
+  if (marked) return marked.status;
+  const [current] = await db
+    .select({ status: paymentAttempts.status })
+    .from(paymentAttempts)
+    .where(eq(paymentAttempts.id, attempt.id));
+  return current.status;
 }
 
 /*
@@ -386,29 +400,28 @@ export async function verifyAttempt(
     transaction = await paystack.verify(attempt.reference);
   } catch (error) {
     if (!(error instanceof PaystackError)) throw error;
-    await markAttempt(db, attempt, {
+    const status = await markAttempt(db, attempt, {
       lastCheckedAt: now,
       checkCount: checks,
       nextCheckAt: nextCheck(now, checks),
     });
     if (strict) throw error;
-    return attempt.status;
+    return status;
   }
   const age = now.getTime() - attempt.createdAt.getTime();
-  const open = (OPEN_ATTEMPT_STATUSES as readonly string[]).includes(attempt.status);
+  const open = isOpen(attempt.status);
 
   if (!transaction) {
     // Paystack has no such transaction: the checkout was never created, or not yet.
     const giveUp = attempt.status === "pending" ? age > GIVE_UP_MS : age > NOT_FOUND_GRACE_MS;
     const status = open && giveUp ? "abandoned" : attempt.status;
-    await markAttempt(db, attempt, {
+    return markAttempt(db, attempt, {
       status,
       lastCheckedAt: now,
       checkCount: checks,
       nextCheckAt: status === "abandoned" || !open ? null : nextCheck(now, checks),
       resolvedAt: status === "abandoned" ? now : attempt.resolvedAt,
     });
-    return status;
   }
 
   if (transaction.status === "success") {
@@ -424,11 +437,11 @@ export async function verifyAttempt(
   else if (open && transaction.status === "abandoned" && age > CHECKOUT_REUSE_MS) {
     status = "abandoned";
   } else if (open) status = "pending";
-  const resolved = !(OPEN_ATTEMPT_STATUSES as readonly string[]).includes(status);
+  const resolved = !isOpen(status);
   // A checkout that was handed out can still be paid after Paystack reported
   // it abandoned or failed, so it is checked again until the give-up time.
   const watched = resolved && attempt.checkoutUrl !== null && age <= GIVE_UP_MS;
-  await markAttempt(db, attempt, {
+  return markAttempt(db, attempt, {
     status,
     providerStatus: transaction.status,
     channel: transaction.channel,
@@ -437,74 +450,135 @@ export async function verifyAttempt(
     nextCheckAt: !resolved || watched ? nextCheck(now, checks) : null,
     resolvedAt: resolved ? (attempt.resolvedAt ?? now) : null,
   });
-  return status;
 }
 
 export type CheckoutResult = { status: "redirect"; checkoutUrl: string } | { status: "paid" };
 
+const processing = () =>
+  conflict(
+    "We are still confirming your last payment attempt. Please check again in a few minutes.",
+    { reason: "payment_processing" },
+  );
+const underReview = () =>
+  conflict("The Academy is reviewing your payment and will contact you.", {
+    reason: "payment_review",
+  });
+
 /*
- * Starts (or resumes) hosted checkout for an application's registration
- * fee. The amount is what is still owed on the fee charged at application
- * (all of it, unless part was paid and refunded), never from the browser. At most one attempt is open per fee: an open attempt is
- * reused while fresh, otherwise verified with Paystack before a new one is
- * made, so an applicant cannot be charged twice by retrying.
+ * What is owed on an application's registration fee right now, or null once
+ * it is paid. Refuses when there is nothing to pay, the application is
+ * closed, or its payment is with staff.
  */
-export async function startCheckout(
-  db: Database,
-  paystack: PaystackClient | null,
-  application: ApplicationRow,
-  now = new Date(),
-): Promise<CheckoutResult> {
-  const obligation = await registrationObligation(db, application.id);
-  if (obligation?.status === "settled") return { status: "paid" };
-  if (!obligation || obligation.status !== "outstanding") {
-    throw conflict("There is no registration fee to pay for this application.", {
-      reason: "nothing_to_pay",
-    });
-  }
+async function payableFee(db: Database, applicationId: string) {
+  const obligation = await registrationObligation(db, applicationId);
+  if (obligation?.status === "settled") return null;
   // Only what is still owed is charged: after a partial refund, the refunded part.
-  const dueMinor = await amountDue(db, obligation);
-  if (dueMinor <= 0) {
+  const dueMinor = obligation ? await amountDue(db, obligation) : 0;
+  if (!obligation || dueMinor <= 0) {
     throw conflict("There is no registration fee to pay for this application.", {
       reason: "nothing_to_pay",
     });
   }
-  if (!PAYABLE_APPLICATION_STATUSES.includes(application.status)) {
+  const [application] = await db
+    .select()
+    .from(applications)
+    .where(eq(applications.id, applicationId));
+  if (
+    !PAYABLE_APPLICATION_STATUSES.includes(application.status) ||
+    application.redactedAt !== null
+  ) {
     throw conflict("This application is closed, so it can no longer be paid for.", {
       reason: "closed",
     });
   }
+  const [review] = await db
+    .select({ id: paymentAttempts.id })
+    .from(paymentAttempts)
+    .where(
+      and(eq(paymentAttempts.obligationId, obligation.id), eq(paymentAttempts.status, "mismatch")),
+    )
+    .limit(1);
+  const hold = await paymentHold(db, applicationId);
+  return {
+    obligation,
+    dueMinor,
+    application,
+    hold,
+    held: Boolean(review) || holdBlocksPayment(hold),
+  };
+}
+
+/*
+ * Locks an application and its fee, so nothing can settle, lapse, waive or
+ * close them until the transaction ends. Order: application, then fee, as
+ * everywhere else. FOR NO KEY UPDATE, because recording a refund holds the
+ * fee while inserting a row that refers to the application: a FOR UPDATE
+ * lock here would block that reference and deadlock.
+ */
+async function lockApplicationFee(tx: Database, applicationId: string) {
+  await tx
+    .select({ id: applications.id })
+    .from(applications)
+    .where(eq(applications.id, applicationId))
+    .for("no key update");
+  await tx
+    .select({ id: feeObligations.id })
+    .from(feeObligations)
+    .where(
+      and(eq(feeObligations.applicationId, applicationId), eq(feeObligations.kind, "registration")),
+    )
+    .for("no key update");
+}
+
+/*
+ * Starts (or resumes) hosted checkout for an application's registration
+ * fee. The amount is what is still owed on the fee charged at application
+ * (all of it, unless part was paid and refunded), never from the browser.
+ *
+ * At most one attempt is open per fee, and Paystack is never called while a
+ * lock is held:
+ *   1. Earlier checkouts that could still be paid are confirmed with
+ *      Paystack; an open one is reused while fresh.
+ *   2. Under a lock on the application and fee, everything is checked again
+ *      and the new attempt is recorded.
+ *   3. Paystack creates the checkout.
+ *   4. Under the same lock, the fee is checked once more before the address
+ *      is handed out, since an earlier checkout may have been paid meanwhile.
+ *
+ * We know of no way to cancel a checkout that was handed out, so a payer
+ * can still pay two of them. That money is recorded once each and raised
+ * with staff as duplicate_success (applySuccess).
+ */
+export async function startCheckout(
+  db: Database,
+  paystack: PaystackClient | null,
+  application: Pick<ApplicationRow, "id">,
+  now = new Date(),
+): Promise<CheckoutResult> {
+  const fee = await payableFee(db, application.id);
+  if (!fee) return { status: "paid" };
   if (!paystack || (await getSetting(db, "payments.checkoutPaused"))) throw unavailable();
 
-  const existing = await openAttempt(db, obligation.id);
-  if (existing) {
-    const fresh = now.getTime() - existing.createdAt.getTime() < CHECKOUT_REUSE_MS;
-    if (existing.status === "pending" && existing.checkoutUrl && fresh) {
-      return { status: "redirect", checkoutUrl: existing.checkoutUrl };
-    }
+  const isFresh = (attempt: Attempt) =>
+    attempt.status === "pending" &&
+    attempt.checkoutUrl !== null &&
+    now.getTime() - attempt.createdAt.getTime() < CHECKOUT_REUSE_MS;
+  const existing = await openAttempt(db, fee.obligation.id);
+  if (existing && !isFresh(existing)) {
     const status = await verifyAttempt(db, paystack, existing, now);
     if (status === "succeeded") return { status: "paid" };
-    if ((OPEN_ATTEMPT_STATUSES as readonly string[]).includes(status)) {
-      throw conflict(
-        "We are still confirming your last payment attempt. Please check again in a few minutes.",
-        { reason: "payment_processing" },
-      );
-    }
-    if (status === "mismatch") {
-      throw conflict("The Academy is reviewing your payment and will contact you.", {
-        reason: "payment_review",
-      });
-    }
+    if (isOpen(status)) throw processing();
+    if (status === "mismatch") throw underReview();
   }
 
   // Earlier checkouts for this fee that may still be paid are confirmed with
-  // Paystack first. If Paystack cannot be reached, no new checkout is made.
+  // Paystack first. If Paystack cannot be reached, no checkout is offered.
   const watched = await db
     .select()
     .from(paymentAttempts)
     .where(
       and(
-        eq(paymentAttempts.obligationId, obligation.id),
+        eq(paymentAttempts.obligationId, fee.obligation.id),
         inArray(paymentAttempts.status, [...WATCHED_ATTEMPT_STATUSES]),
         isNotNull(paymentAttempts.nextCheckAt),
         eq(paymentAttempts.mode, paystack.mode),
@@ -523,82 +597,70 @@ export async function startCheckout(
     if (status === "succeeded") return { status: "paid" };
   }
 
-  const [review] = await db
-    .select({ id: paymentAttempts.id })
-    .from(paymentAttempts)
-    .where(
-      and(eq(paymentAttempts.obligationId, obligation.id), eq(paymentAttempts.status, "mismatch")),
-    )
-    .limit(1);
-  const hold = await paymentHold(db, application.id);
-  if (review || holdBlocksPayment(hold)) {
-    throw conflict("The Academy is reviewing your payment and will contact you.", {
-      reason: "payment_review",
-    });
-  }
-
-  if (now >= (await paymentDueAt(db, application, hold))) {
-    throw conflict("The time to pay the registration fee for this application has ended.", {
-      reason: "payment_window_ended",
-    });
-  }
-  if (!(await offeringTakesPayment(db, application.offeringId))) {
-    throw conflict(
-      "This programme is not taking payments at the moment. Please contact the Academy.",
-      {
-        reason: "closed",
-      },
-    );
-  }
-
-  let attempt: Attempt;
-  try {
-    [attempt] = await translateDbErrors(() =>
-      db
+  const channels = await getSetting(db, "payments.checkoutChannels");
+  const reserved = await translateDbErrors(() =>
+    db.transaction(async (tx) => {
+      await lockApplicationFee(tx, application.id);
+      const current = await payableFee(tx, application.id);
+      if (!current) return null;
+      if (current.held) throw underReview();
+      const open = await openAttempt(tx, current.obligation.id);
+      if (open) {
+        if (isFresh(open)) return { attempt: open, application: current.application };
+        throw processing();
+      }
+      if (now >= (await paymentDueAt(tx, current.application, current.hold))) {
+        throw conflict("The time to pay the registration fee for this application has ended.", {
+          reason: "payment_window_ended",
+        });
+      }
+      if (!(await offeringTakesPayment(tx, current.application.offeringId))) {
+        throw conflict(
+          "This programme is not taking payments at the moment. Please contact the Academy.",
+          { reason: "closed" },
+        );
+      }
+      const [attempt] = await tx
         .insert(paymentAttempts)
         .values({
           applicationId: application.id,
-          obligationId: obligation.id,
+          obligationId: current.obligation.id,
           provider: "paystack",
           mode: paystack.mode,
-          reference: newPaymentReference(application.reference),
-          amountMinor: dueMinor,
-          currency: obligation.currency,
+          reference: newPaymentReference(current.application.reference),
+          amountMinor: current.dueMinor,
+          currency: current.obligation.currency,
           nextCheckAt: new Date(now.getTime() + 5 * 60_000),
           createdAt: now,
           updatedAt: now,
         })
-        .returning(),
-    );
-  } catch (error) {
-    if (
-      isAppError(error, "conflict") &&
-      error.details?.constraint === "payment_attempts_one_open_per_obligation"
-    ) {
-      throw conflict("A payment is already being started. Please wait a moment and try again.", {
-        reason: "payment_processing",
-      });
-    }
-    throw error;
-  }
+        .returning();
+      return { attempt, application: current.application };
+    }),
+  );
+  if (!reserved) return { status: "paid" };
+  const { attempt } = reserved;
+  if (attempt.checkoutUrl) return { status: "redirect", checkoutUrl: attempt.checkoutUrl };
 
-  const channels = await getSetting(db, "payments.checkoutChannels");
+  let checkoutUrl: string;
   try {
     const result = await paystack.initialize({
-      email: application.email!,
+      email: reserved.application.email!,
       amountMinor: attempt.amountMinor,
       currency: attempt.currency,
       reference: attempt.reference,
       channels,
-      metadata: { applicationReference: application.reference, paymentAttemptId: attempt.id },
+      metadata: {
+        applicationReference: reserved.application.reference,
+        paymentAttemptId: attempt.id,
+      },
     });
     if (result.reference !== attempt.reference || !paystack.isCheckoutUrl(result.checkoutUrl)) {
       // A checkout may exist but we will not send anyone to an unexpected address.
       await markAttempt(db, attempt, { status: "unknown", nextCheckAt: nextCheck(now, 0) });
       throw unavailable();
     }
-    await markAttempt(db, attempt, { status: "pending", checkoutUrl: result.checkoutUrl });
-    return { status: "redirect", checkoutUrl: result.checkoutUrl };
+    checkoutUrl = result.checkoutUrl;
   } catch (error) {
     if (!(error instanceof PaystackError)) throw error;
     if (error.kind === "rejected") {
@@ -613,6 +675,57 @@ export async function startCheckout(
       "We couldn't start the payment just now. Nothing has been charged. Please try again shortly.",
     );
   }
+  return offerCheckout(db, attempt, checkoutUrl, now);
+}
+
+/*
+ * Records a new checkout's address and hands it out, unless the fee was
+ * paid, changed or closed while Paystack was creating it. Then the address
+ * is dropped: nobody has seen it, so it cannot be paid.
+ */
+async function offerCheckout(
+  db: Database,
+  created: Attempt,
+  checkoutUrl: string,
+  now: Date,
+): Promise<CheckoutResult> {
+  const outcome = await db.transaction<CheckoutResult | { refusal: AppError }>(async (tx) => {
+    // Attempt first, then application and fee: the order applySuccess uses.
+    const [attempt] = await tx
+      .select()
+      .from(paymentAttempts)
+      .where(eq(paymentAttempts.id, created.id))
+      .for("update");
+    await lockApplicationFee(tx, attempt.applicationId);
+    let refusal: AppError | null = null;
+    let paid = false;
+    try {
+      const fee = await payableFee(tx, attempt.applicationId);
+      if (!fee) paid = true;
+      else if (fee.held) refusal = underReview();
+      else if (fee.dueMinor !== attempt.amountMinor) refusal = processing();
+    } catch (error) {
+      if (!isAppError(error)) throw error;
+      refusal = error;
+    }
+    if (!paid && !refusal && isOpen(attempt.status)) {
+      await tx
+        .update(paymentAttempts)
+        .set({ status: "pending", checkoutUrl })
+        .where(eq(paymentAttempts.id, attempt.id));
+      return { status: "redirect", checkoutUrl };
+    }
+    if (isOpen(attempt.status)) {
+      await tx
+        .update(paymentAttempts)
+        .set({ status: "abandoned", resolvedAt: now, nextCheckAt: null })
+        .where(eq(paymentAttempts.id, attempt.id));
+    }
+    // Returned, not thrown: throwing would undo the update above.
+    return paid ? { status: "paid" } : { refusal: refusal ?? processing() };
+  });
+  if ("refusal" in outcome) throw outcome.refusal;
+  return outcome;
 }
 
 /* Verifies the application's open attempt, if any (the applicant returning from checkout). */
@@ -715,7 +828,7 @@ export async function lapseUnpaidApplications(
         .select()
         .from(applications)
         .where(eq(applications.id, id))
-        .for("update");
+        .for("no key update"); // see lockApplicationFee
       if (application.status !== "submitted") return false;
       const [obligation] = await tx
         .select()

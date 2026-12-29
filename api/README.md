@@ -195,6 +195,14 @@ from the browser's return or by staff: there is no "mark as paid".
   payments still in progress, so a missed webhook is never lost.
 - An application is never lapsed while a payment is unresolved; money that
   arrives after closing is kept and raised as an issue.
+- One checkout per fee. `startCheckout` confirms earlier checkouts with
+  Paystack, then checks the fee again and records the new attempt under a lock
+  on the application and fee. After Paystack creates the checkout, the fee is
+  checked once more before the address is handed out. No lock is held while
+  waiting for Paystack. A partial unique index backs this up.
+- We know of no way to cancel a checkout already handed out, so an applicant can still pay two of them, for example in an old tab.
+  Both payments are recorded; the second pays no fee and is raised as
+  `duplicate_success` for staff. Earlier checkouts are watched for 48 hours.
 - Refunds and disputes (migration 0008) are recorded from Paystack's
   `refund.*` and `charge.dispute.*` webhooks, the maintenance job's checks,
   and the staff "Check with Paystack" button. Each is looked up through

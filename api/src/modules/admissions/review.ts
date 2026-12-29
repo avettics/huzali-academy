@@ -46,7 +46,7 @@ async function lockApplication(tx: Database, applicationId: string) {
     .select()
     .from(applications)
     .where(eq(applications.id, applicationId))
-    .for("update");
+    .for("no key update"); // see lockApplicationFee (payments/online.ts)
   if (!application) throw notFound("Application");
   return application;
 }
