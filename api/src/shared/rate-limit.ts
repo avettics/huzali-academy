@@ -65,13 +65,3 @@ export async function pruneRateLimitBuckets(db: Database, now = new Date()) {
     .delete(rateLimitBuckets)
     .where(lt(rateLimitBuckets.windowStartedAt, new Date(now.getTime() - 86_400_000)));
 }
-
-/*
- * The client address for rate limiting, from request headers. On Vercel the
- * platform sets x-forwarded-for (first entry is the client); elsewhere,
- * configure the proxy in front to do the same.
- */
-export function clientIdFromHeaders(headers: Headers): string {
-  const forwarded = headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return forwarded || headers.get("x-real-ip")?.trim() || "unknown";
-}

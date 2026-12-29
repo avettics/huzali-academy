@@ -1,4 +1,4 @@
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 
 import { buildApp } from "@/app";
 import { loadConfig } from "@/config/env";
@@ -7,6 +7,9 @@ import { loadConfig } from "@/config/env";
  * Writes openapi.json, the contract the frontends generate their typed
  * clients from. Needs no database or credentials: the app is built with
  * placeholders and never listens or queries.
+ *
+ *   npm run openapi          write openapi.json
+ *   npm run openapi:check    fail if openapi.json is not what the code generates
  */
 const config = loadConfig({
   NODE_ENV: "development",
@@ -24,7 +27,15 @@ const app = await buildApp({
 });
 await app.ready();
 const document = app.swagger();
-writeFileSync("openapi.json", `${JSON.stringify(document, null, 2)}\n`);
+const text = `${JSON.stringify(document, null, 2)}\n`;
+if (process.argv.includes("--check")) {
+  if (readFileSync("openapi.json", "utf8") !== text) {
+    console.error("openapi.json is out of date. Run `npm run openapi` and review the change.");
+    process.exit(1);
+  }
+} else {
+  writeFileSync("openapi.json", text);
+}
 const operations = Object.values(document.paths ?? {}).reduce(
   (n, ops) => n + Object.keys(ops ?? {}).length,
   0,

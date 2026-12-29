@@ -3,8 +3,8 @@ import type { PaystackClient } from "@/modules/payments/paystack";
 
 /*
  * What public (unauthenticated) services receive: the database and an
- * identifier for the client, used only for rate limiting. Callers build it
- * from getDb() and clientIdFromHeaders(await headers()).
+ * identifier for the client, used only for rate limiting (the routes pass
+ * request.ip, which honours the configured number of trusted proxies).
  */
 export type PublicContext = {
   db: Database;

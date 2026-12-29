@@ -27,11 +27,11 @@ import { ALL_PERMISSIONS, signInAdmin } from "../support/db";
 import { configureEastleigh } from "../support/eastleigh";
 import { FakeIdentity } from "../support/identity";
 import { FakePaystack, payRegistrationFee } from "../support/paystack";
-import { createTemporaryDatabase, testDatabaseUrl } from "../support/postgres";
+import { createTemporaryDatabase } from "../support/postgres";
 
 /*
  * Concurrency tests against a real PostgreSQL server (PGlite runs one
- * connection, so it cannot race). Skipped unless TEST_DATABASE_URL is set.
+ * connection, so it cannot race).
  * They never touch that database's data: each run creates its own temporary
  * database next to it, and drops it at the end. The role needs CREATEDB
  * (Neon's default owner role has it). Point it at a development branch.
@@ -55,7 +55,7 @@ function codeOf(result: PromiseSettledResult<unknown>) {
   return `${String(result.reason).split("\n")[0].slice(0, 80)} [${code ?? "no code"}]`;
 }
 
-describe.skipIf(!testDatabaseUrl)("real PostgreSQL concurrency", () => {
+describe("real PostgreSQL concurrency", () => {
   let temporary: Awaited<ReturnType<typeof createTemporaryDatabase>>;
   let db: Database;
   let ctx: AdminContext;

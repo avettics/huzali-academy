@@ -22,16 +22,16 @@ import { updateSetting } from "@/modules/settings/settings";
 import { ALL_PERMISSIONS, signInAdmin } from "../support/db";
 import { expectCode } from "../support/expect";
 import { payRegistrationFee } from "../support/paystack";
-import { createTemporaryDatabase, testDatabaseUrl } from "../support/postgres";
+import { createTemporaryDatabase } from "../support/postgres";
 
 /*
  * The whole operational workflow, through the services the dashboard and the
  * public form will call, on a real PostgreSQL server in an isolated
- * temporary database. Skipped unless TEST_DATABASE_URL is set.
+ * temporary database.
  */
 const during = new Date("2026-12-20T09:00:00Z");
 
-describe.skipIf(!testDatabaseUrl)("operational workflow on real PostgreSQL", () => {
+describe("operational workflow on real PostgreSQL", () => {
   let temporary: Awaited<ReturnType<typeof createTemporaryDatabase>>;
   let db: Database;
   let admin: AdminContext;

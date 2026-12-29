@@ -2,14 +2,14 @@ import { and, eq } from "drizzle-orm";
 
 import type { Actor } from "@/auth/actor";
 import type { Permission } from "@/auth/permissions";
-import { requirePermission } from "@/auth/actor";
+import { requirePermission } from "@/auth/require-permission";
 import { adminPermissions, adminUsers } from "@/database/schema";
 import type { Database } from "@/database/types";
 import { AppError, translateDbErrors } from "@/shared/errors";
 
 /*
- * What every administrative service receives. Callers (Server Actions and
- * route handlers) build it with getAdminContext().
+ * What every administrative service receives: built for each request by
+ * plugins/admin-auth.ts, after the session token has been verified.
  */
 export type AdminContext = { db: Database; actor: Actor | null };
 

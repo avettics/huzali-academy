@@ -63,6 +63,16 @@ function checkPaystack(env: PaystackEnv, ctx: z.RefinementCtx) {
       message: "Test mode in production needs PAYSTACK_ALLOW_TEST_MODE_IN_PRODUCTION=true.",
     });
   }
+  // Paystack keys name their mode. A key from the other mode would start
+  // checkouts whose payments are then refused as a mode mismatch.
+  const keyMode = /^sk_(test|live)_/.exec(env.PAYSTACK_SECRET_KEY ?? "")?.[1];
+  if (keyMode && keyMode !== env.PAYSTACK_MODE) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["PAYSTACK_MODE"],
+      message: "Does not match the mode of PAYSTACK_SECRET_KEY.",
+    });
+  }
   if (!env.PAYSTACK_API_URL.startsWith("https://")) {
     ctx.addIssue({ code: "custom", path: ["PAYSTACK_API_URL"], message: "Must use https." });
   }
@@ -70,6 +80,10 @@ function checkPaystack(env: PaystackEnv, ctx: z.RefinementCtx) {
     ctx.addIssue({ code: "custom", path: ["PAYSTACK_CHECKOUT_HOSTS"], message: "Required." });
   }
 }
+
+/* Only the scheme and shape are checked; the value is never put in an error. */
+const isPostgresUrl = (value: string) =>
+  URL.canParse(value) && /^postgres(ql)?:$/.test(new URL(value).protocol);
 
 const schema = z
   .object({
@@ -83,7 +97,7 @@ const schema = z
        client address used for rate limiting is the real one. */
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
 
-    DATABASE_URL: z.string().min(1),
+    DATABASE_URL: z.string().min(1).refine(isPostgresUrl, "Must be a postgresql:// URL."),
     DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(100).default(10),
 
     /* Clerk (administrator identity). Required in production. */
@@ -113,6 +127,19 @@ const schema = z
       if (!env[key].startsWith("https://")) {
         ctx.addIssue({ code: "custom", path: [key], message: "Must use https in production." });
       }
+    }
+  })
+  .superRefine((env, ctx) => {
+    // Keys from two Clerk instances would refuse every administrator.
+    const kinds = [env.CLERK_SECRET_KEY, env.CLERK_PUBLISHABLE_KEY].map(
+      (key) => /^[sp]k_(test|live)_/.exec(key ?? "")?.[1],
+    );
+    if (kinds[0] && kinds[1] && kinds[0] !== kinds[1]) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["CLERK_PUBLISHABLE_KEY"],
+        message: "Is not from the same kind of Clerk instance as CLERK_SECRET_KEY.",
+      });
     }
   })
   .superRefine((env, ctx) => checkPaystack(env, ctx));

@@ -8,8 +8,15 @@ import { applyMigrations } from "@/database/apply-migrations";
 import * as schema from "@/database/schema";
 import type { Database } from "@/database/types";
 
-/* The real PostgreSQL server for tests/postgres, if configured. */
-export const testDatabaseUrl = process.env.TEST_DATABASE_URL;
+/*
+ * A test server address prepared by ./postgres-server.ts. Missing means the
+ * suite was not started with `npm run test:postgres`: a failure, not a skip.
+ */
+export function requiredTestUrl(name: string) {
+  const url = process.env[name];
+  if (!url) throw new Error(`${name} is not set. Run these tests with "npm run test:postgres".`);
+  return url;
+}
 
 /*
  * A temporary database on the TEST_DATABASE_URL server with every migration
@@ -52,7 +59,7 @@ export function directUrl(url: string) {
 }
 
 export async function createTemporaryDatabase(poolSize = 12, options: { migrate?: boolean } = {}) {
-  if (!testDatabaseUrl) throw new Error("TEST_DATABASE_URL is not set.");
+  const testDatabaseUrl = requiredTestUrl("TEST_DATABASE_URL");
   assertSafeTestServer(testDatabaseUrl, [
     process.env.DATABASE_URL,
     process.env.DATABASE_URL_UNPOOLED,

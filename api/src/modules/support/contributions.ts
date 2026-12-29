@@ -149,7 +149,7 @@ export async function startContribution(
   }
 
   const existing = await bySubmissionKey(ctx.db, values.submissionKey);
-  if (existing) return resume(ctx.db, paystack, existing, values, now);
+  if (existing) return resume(existing, values, now);
 
   let row: Contribution;
   try {
@@ -191,7 +191,7 @@ export async function startContribution(
     const again = isAppError(error, "conflict")
       ? await bySubmissionKey(ctx.db, values.submissionKey)
       : null;
-    if (again) return resume(ctx.db, paystack, again, values, now);
+    if (again) return resume(again, values, now);
     throw error;
   }
   return openCheckout(ctx.db, paystack, row, now);
@@ -206,13 +206,11 @@ async function bySubmissionKey(db: Database, key: string) {
 }
 
 /* The same form sent again: the same contribution, its checkout if still fresh. */
-async function resume(
-  db: Database,
-  paystack: PaystackClient,
+function resume(
   row: Contribution,
   values: z.output<typeof contributionSchema>,
   now: Date,
-): Promise<CheckoutStart> {
+): CheckoutStart {
   if (row.amountMinor !== values.amountMinor || row.email !== values.email) {
     throw conflict(
       "This form was already used for a different contribution. Please reload the page.",

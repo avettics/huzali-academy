@@ -32,6 +32,8 @@ export function createDatabase(options: {
    * connections; a transaction pooler may not pass it on).
    */
   applicationName?: string;
+  /* Told when an idle connection is lost; the pool replaces it by itself. */
+  onConnectionLost?: (error: Error) => void;
 }): DatabaseHandle {
   const pool = new Pool({
     connectionString: options.url,
@@ -51,7 +53,7 @@ export function createDatabase(options: {
   });
   // An idle client losing its connection (Neon scaling to zero, say) must
   // not crash the process; the pool replaces it on next use.
-  pool.on("error", () => {});
+  pool.on("error", (error) => options.onConnectionLost?.(error));
   const db = drizzle(pool, { schema }) as unknown as Database;
   let closed = false;
   return {

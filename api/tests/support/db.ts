@@ -1,8 +1,10 @@
+import { openAsBlob } from "node:fs";
+
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
+import { afterEach, beforeEach, inject } from "vitest";
 
 import { resolveActor, type Actor } from "@/auth/actor";
-import { applyMigrations } from "@/database/apply-migrations";
 import { PERMISSIONS, type Permission } from "@/auth/permissions";
 import * as schema from "@/database/schema";
 import type { Database } from "@/database/types";
@@ -11,14 +13,31 @@ import { FakeIdentity } from "./identity";
 
 /*
  * A fresh, isolated PostgreSQL database (PGlite runs the real engine in
- * process) with every migration in ./drizzle applied. Nothing external is
+ * process) with every migration in ./drizzle applied, started from the copy
+ * this run migrated once (see ./migrated-snapshot.ts). Nothing external is
  * touched.
  */
+let runningTest = false;
+const perTest: PGlite[] = [];
+
+/*
+ * Databases opened for a single test are closed when it ends: each holds a
+ * whole PostgreSQL in memory, and a file of forty tests would keep them all.
+ * One opened in beforeAll serves its whole file and goes with its worker.
+ */
+beforeEach(() => {
+  runningTest = true;
+});
+afterEach(async () => {
+  runningTest = false;
+  for (const client of perTest.splice(0)) if (!client.closed) await client.close();
+});
+
 export async function createTestDatabase() {
-  const client = new PGlite();
+  const client = new PGlite({ loadDataDir: await openAsBlob(inject("migratedSnapshot")) });
+  await client.waitReady;
+  if (runningTest) perTest.push(client);
   const db = drizzle(client, { schema }) as unknown as Database;
-  // The same migration runner as production (scripts/migrate.ts).
-  await applyMigrations(client);
   return { client, db };
 }
 

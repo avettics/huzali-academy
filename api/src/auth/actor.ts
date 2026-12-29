@@ -3,7 +3,6 @@ import { and, eq } from "drizzle-orm";
 import { acceptAdminInvitation } from "@/modules/administrators/invitations";
 import { adminPermissions, adminUsers } from "@/database/schema";
 import type { Database } from "@/database/types";
-import { AppError } from "@/shared/errors";
 
 import type { IdentityProvider } from "@/auth/identity";
 import { isPermission, type Permission } from "@/auth/permissions";
@@ -74,17 +73,4 @@ async function findLinkedAdmin(db: Database, clerkUserId: string): Promise<strin
     .from(adminUsers)
     .where(eq(adminUsers.clerkUserId, clerkUserId));
   return linked?.id ?? null;
-}
-
-/* Throws unless there is an actor holding `permission`. */
-export function requirePermission(
-  actor: Actor | null | undefined,
-  permission: Permission,
-): asserts actor is Actor {
-  if (!actor) throw new AppError("unauthenticated", "Sign in as an administrator.");
-  if (!actor.permissions.has(permission)) {
-    throw new AppError("forbidden", "You do not have permission to do this.", {
-      permission,
-    });
-  }
 }

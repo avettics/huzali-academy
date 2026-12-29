@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import type { AdminContext } from "@/auth/admin-context";
 import type { Permission } from "@/auth/permissions";
-import { requirePermission } from "@/auth/actor";
+import { requirePermission } from "@/auth/require-permission";
 import { validationFailed } from "@/shared/errors";
 
 /*

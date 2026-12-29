@@ -11,6 +11,7 @@ import { call, sessionToken, testConfig, verifier } from "../support/app";
 import { ALL_PERMISSIONS, signInAdmin } from "../support/db";
 import { FakeIdentity } from "../support/identity";
 import { payRegistrationFee } from "../support/paystack";
+import { requiredTestUrl } from "../support/postgres";
 
 /*
  * Verifies docs/database/least-privilege-roles.sql: the whole Admissions
@@ -22,10 +23,10 @@ import { payRegistrationFee } from "../support/paystack";
  *   TEST_MIGRATOR_DATABASE_URL  (as huzali_migrator)
  * It writes test rows, so it refuses any other database.
  */
-const runtimeUrl = process.env.TEST_RUNTIME_DATABASE_URL;
-const migratorUrl = process.env.TEST_MIGRATOR_DATABASE_URL;
+const runtimeUrl = requiredTestUrl("TEST_RUNTIME_DATABASE_URL");
+const migratorUrl = requiredTestUrl("TEST_MIGRATOR_DATABASE_URL");
 
-describe.skipIf(!runtimeUrl || !migratorUrl)("least-privilege runtime role", () => {
+describe("least-privilege runtime role", () => {
   let database: DatabaseHandle;
   let app: Awaited<ReturnType<typeof buildApp>>;
   let token: string;

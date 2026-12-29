@@ -25,6 +25,12 @@ export const API_VERSION = "1.0.0";
 
 /* Request bodies are small JSON documents; anything larger is refused. */
 const BODY_LIMIT = 32 * 1024;
+/*
+ * Time a client may take to send its whole request. Fastify's default is no
+ * limit, so a client sending one byte at a time could hold a connection for
+ * ever. It does not limit how long a reply takes (Paystack may be slow).
+ */
+const REQUEST_TIMEOUT_MS = 30_000;
 const REQUEST_ID = /^[A-Za-z0-9._:-]{8,128}$/;
 
 export type AppDependencies = {
@@ -66,6 +72,7 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
   const app = Fastify({
     logger: deps.logger ?? loggerOptions(config),
     bodyLimit: BODY_LIMIT,
+    requestTimeout: REQUEST_TIMEOUT_MS,
     // Trust exactly the configured number of proxy hops (as a numeric setting would).
     trustProxy:
       config.trustProxyHops > 0
@@ -89,7 +96,14 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
   app.removeContentTypeParser("text/plain");
 
   app.decorateRequest("adminContext", null);
+  // Requests in flight at shutdown finish, then their connection closes: a
+  // kept-alive one would hold the server open until the shutdown deadline.
+  let closing = false;
+  app.addHook("preClose", async () => {
+    closing = true;
+  });
   app.addHook("onSend", async (request, reply) => {
+    if (closing) reply.header("connection", "close");
     reply.header("x-request-id", request.id);
     if (!reply.hasHeader("cache-control")) reply.header("cache-control", "no-store");
   });
@@ -128,6 +142,12 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
   });
 
   registerErrorHandling(app);
+
+  // Registered before the routes: onClose hooks run last registered first,
+  // so webhook events still being processed finish while the pool is open.
+  app.addHook("onClose", async () => {
+    await database.close();
+  });
 
   await app.register(swagger, {
     openapi: {
@@ -206,8 +226,5 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
     { prefix: "/v1/admin" },
   );
 
-  app.addHook("onClose", async () => {
-    await database.close();
-  });
   return app;
 }

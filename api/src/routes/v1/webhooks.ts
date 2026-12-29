@@ -9,7 +9,8 @@ import { loggableError } from "@/shared/safe-error";
  * Inbound provider webhooks, in their own plugin scope: a raw-body JSON
  * parser (the signature covers the exact bytes), a small body limit, no
  * browser origins and no administrator authentication. Only a valid
- * signature gets an event stored; the reply is sent before processing.
+ * signature gets an event stored; the reply is sent before processing, and
+ * shutdown waits for processing already under way.
  */
 const WEBHOOK_BODY_LIMIT = 64 * 1024;
 
@@ -17,6 +18,11 @@ export function webhookRoutes(
   app: FastifyInstance,
   deps: { db: Database; paystack: PaystackClient | null },
 ) {
+  const processing = new Set<Promise<void>>();
+  app.addHook("onClose", async () => {
+    await Promise.all(processing);
+  });
+
   app.removeAllContentTypeParsers();
   app.addContentTypeParser(
     "application/json",
@@ -45,14 +51,16 @@ export function webhookRoutes(
       void reply.code(200).send();
       if (event) {
         // After the reply; failures stay on the event for the reconciliation run.
-        setImmediate(() => {
-          processEvent(db, paystack, event).catch((error: unknown) =>
+        const run = new Promise((resolve) => setImmediate(resolve))
+          .then(() => processEvent(db, paystack, event))
+          .catch((error: unknown) =>
             request.log.error(
               { error: loggableError(error), eventId: event.id },
               "webhook processing failed",
             ),
-          );
-        });
+          )
+          .finally(() => processing.delete(run));
+        processing.add(run);
       }
       return reply;
     },
