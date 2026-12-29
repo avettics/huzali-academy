@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { openSignIn } from "@/lib/auth/leave";
 
 export function SignOutAction({ label = "Sign out" }: { label?: string }) {
   const clerk = useClerk();
@@ -16,7 +17,7 @@ export function SignOutAction({ label = "Sign out" }: { label?: string }) {
       disabled={pending}
       onClick={async () => {
         setPending(true);
-        await clerk.signOut({ redirectUrl: "/sign-in" });
+        await clerk.signOut(openSignIn);
       }}
     >
       {pending && <Spinner />}

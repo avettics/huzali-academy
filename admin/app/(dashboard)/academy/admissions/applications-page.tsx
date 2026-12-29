@@ -2,16 +2,18 @@
 
 import { XIcon } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useMemo } from "react";
 
 import { DataTable, dataTableColumns, type DataTableColumn } from "@/components/data-table/data-table";
-import { DataTableColumnHeader } from "@/components/data-table/column-header";
+import { FilterTabs } from "@/components/data-table/filter-tabs";
 import { DataTableSearch, DataTableToolbar } from "@/components/data-table/toolbar";
 import { Page, PageHeader, Reference } from "@/components/shared/page";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useApplications, useIntakes } from "@/lib/academy/queries";
+import { useListState } from "@/hooks/use-list-state";
+import { useIntakeName } from "@/hooks/use-intake-name";
+import { useApplications } from "@/lib/academy/queries";
 import { APPLICATION_STATUS, REGISTRATION_STATE } from "@/lib/academy/status";
 import type { ApplicationListItem, ApplicationStatus } from "@/lib/api/types";
 import { formatDateTime, formatMinorUnits } from "@/lib/format";
@@ -32,25 +34,27 @@ const TABS = {
 } satisfies Record<string, { label: string; statuses: ApplicationStatus[] }>;
 type Tab = keyof typeof TABS;
 
+const FILTERS = { status: ["all", "new", "review", "waitlisted", "accepted", "closed"] } as const;
+
 const col = dataTableColumns<ApplicationListItem>();
 
-export function ApplicationsPage({ intakeId }: { intakeId?: string }) {
-  const [tab, setTab] = useState<Tab>("all");
-  const [search, setSearch] = useState("");
-  const applications = useApplications({ status: TABS[tab].statuses, search: search.trim(), intakeId });
-  const intakes = useIntakes();
-  const intakeName = intakeId ? intakes.data?.find((i) => i.id === intakeId)?.name : undefined;
+export function ApplicationsPage() {
+  const intakeId = useSearchParams().get("intake") ?? undefined;
+  const { filters, setFilter, search, setSearch, pagination, onPaginationChange } = useListState(FILTERS);
+  const tab: Tab = filters.status;
+  const applications = useApplications({ status: TABS[tab].statuses, search: search.trim(), intakeId }, pagination);
+  const intakeName = useIntakeName(intakeId, applications.data?.rows[0]?.intake);
 
   const columns: DataTableColumn<ApplicationListItem>[] = useMemo(
     () =>
       col.columns([
         col.accessor("submittedAt", {
-          header: ({ column }) => <DataTableColumnHeader column={column} title="Applied" />,
+          header: "Applied",
           cell: (c) => <span className="whitespace-nowrap">{formatDateTime(c.getValue())}</span>,
         }),
         col.accessor((row) => row.fullName ?? "", {
           id: "applicant",
-          header: ({ column }) => <DataTableColumnHeader column={column} title="Applicant" />,
+          header: "Applicant",
           cell: ({ row }) => (
             <div className="flex flex-col gap-1">
               <Link
@@ -64,7 +68,7 @@ export function ApplicationsPage({ intakeId }: { intakeId?: string }) {
           ),
         }),
         col.accessor("programme", {
-          header: ({ column }) => <DataTableColumnHeader column={column} title="Programme" />,
+          header: "Programme",
           cell: ({ row }) => (
             <div className="flex flex-col gap-0.5">
               <span>{row.original.programme}</span>
@@ -109,50 +113,50 @@ export function ApplicationsPage({ intakeId }: { intakeId?: string }) {
         title="Admissions"
         description="Applications from the Academy website. Paying the registration fee doesn’t admit anyone: each application needs a decision here."
       />
-      <Tabs value={tab} onValueChange={(value) => setTab(value as Tab)}>
-        <TabsList className="max-w-full overflow-x-auto">
-          {Object.entries(TABS).map(([key, { label }]) => (
-            <TabsTrigger key={key} value={key}>
-              {label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
-      <DataTable
-        label="Applications"
-        columns={columns}
-        data={applications.data}
-        getRowId={(row) => row.id}
-        isLoading={applications.isLoading}
-        error={applications.error}
-        onRetry={() => applications.refetch()}
-        empty={
-          term
-            ? { title: "No matching applications", description: "Try a reference, name, email or phone number." }
-            : tab === "all"
-              ? {
-                  title: "No applications yet",
-                  description: "Applications appear here as soon as someone applies on the Academy website.",
-                }
-              : { title: `Nothing ${TABS[tab].label.toLowerCase()}`, description: "Try another tab." }
-        }
-        toolbar={() => (
-          <DataTableToolbar>
-            <DataTableSearch
-              value={search}
-              onChange={setSearch}
-              label="Search applications"
-              placeholder="Reference, name, email or phone"
-            />
-            {intakeId && (
-              <Button variant="outline" size="sm" nativeButton={false} render={<Link href="/academy/admissions" />}>
-                Intake: {intakeName ?? "selected"}
-                <XIcon data-icon="inline-end" aria-label="Show all intakes" />
-              </Button>
-            )}
-          </DataTableToolbar>
-        )}
-      />
+      <FilterTabs
+        label="Application status"
+        value={tab}
+        onValueChange={(value) => setFilter("status", value)}
+        options={FILTERS.status.map((key) => ({ value: key, label: TABS[key].label }))}
+      >
+        <DataTable
+          label="Applications"
+          columns={columns}
+          data={applications.data?.rows}
+          getRowId={(row) => row.id}
+          isLoading={applications.isLoading}
+          isUpdating={applications.isPlaceholderData}
+          error={applications.error}
+          onRetry={() => applications.refetch()}
+          server={{ hasNextPage: applications.data?.hasNextPage, pagination, onPaginationChange }}
+          empty={
+            term
+              ? { title: "No matching applications", description: "Try a reference, name, email or phone number." }
+              : tab === "all"
+                ? {
+                    title: "No applications yet",
+                    description: "Applications appear here as soon as someone applies on the Academy website.",
+                  }
+                : { title: `Nothing ${TABS[tab].label.toLowerCase()}`, description: "Try another tab." }
+          }
+          toolbar={() => (
+            <DataTableToolbar>
+              <DataTableSearch
+                value={search}
+                onChange={setSearch}
+                label="Search applications"
+                placeholder="Reference, name, email or phone"
+              />
+              {intakeId && (
+                <Button variant="outline" size="sm" nativeButton={false} render={<Link href="/academy/admissions" />}>
+                  Intake: {intakeName ?? "selected"}
+                  <XIcon data-icon="inline-end" aria-label="Show all intakes" />
+                </Button>
+              )}
+            </DataTableToolbar>
+          )}
+        />
+      </FilterTabs>
     </Page>
   );
 }

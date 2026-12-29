@@ -1,15 +1,18 @@
 "use client";
 
+import type { UseQueryResult } from "@tanstack/react-query";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 
 import { DataTable, dataTableColumns, type DataTableColumn } from "@/components/data-table/data-table";
-import { DataTableColumnHeader } from "@/components/data-table/column-header";
+import { FilterTabs } from "@/components/data-table/filter-tabs";
 import { DataTableSearch, DataTableToolbar } from "@/components/data-table/toolbar";
 import { Page, PageHeader } from "@/components/shared/page";
+import { InlineError } from "@/components/shared/inline-error";
+import { StaleNotice } from "@/components/shared/stale-notice";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useListState } from "@/hooks/use-list-state";
 import type { SupportListItem, SupportStatus, SupportSummary } from "@/lib/api/types";
 import { formatDateTime, formatMinorUnits } from "@/lib/format";
 import { useSupportContributions, useSupportSummary } from "@/lib/support/queries";
@@ -30,27 +33,29 @@ const STATES = {
 } satisfies Record<string, { label: string; statuses: SupportStatus[] }>;
 type StateTab = keyof typeof STATES;
 
+const FILTERS = { status: ["all", "received", "pending", "unsuccessful", "review"] } as const;
+
 const col = dataTableColumns<SupportListItem>();
 
 export function SupportPage() {
-  const [selected, setSelected] = useState<StateTab>("all");
-  const [search, setSearch] = useState("");
+  const { filters, setFilter, search, setSearch, pagination, onPaginationChange } = useListState(FILTERS);
+  const selected = filters.status;
   const summary = useSupportSummary();
   const needsReview = (summary.data?.review ?? 0) > 0;
   // Once nothing needs review, its filter disappears and the list shows all.
-  const state: StateTab = selected === "review" && !needsReview ? "all" : selected;
-  const tabs = (Object.keys(STATES) as StateTab[]).filter((key) => key !== "review" || needsReview);
-  const contributions = useSupportContributions({ status: STATES[state].statuses, search: search.trim() });
+  const state: StateTab = selected === "review" && summary.data && !needsReview ? "all" : selected;
+  const tabs = FILTERS.status.filter((key) => key !== "review" || needsReview || state === "review");
+  const contributions = useSupportContributions({ status: STATES[state].statuses, search: search.trim() }, pagination);
 
   const columns: DataTableColumn<SupportListItem>[] = useMemo(
     () =>
       col.columns([
         col.accessor("createdAt", {
-          header: ({ column }) => <DataTableColumnHeader column={column} title="Started" />,
+          header: "Started",
           cell: (c) => <span className="whitespace-nowrap">{formatDateTime(c.getValue())}</span>,
         }),
         col.accessor("fullName", {
-          header: ({ column }) => <DataTableColumnHeader column={column} title="Contributor" />,
+          header: "Contributor",
           cell: ({ row }) => (
             <div className="flex flex-col gap-0.5">
               <Link
@@ -64,7 +69,7 @@ export function SupportPage() {
           ),
         }),
         col.accessor("amountMinor", {
-          header: ({ column }) => <DataTableColumnHeader column={column} title="Amount" className="justify-end" />,
+          header: () => <span className="block text-right">Amount</span>,
           cell: ({ row }) => (
             <div className="flex flex-col items-end gap-0.5 whitespace-nowrap tabular-nums">
               <span>{formatMinorUnits(row.original.amountMinor, row.original.currency)}</span>
@@ -104,54 +109,59 @@ export function SupportPage() {
         title="Support payments"
         description="Contributions from the website's Support page. Only payments Paystack has confirmed are counted. Refunds are made in Paystack and recorded here automatically."
       />
-      <Totals summary={summary.data} loading={summary.isLoading} />
-      <Tabs value={state} onValueChange={(value) => setSelected(value as StateTab)}>
-        <TabsList aria-label="Status">
-          {tabs.map((key) => (
-            <TabsTrigger key={key} value={key}>
-              {STATES[key].label}
-              {key === "review" ? ` (${summary.data?.review})` : null}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
-      <DataTable
-        label="Support contributions"
-        columns={columns}
-        data={contributions.data}
-        getRowId={(row) => row.id}
-        isLoading={contributions.isLoading}
-        error={contributions.error}
-        onRetry={() => contributions.refetch()}
-        empty={
-          search.trim()
-            ? { title: "No matching contributions", description: "Try a name, email or HZS reference." }
-            : { title: "No contributions here", description: "Contributions from the Support page appear here." }
-        }
-        toolbar={() => (
-          <DataTableToolbar>
-            <DataTableSearch
-              value={search}
-              onChange={setSearch}
-              label="Search contributions"
-              placeholder="Name, email or reference"
-            />
-          </DataTableToolbar>
-        )}
-      />
+      <Totals query={summary} />
+      <FilterTabs
+        label="Contribution status"
+        value={state}
+        onValueChange={(value) => setFilter("status", value)}
+        options={tabs.map((key) => ({
+          value: key,
+          label: key === "review" && needsReview ? `${STATES[key].label} (${summary.data?.review})` : STATES[key].label,
+        }))}
+      >
+        <DataTable
+          label="Support contributions"
+          columns={columns}
+          data={contributions.data?.rows}
+          getRowId={(row) => row.id}
+          isLoading={contributions.isLoading}
+          isUpdating={contributions.isPlaceholderData}
+          error={contributions.error}
+          onRetry={() => contributions.refetch()}
+          server={{ hasNextPage: contributions.data?.hasNextPage, pagination, onPaginationChange }}
+          empty={
+            search.trim()
+              ? { title: "No matching contributions", description: "Try a name, email or HZS reference." }
+              : { title: "No contributions here", description: "Contributions from the Support page appear here." }
+          }
+          toolbar={() => (
+            <DataTableToolbar>
+              <DataTableSearch
+                value={search}
+                onChange={setSearch}
+                label="Search contributions"
+                placeholder="Name, email or reference"
+              />
+            </DataTableToolbar>
+          )}
+        />
+      </FilterTabs>
     </Page>
   );
 }
 
 /* A compact strip of totals: one row per currency, then the counts. */
-function Totals({ summary, loading }: { summary: SupportSummary | undefined; loading: boolean }) {
-  if (loading) return <Skeleton className="h-20 w-full rounded-xl" />;
-  if (!summary) return null;
+function Totals({ query }: { query: UseQueryResult<SupportSummary> }) {
+  const summary = query.data;
+  if (query.isPending) return <Skeleton className="h-20 w-full rounded-xl" />;
+  if (!summary)
+    return <InlineError message="The totals couldn’t be loaded." error={query.error} onRetry={() => query.refetch()} />;
   const currencies = summary.totals.length
     ? summary.totals
     : [{ currency: "KES", succeeded: 0, grossMinor: 0, refundedMinor: 0, pendingRefundMinor: 0, netMinor: 0 }];
   return (
     <div className="flex flex-col gap-3">
+      <StaleNotice query={query} />
       {currencies.map((t) => (
         <dl
           key={t.currency}

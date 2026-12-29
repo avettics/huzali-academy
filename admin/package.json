@@ -13,6 +13,9 @@
     "test": "vitest run --project unit",
     "test:browser": "vitest run --project browser",
     "test:e2e": "playwright test",
+    "test:e2e:signed-in": "playwright test -c playwright.signed-in.config.ts",
+    "test:e2e:live": "playwright test -c playwright.live.config.ts",
+    "stub:api": "node tests/e2e/stub/server.ts",
     "api:types": "openapi-typescript ../api/openapi.json -o lib/api/schema.ts",
     "api:types:check": "node scripts/check-api-types.mjs"
   },
@@ -38,6 +41,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@fontsource-variable/manrope": "5.3.2",
     "@fontsource/playfair-display": "5.3.1",
     "@playwright/test": "1.66.0",

@@ -11,6 +11,7 @@ import { FormDialog } from "@/components/forms/form-dialog";
 import { useBreadcrumbTrail } from "@/components/layout/breadcrumbs";
 import { DetailFallback } from "@/components/shared/detail-fallback";
 import { DetailList, Page, PageHeader } from "@/components/shared/page";
+import { StaleNotice } from "@/components/shared/stale-notice";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -56,10 +57,10 @@ export function EnquiryDetailPage() {
     return (
       <DetailFallback query={enquiry} notFoundTitle="Enquiry not found" notFoundDescription="The link may be wrong." />
     );
-  return <EnquiryView detail={enquiry.data} />;
+  return <EnquiryView detail={enquiry.data} query={enquiry} />;
 }
 
-function EnquiryView({ detail }: { detail: EnquiryDetail }) {
+function EnquiryView({ detail, query }: { detail: EnquiryDetail; query: ReturnType<typeof useEnquiry> }) {
   const { enquiry, allowedStatuses, history } = detail;
   const [moving, setMoving] = useState<EnquiryStatus | null>(null);
   const status = ENQUIRY_STATUS[enquiry.status];
@@ -92,6 +93,7 @@ function EnquiryView({ detail }: { detail: EnquiryDetail }) {
         }
       />
 
+      <StaleNotice query={query} />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <Card>
           <CardHeader>
@@ -210,7 +212,7 @@ function StatusDialog({
           body: { status: values.status, note: values.note.trim() || null },
         }),
       ),
-    invalidates: [RESOURCES.enquiries, RESOURCES.audit, RESOURCES.overview],
+    invalidates: [RESOURCES.enquiries],
     success: (_result, values) => ACTION[values.status].done,
   });
 

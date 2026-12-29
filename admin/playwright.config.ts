@@ -11,8 +11,8 @@ import { defineConfig, devices } from "@playwright/test";
  *   live-key      a pk_live_ key on localhost: refused.
  *
  * Signed-in flows need the Clerk development instance and a running API;
- * they are in tests/e2e/authenticated.spec.ts and skip without
- * E2E_CLERK_* credentials.
+ * they have their own configurations: playwright.signed-in.config.ts
+ * (synthetic API) and playwright.live.config.ts (a real one).
  */
 const FIXTURE_PK = "pk_test_Y2xlcmsuaHV6YWxpLmludmFsaWQk";
 const FIXTURE_LIVE_PK = "pk_live_Y2xlcmsuaHV6YWxpLmludmFsaWQk";
@@ -48,11 +48,6 @@ export default defineConfig({
     { name: "no-keys", use: { baseURL: "http://localhost:3101" }, testMatch: /no-keys\.spec\.ts/ },
     { name: "fixture-key", use: { baseURL: "http://localhost:3102" }, testMatch: /fixture-key\.spec\.ts/ },
     { name: "live-key", use: { baseURL: "http://localhost:3103" }, testMatch: /live-key\.spec\.ts/ },
-    {
-      name: "authenticated",
-      use: { baseURL: process.env.E2E_BASE_URL ?? "http://localhost:3001" },
-      testMatch: /authenticated\.spec\.ts/,
-    },
   ],
   webServer: [
     server("no-keys", 3101, { NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: "", CLERK_SECRET_KEY: "" }),

@@ -86,7 +86,8 @@
   --muted-foreground: #6b6b73;
   --accent: #f4f4f5;
   --accent-foreground: #18181b;
-  --destructive: oklch(0.577 0.245 27.325);
+  /* Darker than shadcn's default: as text on its own 10–20% tint it must keep 4.5:1. */
+  --destructive: oklch(0.495 0.21 27.4);
   --destructive-foreground: oklch(0.505 0.213 27.518);
   --success: oklch(0.527 0.154 150.069);
   --success-foreground: oklch(0.448 0.119 151.328);

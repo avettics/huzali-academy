@@ -1,14 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 
 import { DataTable, dataTableColumns, type DataTableColumn } from "@/components/data-table/data-table";
-import { DataTableColumnHeader } from "@/components/data-table/column-header";
+import { FilterTabs } from "@/components/data-table/filter-tabs";
 import { DataTableSearch, DataTableToolbar } from "@/components/data-table/toolbar";
 import { Page, PageHeader } from "@/components/shared/page";
 import { StatusBadge } from "@/components/shared/status-badge";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useListState } from "@/hooks/use-list-state";
 import type { EnquiryKind, EnquiryListItem, EnquiryStatus } from "@/lib/api/types";
 import { formatDateTime } from "@/lib/format";
 import { useEnquiries } from "@/lib/website/queries";
@@ -24,32 +24,34 @@ const KINDS = {
   partnership: { label: "Partnerships", kind: "partnership" },
   contact: { label: "Messages", kind: "contact" },
 } satisfies Record<string, { label: string; kind: EnquiryKind | undefined }>;
-type KindTab = keyof typeof KINDS;
 
 const STATES = {
   open: { label: "Open", statuses: ["new", "in_progress"] },
   closed: { label: "Closed", statuses: ["closed"] },
   all: { label: "All", statuses: [] },
 } satisfies Record<string, { label: string; statuses: EnquiryStatus[] }>;
-type StateTab = keyof typeof STATES;
+
+const FILTERS = { kind: ["all", "partnership", "contact"], status: ["open", "closed", "all"] } as const;
 
 const col = dataTableColumns<EnquiryListItem>();
 
 export function EnquiriesPage() {
-  const [kind, setKind] = useState<KindTab>("all");
-  const [state, setState] = useState<StateTab>("open");
-  const [search, setSearch] = useState("");
-  const enquiries = useEnquiries({ kind: KINDS[kind].kind, status: STATES[state].statuses, search: search.trim() });
+  const { filters, setFilter, search, setSearch, pagination, onPaginationChange } = useListState(FILTERS);
+  const { kind, status: state } = filters;
+  const enquiries = useEnquiries(
+    { kind: KINDS[kind].kind, status: STATES[state].statuses, search: search.trim() },
+    pagination,
+  );
 
   const columns: DataTableColumn<EnquiryListItem>[] = useMemo(
     () =>
       col.columns([
         col.accessor("submittedAt", {
-          header: ({ column }) => <DataTableColumnHeader column={column} title="Received" />,
+          header: "Received",
           cell: (c) => <span className="whitespace-nowrap">{formatDateTime(c.getValue())}</span>,
         }),
         col.accessor("fullName", {
-          header: ({ column }) => <DataTableColumnHeader column={column} title="From" />,
+          header: "From",
           cell: ({ row }) => (
             <div className="flex flex-col gap-0.5">
               <Link
@@ -95,52 +97,49 @@ export function EnquiriesPage() {
         title="Enquiries"
         description="Partnership requests and messages sent from the Academy website. Reply by email or phone, then record what you did here."
       />
-      <div className="flex flex-wrap items-center gap-3">
-        <Tabs value={kind} onValueChange={(value) => setKind(value as KindTab)}>
-          <TabsList>
-            {Object.entries(KINDS).map(([key, { label }]) => (
-              <TabsTrigger key={key} value={key}>
-                {label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
-        <Tabs value={state} onValueChange={(value) => setState(value as StateTab)}>
-          <TabsList aria-label="Status">
-            {Object.entries(STATES).map(([key, { label }]) => (
-              <TabsTrigger key={key} value={key}>
-                {label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
-      </div>
-      <DataTable
-        label="Enquiries"
-        columns={columns}
-        data={enquiries.data}
-        getRowId={(row) => row.id}
-        isLoading={enquiries.isLoading}
-        error={enquiries.error}
-        onRetry={() => enquiries.refetch()}
-        empty={
-          term
-            ? { title: "No matching enquiries", description: "Try a name, email or organisation." }
-            : state === "open"
-              ? { title: "Nothing waiting", description: "New partnership requests and messages appear here." }
-              : { title: "No enquiries here", description: "Try another tab." }
-        }
-        toolbar={() => (
-          <DataTableToolbar>
-            <DataTableSearch
-              value={search}
-              onChange={setSearch}
-              label="Search enquiries"
-              placeholder="Name, email or organisation"
-            />
-          </DataTableToolbar>
-        )}
-      />
+      <FilterTabs
+        label="Type of enquiry"
+        value={kind}
+        onValueChange={(value) => setFilter("kind", value)}
+        options={FILTERS.kind.map((key) => ({ value: key, label: KINDS[key].label }))}
+        className="gap-3"
+      >
+        <FilterTabs
+          label="Enquiry status"
+          value={state}
+          onValueChange={(value) => setFilter("status", value)}
+          options={FILTERS.status.map((key) => ({ value: key, label: STATES[key].label }))}
+        >
+          <DataTable
+            label="Enquiries"
+            columns={columns}
+            data={enquiries.data?.rows}
+            getRowId={(row) => row.id}
+            isLoading={enquiries.isLoading}
+            isUpdating={enquiries.isPlaceholderData}
+            error={enquiries.error}
+            onRetry={() => enquiries.refetch()}
+            server={{ hasNextPage: enquiries.data?.hasNextPage, pagination, onPaginationChange }}
+            empty={
+              term
+                ? { title: "No matching enquiries", description: "Try a name, email or organisation." }
+                : state === "open"
+                  ? { title: "Nothing waiting", description: "New partnership requests and messages appear here." }
+                  : { title: "No enquiries here", description: "Try another tab." }
+            }
+            toolbar={() => (
+              <DataTableToolbar>
+                <DataTableSearch
+                  value={search}
+                  onChange={setSearch}
+                  label="Search enquiries"
+                  placeholder="Name, email or organisation"
+                />
+              </DataTableToolbar>
+            )}
+          />
+        </FilterTabs>
+      </FilterTabs>
     </Page>
   );
 }

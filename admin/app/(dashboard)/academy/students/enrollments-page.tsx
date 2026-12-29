@@ -2,19 +2,22 @@
 
 import { ArrowRightLeftIcon, XIcon } from "lucide-react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 
 import { ChangeClassDialog, ENROLLMENT_ACTION, EnrollmentStatusDialog } from "@/components/academy/enrollment-dialogs";
 import { DataTable, dataTableColumns, type DataTableColumn } from "@/components/data-table/data-table";
-import { DataTableColumnHeader } from "@/components/data-table/column-header";
+import { FilterTabs } from "@/components/data-table/filter-tabs";
 import { DataTableRowActions } from "@/components/data-table/row-actions";
 import { DataTableSearch, DataTableToolbar } from "@/components/data-table/toolbar";
 import { Page, PageHeader, Reference } from "@/components/shared/page";
+import { useCan } from "@/components/shared/require-permission";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useEnrollments, useIntakes } from "@/lib/academy/queries";
+import { useIntakeName } from "@/hooks/use-intake-name";
+import { useListState } from "@/hooks/use-list-state";
+import { useEnrollments } from "@/lib/academy/queries";
 import { ENROLLMENT_STATUS, ENROLLMENT_TRANSITIONS, type EnrollmentStatusKey } from "@/lib/academy/status";
 import type { EnrollmentListItem } from "@/lib/api/types";
 import { formatDateTime } from "@/lib/format";
@@ -34,14 +37,17 @@ const TABS = {
 } satisfies Record<string, { label: string; statuses: EnrollmentStatusKey[] }>;
 type Tab = keyof typeof TABS;
 
+const FILTERS = { status: ["current", "deferred", "completed", "withdrawn", "all"] } as const;
+
 const col = dataTableColumns<EnrollmentListItem>();
 
-export function EnrollmentsPage({ intakeId }: { intakeId?: string }) {
-  const [tab, setTab] = useState<Tab>("current");
-  const [search, setSearch] = useState("");
-  const enrollments = useEnrollments({ status: TABS[tab].statuses, search: search.trim(), intakeId });
-  const intakes = useIntakes();
-  const intakeName = intakeId ? intakes.data?.find((i) => i.id === intakeId)?.name : undefined;
+export function EnrollmentsPage() {
+  const intakeId = useSearchParams().get("intake") ?? undefined;
+  const { filters, setFilter, search, setSearch, pagination, onPaginationChange } = useListState(FILTERS);
+  const tab: Tab = filters.status;
+  const enrollments = useEnrollments({ status: TABS[tab].statuses, search: search.trim(), intakeId }, pagination);
+  const intakeName = useIntakeName(intakeId, enrollments.data?.rows[0]?.intake);
+  const canReadApplications = useCan("academy.applications.read");
   const [changingClass, setChangingClass] = useState<EnrollmentListItem | null>(null);
   const [statusChange, setStatusChange] = useState<{
     enrollmentId: string;
@@ -53,21 +59,25 @@ export function EnrollmentsPage({ intakeId }: { intakeId?: string }) {
     () =>
       col.columns([
         col.accessor("fullName", {
-          header: ({ column }) => <DataTableColumnHeader column={column} title="Student" />,
+          header: "Student",
           cell: ({ row }) => (
             <div className="flex flex-col gap-1">
-              <Link
-                href={`/academy/admissions/${row.original.application.id}`}
-                className="font-medium underline-offset-4 hover:underline"
-              >
-                {row.original.fullName}
-              </Link>
+              {canReadApplications ? (
+                <Link
+                  href={`/academy/admissions/${row.original.application.id}`}
+                  className="font-medium underline-offset-4 hover:underline"
+                >
+                  {row.original.fullName}
+                </Link>
+              ) : (
+                <span className="font-medium">{row.original.fullName}</span>
+              )}
               <Reference className="w-fit">{row.original.application.reference}</Reference>
             </div>
           ),
         }),
         col.accessor("programme", {
-          header: ({ column }) => <DataTableColumnHeader column={column} title="Programme" />,
+          header: "Programme",
           cell: ({ row }) => (
             <div className="flex flex-col gap-0.5">
               <span>{row.original.programme}</span>
@@ -77,7 +87,7 @@ export function EnrollmentsPage({ intakeId }: { intakeId?: string }) {
         }),
         col.accessor((row) => row.trainingClass?.name ?? "", {
           id: "class",
-          header: ({ column }) => <DataTableColumnHeader column={column} title="Class" />,
+          header: "Class",
           cell: ({ row }) =>
             row.original.trainingClass ? (
               row.original.trainingClass.name
@@ -87,7 +97,7 @@ export function EnrollmentsPage({ intakeId }: { intakeId?: string }) {
         }),
         col.accessor((row) => row.enrolledAt ?? "", {
           id: "enrolledAt",
-          header: ({ column }) => <DataTableColumnHeader column={column} title="Enrolled" />,
+          header: "Enrolled",
           cell: ({ row }) => <span className="whitespace-nowrap">{formatDateTime(row.original.enrolledAt)}</span>,
         }),
         col.accessor("status", {
@@ -129,7 +139,7 @@ export function EnrollmentsPage({ intakeId }: { intakeId?: string }) {
           },
         }),
       ]),
-    [],
+    [canReadApplications],
   );
 
   const term = search.trim();
@@ -139,50 +149,50 @@ export function EnrollmentsPage({ intakeId }: { intakeId?: string }) {
         title="Students"
         description="Students enrolled from accepted applications. Enrol someone from their application page; place them in classes here."
       />
-      <Tabs value={tab} onValueChange={(value) => setTab(value as Tab)}>
-        <TabsList className="max-w-full overflow-x-auto">
-          {Object.entries(TABS).map(([key, { label }]) => (
-            <TabsTrigger key={key} value={key}>
-              {label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
-      <DataTable
-        label="Enrollments"
-        columns={columns}
-        data={enrollments.data}
-        getRowId={(row) => row.id}
-        isLoading={enrollments.isLoading}
-        error={enrollments.error}
-        onRetry={() => enrollments.refetch()}
-        empty={
-          term
-            ? { title: "No matching students", description: "Try a name or application reference." }
-            : tab === "current"
-              ? {
-                  title: "No students yet",
-                  description: "Accept an application, then use Enrol on the application page.",
-                }
-              : { title: `No ${TABS[tab].label.toLowerCase()} students`, description: "Try another tab." }
-        }
-        toolbar={() => (
-          <DataTableToolbar>
-            <DataTableSearch
-              value={search}
-              onChange={setSearch}
-              label="Search students"
-              placeholder="Name or reference"
-            />
-            {intakeId && (
-              <Button variant="outline" size="sm" nativeButton={false} render={<Link href="/academy/students" />}>
-                Intake: {intakeName ?? "selected"}
-                <XIcon data-icon="inline-end" aria-label="Show all intakes" />
-              </Button>
-            )}
-          </DataTableToolbar>
-        )}
-      />
+      <FilterTabs
+        label="Student status"
+        value={tab}
+        onValueChange={(value) => setFilter("status", value)}
+        options={FILTERS.status.map((key) => ({ value: key, label: TABS[key].label }))}
+      >
+        <DataTable
+          label="Students"
+          columns={columns}
+          data={enrollments.data?.rows}
+          getRowId={(row) => row.id}
+          isLoading={enrollments.isLoading}
+          isUpdating={enrollments.isPlaceholderData}
+          error={enrollments.error}
+          onRetry={() => enrollments.refetch()}
+          server={{ hasNextPage: enrollments.data?.hasNextPage, pagination, onPaginationChange }}
+          empty={
+            term
+              ? { title: "No matching students", description: "Try a name or application reference." }
+              : tab === "current"
+                ? {
+                    title: "No students yet",
+                    description: "Accept an application, then use Enrol on the application page.",
+                  }
+                : { title: `No ${TABS[tab].label.toLowerCase()} students`, description: "Try another tab." }
+          }
+          toolbar={() => (
+            <DataTableToolbar>
+              <DataTableSearch
+                value={search}
+                onChange={setSearch}
+                label="Search students"
+                placeholder="Name or reference"
+              />
+              {intakeId && (
+                <Button variant="outline" size="sm" nativeButton={false} render={<Link href="/academy/students" />}>
+                  Intake: {intakeName ?? "selected"}
+                  <XIcon data-icon="inline-end" aria-label="Show all intakes" />
+                </Button>
+              )}
+            </DataTableToolbar>
+          )}
+        />
+      </FilterTabs>
       <ChangeClassDialog enrollment={changingClass} onOpenChange={(open) => !open && setChangingClass(null)} />
       <EnrollmentStatusDialog change={statusChange} onOpenChange={(open) => !open && setStatusChange(null)} />
     </Page>

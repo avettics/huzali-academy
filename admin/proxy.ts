@@ -1,9 +1,11 @@
-import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
+import { clerkMiddleware } from "@clerk/nextjs/server";
 import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
 
 import { serverClerkConfigState } from "@/lib/auth/clerk-config";
 
-const isPublicRoute = createRouteMatcher(["/sign-in(.*)", "/sign-up(.*)"]);
+const PUBLIC_ROUTES = ["/sign-in", "/sign-up"];
+const isPublicRoute = ({ nextUrl: { pathname } }: NextRequest) =>
+  PUBLIC_ROUTES.some((route) => pathname === route || pathname.startsWith(`${route}/`));
 
 /*
  * Every route except sign-in and invitation acceptance requires a Clerk

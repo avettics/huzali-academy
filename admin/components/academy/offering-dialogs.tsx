@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import { RecordSelectField, TextAreaField, TextField } from "@/components/academy/fields";
 import { FormDialog } from "@/components/forms/form-dialog";
+import { useCan } from "@/components/shared/require-permission";
 import { useServerForm } from "@/hooks/use-server-form";
 import {
   blankToNull,
@@ -39,7 +40,8 @@ export function OfferProgrammeDialog({
   intake: IntakeDetail;
 }) {
   const { api } = useAdminContext();
-  const programmes = useProgrammes({ enabled: open });
+  const canReadProgrammes = useCan("academy.programmes.manage");
+  const programmes = useProgrammes({ enabled: open && canReadProgrammes });
   const form = useForm<OfferValues>({
     resolver: zodResolver(offerSchema),
     defaultValues: { programmeId: "", capacity: "" },
@@ -92,9 +94,13 @@ export function OfferProgrammeDialog({
         placeholder={programmes.isLoading ? "Loading…" : "Choose a programme"}
         options={options}
         description={
-          programmes.data && options.length === 0
-            ? "Every active programme is already offered. Create a programme first to offer another."
-            : undefined
+          !canReadProgrammes
+            ? "Choosing a programme needs permission to manage programmes. Ask an administrator who has it."
+            : programmes.error && !programmes.data
+              ? "The programmes couldn’t be loaded. Close this and try again."
+              : programmes.data && options.length === 0
+                ? "Every active programme is already offered. Create a programme first to offer another."
+                : undefined
         }
       />
       <TextField
@@ -355,7 +361,7 @@ export function ClassDialog({
             }),
           );
     },
-    invalidates: [RESOURCES.intakes],
+    invalidates: [RESOURCES.intakes, RESOURCES.classOptions],
     success: trainingClass ? "Class updated." : "Class added.",
   });
 

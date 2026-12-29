@@ -82,10 +82,15 @@ export function AuditPage() {
         data={events}
         getRowId={(event) => String(event.id)}
         isLoading={log.isLoading}
-        error={log.error}
+        error={log.isFetchNextPageError ? null : log.error}
         onRetry={() => log.refetch()}
         empty={{ title: "Nothing recorded yet", description: "Changes appear here as soon as they are made." }}
       />
+      {log.isFetchNextPageError && (
+        <p role="alert" className="text-center text-sm text-destructive">
+          Older entries couldn’t be loaded. Try again.
+        </p>
+      )}
       {log.hasNextPage && (
         <Button
           variant="outline"

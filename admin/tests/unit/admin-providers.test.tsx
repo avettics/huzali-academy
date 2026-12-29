@@ -9,10 +9,12 @@ import { AdminProviders, useAdminContext } from "@/providers/admin-providers";
 import { fixtureIdentity } from "./fixtures";
 
 const clerk = vi.hoisted(() => ({
-  auth: { userId: "user_a" as string | null, isLoaded: true, getToken: async () => "token" },
+  auth: { userId: "user_a" as string | null, isLoaded: true },
   signOut: vi.fn(async () => undefined),
   refresh: vi.fn(),
 }));
+const leave = vi.hoisted(() => ({ openSignIn: vi.fn(), reloadPage: vi.fn() }));
+vi.mock("@/lib/auth/leave", () => leave);
 
 vi.mock("@clerk/nextjs", () => ({
   useAuth: () => clerk.auth,
@@ -37,10 +39,12 @@ describe("AdminProviders", () => {
     clerk.auth.userId = "user_a";
     clerk.signOut.mockClear();
     clerk.refresh.mockClear();
+    leave.openSignIn.mockClear();
+    leave.reloadPage.mockClear();
     captured = null;
   });
 
-  it("clears the cache before signing out", async () => {
+  it("clears the cache before signing out, then loads a new page", async () => {
     render(
       <AdminProviders identity={identity} clerkUserId="user_a">
         <Probe />
@@ -53,26 +57,29 @@ describe("AdminProviders", () => {
     });
     await act(() => captured!.signOut());
     expect(order).toEqual(["signOut:cache=0"]);
-    expect(clerk.signOut).toHaveBeenCalledWith({ redirectUrl: "/sign-in" });
+    expect(clerk.signOut).toHaveBeenCalledWith(leave.openSignIn);
   });
 
-  it("clears the cache and re-checks access when the Clerk user changes underneath", async () => {
+  it.each([
+    ["another user signs in", "user_b", leave.reloadPage],
+    ["the session ends", null, leave.openSignIn],
+  ])("clears the cache and loads a new page when %s in another tab", (_, nextUser, loads) => {
     const { rerender } = render(
       <AdminProviders identity={identity} clerkUserId="user_a">
         <Probe />
       </AdminProviders>,
     );
     captured!.client.setQueryData(adminKeys(identity.adminUserId).list("applications"), [1, 2]);
-    expect(clerk.refresh).not.toHaveBeenCalled();
+    expect(loads).not.toHaveBeenCalled();
 
-    clerk.auth.userId = "user_b";
+    clerk.auth.userId = nextUser;
     rerender(
       <AdminProviders identity={identity} clerkUserId="user_a">
         <Probe />
       </AdminProviders>,
     );
     expect(captured!.client.getQueryCache().getAll()).toHaveLength(0);
-    expect(clerk.refresh).toHaveBeenCalled();
+    expect(loads).toHaveBeenCalledTimes(1);
   });
 
   it("gives a different administrator a fresh cache (mounted with key=adminUserId)", () => {

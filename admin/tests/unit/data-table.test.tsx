@@ -125,3 +125,64 @@ describe("DataTable (server mode)", () => {
     expect(within(bodyRows()[0]).getAllByRole("cell")[0].textContent).toBe("REF-001");
   });
 });
+
+describe("DataTable (pages from the API)", () => {
+  const server = (over: object = {}) => ({
+    pagination: { pageIndex: 1, pageSize: 20 },
+    onPaginationChange: vi.fn(),
+    hasNextPage: true,
+    ...over,
+  });
+  const table = (props: Partial<React.ComponentProps<typeof DataTable<Row>>>) => (
+    <DataTable label="Fixture records" columns={columns} data={rows.slice(0, 20)} getRowId={(r) => r.id} {...props} />
+  );
+  const button = (name: string) => screen.queryByRole("button", { name }) as HTMLButtonElement | null;
+
+  it("doesn't invent a total it doesn't know", () => {
+    render(table({ server: server() }));
+    expect(screen.getByText("Showing 21–40, more on the next page")).toBeTruthy();
+    expect(screen.getByText("Page 2")).toBeTruthy();
+    expect(button("Last page")).toBeNull();
+    expect(button("Next page")!.disabled).toBe(false);
+  });
+
+  it("knows the total on the last page, and stops there", () => {
+    render(table({ server: server({ hasNextPage: false }), data: rows.slice(20) }));
+    expect(screen.getByText("Showing 21–25 of 25")).toBeTruthy();
+    expect(button("Next page")!.disabled).toBe(true);
+  });
+
+  it("offers no sorting: only one page is here", () => {
+    render(table({ server: server() }));
+    expect(screen.queryByRole("button", { name: /Amount|Name/ })).toBeNull();
+  });
+
+  it("waits for the next page before moving again", () => {
+    render(table({ server: server(), isUpdating: true }));
+    expect(screen.getByRole("table").getAttribute("aria-busy")).toBe("true");
+    expect(button("Next page")!.disabled).toBe(true);
+    expect(button("Previous page")!.disabled).toBe(true);
+  });
+});
+
+describe("DataTable while things change", () => {
+  const table = (data: Row[], props: object = {}) => (
+    <DataTable label="Fixture records" columns={columns} data={data} getRowId={(r) => r.id} {...props} />
+  );
+
+  it("stays on its page when the rows are refreshed, and leaves a page that no longer exists", () => {
+    const { rerender } = render(table(rows));
+    fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+    rerender(table([...rows]));
+    expect(screen.getByText("Page 2 of 2")).toBeTruthy();
+    rerender(table(rows.slice(0, 3)));
+    expect(screen.getByText("Showing 1–3 of 3")).toBeTruthy();
+  });
+
+  it("keeps the rows and says they may be old when only a refresh failed", () => {
+    const error = new ApiError({ status: 503, code: "unavailable", message: "down" });
+    render(table(rows, { error, onRetry: vi.fn() }));
+    expect(bodyRows()).toHaveLength(20);
+    expect(screen.getByText("This may be out of date")).toBeTruthy();
+  });
+});

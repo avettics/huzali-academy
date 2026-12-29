@@ -10,6 +10,7 @@ import { FormField } from "@/components/forms/form-field";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Input } from "@/components/ui/input";
 import { useIdempotencyKey } from "@/hooks/use-idempotency-key";
+import { useServerForm } from "@/hooks/use-server-form";
 import { ApiError } from "@/lib/api/errors";
 
 const schema = z.object({ displayName: z.string().min(1, "Enter a name.") });
@@ -133,5 +134,53 @@ describe("useIdempotencyKey", () => {
     act(() => result.current.reset());
     expect(result.current.key).not.toBe(first);
     expect(result.current.key).toMatch(/^[0-9a-f-]{36}$/);
+  });
+});
+
+describe("sending once", () => {
+  /* An action that stays pending until told to finish. */
+  function pending() {
+    let finish = () => {};
+    const action = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)));
+    return { action, finish: () => finish() };
+  }
+
+  it("a form submitted twice at once sends one request, and can be sent again afterwards", async () => {
+    const { action, finish } = pending();
+    const { result } = renderHook(() => {
+      const form = useForm({ defaultValues: { displayName: "A" } });
+      return useServerForm(form, ["displayName"]);
+    });
+    await act(async () => {
+      void result.current.submit(action)();
+      void result.current.submit(action)();
+    });
+    expect(action).toHaveBeenCalledTimes(1);
+    await act(async () => finish());
+    await act(async () => void result.current.submit(action)());
+    expect(action).toHaveBeenCalledTimes(2);
+  });
+
+  it("a confirmation clicked twice sends one decision", async () => {
+    const { action, finish } = pending();
+    const onOpenChange = vi.fn();
+    render(
+      <ConfirmDialog
+        open
+        onOpenChange={onOpenChange}
+        title="Suspend?"
+        description="Fixture"
+        confirmLabel="Suspend"
+        onConfirm={action}
+      />,
+    );
+    const button = screen.getByRole("button", { name: "Suspend" });
+    act(() => {
+      button.click();
+      button.click();
+    });
+    expect(action).toHaveBeenCalledTimes(1);
+    await act(async () => finish());
+    expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 });

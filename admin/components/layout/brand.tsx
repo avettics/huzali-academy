@@ -7,10 +7,22 @@ import { cn } from "@/lib/utils";
  * wordmark style, same size, weight and colour, on one line. In the
  * collapsed sidebar only the "H" monogram shows.
  */
-export function Brand({ className, collapsible = false }: { className?: string; collapsible?: boolean }) {
+export function Brand({
+  className,
+  collapsible = false,
+  onClick,
+  prefetch,
+}: {
+  className?: string;
+  collapsible?: boolean;
+  onClick?: () => void;
+  prefetch?: false;
+}) {
   return (
     <Link
       href="/"
+      onClick={onClick}
+      prefetch={prefetch}
       className={cn(
         "flex min-w-0 items-center gap-2 rounded-md outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
         className,

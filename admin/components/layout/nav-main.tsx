@@ -40,7 +40,7 @@ const activeBrand = "data-active:text-sidebar-primary data-active:[&_svg]:text-s
  * text with no link or tab stop. Exactly one item is current: the closest
  * link to the page (so the Academy overview is not lit on every Academy page).
  */
-export function NavMain({ sections }: { sections: NavSection[] }) {
+export function NavMain({ sections, onNavigate }: { sections: NavSection[]; onNavigate?: () => void }) {
   const pathname = usePathname();
   const activeHref = activeHrefFor(pathname, sections);
   return (
@@ -59,7 +59,7 @@ export function NavMain({ sections }: { sections: NavSection[] }) {
           )}
           <SidebarMenu>
             {section.modules.map((module) => (
-              <NavModuleItem key={module.title} module={module} activeHref={activeHref} />
+              <NavModuleItem key={module.title} module={module} activeHref={activeHref} onNavigate={onNavigate} />
             ))}
           </SidebarMenu>
         </SidebarGroup>
@@ -68,7 +68,15 @@ export function NavMain({ sections }: { sections: NavSection[] }) {
   );
 }
 
-function NavModuleItem({ module, activeHref }: { module: NavModule; activeHref: string | undefined }) {
+function NavModuleItem({
+  module,
+  activeHref,
+  onNavigate,
+}: {
+  module: NavModule;
+  activeHref: string | undefined;
+  onNavigate?: () => void;
+}) {
   const { state, isMobile } = useSidebar();
   const router = useRouter();
   const Icon = module.icon;
@@ -101,7 +109,7 @@ function NavModuleItem({ module, activeHref }: { module: NavModule; activeHref: 
           tooltip={module.title}
           isActive={active}
           className={activeBrand}
-          render={<Link href={module.href} aria-current={active ? "page" : undefined} />}
+          render={<Link href={module.href} onClick={onNavigate} aria-current={active ? "page" : undefined} />}
         >
           <Icon />
           <span>{module.title}</span>
@@ -138,7 +146,15 @@ function NavModuleItem({ module, activeHref }: { module: NavModule; activeHref: 
     );
   }
 
-  return <ExpandableModule navModule={module} icon={Icon} containsActive={containsActive} activeHref={activeHref} />;
+  return (
+    <ExpandableModule
+      navModule={module}
+      icon={Icon}
+      containsActive={containsActive}
+      activeHref={activeHref}
+      onNavigate={onNavigate}
+    />
+  );
 }
 
 /*
@@ -151,11 +167,13 @@ function ExpandableModule({
   icon: Icon,
   containsActive,
   activeHref,
+  onNavigate,
 }: {
   navModule: NavModule;
   icon: NavModule["icon"];
   containsActive: boolean;
   activeHref: string | undefined;
+  onNavigate?: () => void;
 }) {
   const pages = module.pages ?? [];
   const [open, setOpen] = useState(containsActive);
@@ -182,7 +200,7 @@ function ExpandableModule({
                 <SidebarMenuSubButton
                   isActive={active}
                   className={activeBrand}
-                  render={<Link href={page.href} aria-current={active ? "page" : undefined} />}
+                  render={<Link href={page.href} onClick={onNavigate} aria-current={active ? "page" : undefined} />}
                 >
                   <span>{page.title}</span>
                 </SidebarMenuSubButton>

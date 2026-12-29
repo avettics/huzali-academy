@@ -4,7 +4,6 @@ import { InfoIcon, RefreshCwIcon, UsersIcon } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
-import { toast } from "sonner";
 
 import { ApplicationDecisionDialog, DECISION_COPY } from "@/components/academy/application-decision-dialog";
 import { EnrolDialog } from "@/components/academy/enrollment-dialogs";
@@ -13,6 +12,8 @@ import { useBreadcrumbTrail } from "@/components/layout/breadcrumbs";
 import { DetailFallback } from "@/components/shared/detail-fallback";
 import { useCan } from "@/components/shared/require-permission";
 import { DetailList, Page, PageHeader, Reference } from "@/components/shared/page";
+import { InlineError } from "@/components/shared/inline-error";
+import { StaleNotice } from "@/components/shared/stale-notice";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -69,14 +70,15 @@ export function ApplicationDetailPage() {
         notFoundDescription="The link may be wrong."
       />
     );
-  return <ApplicationView detail={application.data} />;
+  return <ApplicationView detail={application.data} query={application} />;
 }
 
-function ApplicationView({ detail }: { detail: ApplicationDetail }) {
+function ApplicationView({ detail, query }: { detail: ApplicationDetail; query: ReturnType<typeof useApplication> }) {
   const { application, offering, balance, history, sharedPhone, personMatch, registrationFee } = detail;
   const canReview = useCan("academy.applications.review");
   const canPayments = useCan("academy.payments.manage");
   const canEnrol = useCan("academy.enrollments.manage");
+  const canReadIntakes = useCan("academy.intakes.manage");
   const [deciding, setDeciding] = useState<ApplicationDecision | null>(null);
   const [enrolling, setEnrolling] = useState(false);
   const { enrollment } = detail;
@@ -118,6 +120,7 @@ function ApplicationView({ detail }: { detail: ApplicationDetail }) {
         }
       />
 
+      <StaleNotice query={query} />
       {sharedPhone.length > 0 && (
         <Alert>
           <UsersIcon />
@@ -145,7 +148,7 @@ function ApplicationView({ detail }: { detail: ApplicationDetail }) {
             {registrationFee?.state === "processing"
               ? "A payment is still being confirmed. You can review this application now and accept it once the payment is confirmed."
               : registrationFee?.state === "review"
-                ? "A payment needs checking before it counts. Resolve it under Payments, then accept."
+                ? "A payment needs checking before it counts. Resolve it under Finance → Registration payments, then accept."
                 : "You can review this application, but it can be accepted only once the registration fee is paid or waived."}
           </AlertDescription>
         </Alert>
@@ -210,13 +213,15 @@ function ApplicationView({ detail }: { detail: ApplicationDetail }) {
                 { label: "Programme", value: offering.programme },
                 {
                   label: "Intake",
-                  value: (
+                  value: canReadIntakes ? (
                     <Link
                       href={`/academy/intakes/${offering.intake.id}`}
                       className="underline-offset-4 hover:underline"
                     >
                       {offering.intake.name}
                     </Link>
+                  ) : (
+                    offering.intake.name
                   ),
                 },
                 { label: "Edition", value: offering.edition },
@@ -355,8 +360,9 @@ function OnlinePayments({ applicationId }: { applicationId: string }) {
           params: { path: { attemptId } },
         }),
       ),
-    invalidates: [RESOURCES.paymentAttempts, RESOURCES.paymentIssues, RESOURCES.applications],
+    invalidates: [RESOURCES.paymentAttempts, RESOURCES.paymentIssues, RESOURCES.paymentRefunds, RESOURCES.applications],
     success: (result) => `${PAYMENT_ATTEMPT_STATUS[result.status].label} according to Paystack.`,
+    failure: "Paystack couldn’t be reached. Try again.",
   });
 
   return (
@@ -366,7 +372,7 @@ function OnlinePayments({ applicationId }: { applicationId: string }) {
         <CardDescription>
           Paystack checkouts the applicant started. All payments are in{" "}
           <Link href="/academy/finance/payments" className="underline underline-offset-4">
-            Finance → Payments
+            Finance → Registration payments
           </Link>
           .
         </CardDescription>
@@ -374,14 +380,13 @@ function OnlinePayments({ applicationId }: { applicationId: string }) {
       <CardContent>
         {attempts.isLoading ? (
           <p className="text-sm text-muted-foreground">Loading payments…</p>
-        ) : attempts.error ? (
-          <div className="flex items-center gap-3 text-sm">
-            <span className="text-destructive">Payments couldn’t be loaded.</span>
-            <Button variant="outline" size="sm" onClick={() => attempts.refetch()}>
-              Try again
-            </Button>
-          </div>
-        ) : !attempts.data?.length ? (
+        ) : !attempts.data ? (
+          <InlineError
+            message="Payments couldn’t be loaded."
+            error={attempts.error}
+            onRetry={() => attempts.refetch()}
+          />
+        ) : !attempts.data.length ? (
           <p className="text-sm text-muted-foreground">No online payments yet.</p>
         ) : (
           <Table>
@@ -422,12 +427,7 @@ function OnlinePayments({ applicationId }: { applicationId: string }) {
                           variant="outline"
                           size="sm"
                           disabled={recheck.isPending}
-                          onClick={() =>
-                            recheck.mutate(attempt.id, {
-                              onError: (error) =>
-                                toast.error(error.message || "Paystack couldn’t be reached. Try again."),
-                            })
-                          }
+                          onClick={() => recheck.mutate(attempt.id)}
                         >
                           <RefreshCwIcon data-icon="inline-start" />
                           Re-check with Paystack
@@ -481,6 +481,7 @@ function RefundsAndDisputes({
       result.payments === 0
         ? "There are no online payments to check."
         : `Checked with Paystack: ${result.refunds === 1 ? "1 refund" : `${result.refunds} refunds`} found.`,
+    failure: "Paystack couldn’t be reached. Try again.",
   });
   const data = refunds.data;
   const empty = data && data.payments.length === 0 && data.refunds.length === 0 && data.disputes.length === 0;
@@ -497,16 +498,7 @@ function RefundsAndDisputes({
             another fee. The application itself is never changed automatically.
           </CardDescription>
         </div>
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={check.isPending}
-          onClick={() =>
-            check.mutate(undefined, {
-              onError: (error) => toast.error(error.message || "Paystack couldn’t be reached. Try again."),
-            })
-          }
-        >
+        <Button variant="outline" size="sm" disabled={check.isPending} onClick={() => check.mutate()}>
           <RefreshCwIcon data-icon="inline-start" />
           Check with Paystack
         </Button>
@@ -514,28 +506,24 @@ function RefundsAndDisputes({
       <CardContent className="flex flex-col gap-6">
         {refunds.isLoading ? (
           <p className="text-sm text-muted-foreground">Loading refunds…</p>
-        ) : refunds.error ? (
-          <div className="flex items-center gap-3 text-sm">
-            <span className="text-destructive">Refunds couldn’t be loaded.</span>
-            <Button variant="outline" size="sm" onClick={() => refunds.refetch()}>
-              Try again
-            </Button>
-          </div>
+        ) : !data ? (
+          <InlineError message="Refunds couldn’t be loaded." error={refunds.error} onRetry={() => refunds.refetch()} />
         ) : empty ? (
           <p className="text-sm text-muted-foreground">No payments, refunds or disputes.</p>
         ) : (
           <>
+            <StaleNotice query={refunds} />
             {hold && (
               <Alert>
                 <InfoIcon />
                 <AlertTitle>{hold.label}</AlertTitle>
                 <AlertDescription>
-                  {data!.hold.state === "reopened" && data!.hold.paymentDueAt
-                    ? `The applicant may pay what is owed until ${formatDateTime(data!.hold.paymentDueAt)}.`
-                    : data!.hold.state === "admissions"
+                  {data.hold.state === "reopened" && data.hold.paymentDueAt
+                    ? `The applicant may pay what is owed until ${formatDateTime(data.hold.paymentDueAt)}.`
+                    : data.hold.state === "admissions"
                       ? "Payment is closed and the application won’t lapse until admissions decide. If they agree the applicant may continue, reopen payment."
-                      : "Resolve the refund issue under Finance → Payments to decide what happens next."}
-                  {data!.hold.state === "admissions" && (
+                      : "Resolve the refund issue under Finance → Registration payments to decide what happens next."}
+                  {data.hold.state === "admissions" && (
                     <div className="mt-2">
                       <Button variant="outline" size="sm" onClick={() => setReopening(true)}>
                         Reopen payment
@@ -545,7 +533,7 @@ function RefundsAndDisputes({
                 </AlertDescription>
               </Alert>
             )}
-            {data!.payments.length > 0 && (
+            {data.payments.length > 0 && (
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -562,7 +550,7 @@ function RefundsAndDisputes({
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {data!.payments.map((payment) => {
+                  {data.payments.map((payment) => {
                     const status = PAYMENT_STATUS[payment.status];
                     const money = (minor: number) => formatMinorUnits(minor, payment.currency);
                     return (
@@ -619,7 +607,7 @@ function RefundsAndDisputes({
                 </TableBody>
               </Table>
             )}
-            {data!.refunds.length > 0 && (
+            {data.refunds.length > 0 && (
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -631,7 +619,7 @@ function RefundsAndDisputes({
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {data!.refunds.map((refund) => {
+                  {data.refunds.map((refund) => {
                     const status = REFUND_STATUS[refund.status];
                     return (
                       <TableRow key={refund.id}>
@@ -649,7 +637,7 @@ function RefundsAndDisputes({
                           {refund.appliedAt
                             ? formatDateTime(refund.appliedAt)
                             : refund.status === "processed"
-                              ? "Not applied: see Payments → Issues"
+                              ? "Not applied: see Registration payments → Issues"
                               : "When completed"}
                         </TableCell>
                       </TableRow>
@@ -658,7 +646,7 @@ function RefundsAndDisputes({
                 </TableBody>
               </Table>
             )}
-            {data!.disputes.length > 0 && (
+            {data.disputes.length > 0 && (
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -670,7 +658,7 @@ function RefundsAndDisputes({
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {data!.disputes.map((dispute) => (
+                  {data.disputes.map((dispute) => (
                     <TableRow key={dispute.id}>
                       <TableCell className="whitespace-nowrap">{formatDateTime(dispute.createdAt)}</TableCell>
                       <TableCell>

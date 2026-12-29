@@ -1,11 +1,13 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import type { PaginationState } from "@tanstack/react-table";
 
 import { unwrap } from "@/lib/api/client";
 import type { ApplicationStatus } from "@/lib/api/types";
 import type { EnrollmentStatusKey } from "@/lib/academy/status";
 import { adminKeys, RESOURCES } from "@/lib/query/keys";
+import { pageQuery, toPage } from "@/lib/query/paged";
 import { useAdminContext } from "@/providers/admin-providers";
 
 /* Reads for the Academy: setup, admissions, enrolments and its payments. */
@@ -51,11 +53,12 @@ export function useEditions(options: { enabled?: boolean } = {}) {
   });
 }
 
-export function useIntakes() {
+export function useIntakes(options: { enabled?: boolean } = {}) {
   const { api, keys } = useKeys();
   return useQuery({
     queryKey: keys.list(RESOURCES.intakes),
     queryFn: ({ signal }) => unwrap(api.GET("/v1/admin/academy/intakes", { signal })),
+    enabled: options.enabled,
   });
 }
 
@@ -68,7 +71,10 @@ export function useIntake(intakeId: string) {
   });
 }
 
-/* Recent online payments (all applications), newest first. */
+/* The API's limit for this list; older payments are on each application's page. */
+export const PAYMENT_ATTEMPTS_LIMIT = 200;
+
+/* The latest online payments (all applications), newest first. */
 export function usePaymentAttempts() {
   const { api, keys } = useKeys();
   return useQuery({
@@ -92,26 +98,28 @@ export type ApplicationFilter = {
   intakeId?: string;
 };
 
-/* Newest first, up to 200 per request (filtering and search run on the API). */
-export function useApplications(filter: ApplicationFilter) {
+/* A page of applications, newest first (filtering, search and paging run on the API). */
+export function useApplications(filter: ApplicationFilter, page: PaginationState) {
   const { api, keys } = useKeys();
   return useQuery({
-    queryKey: keys.list(RESOURCES.applications, filter),
-    queryFn: ({ signal }) =>
-      unwrap(
+    queryKey: keys.list(RESOURCES.applications, { ...filter, ...page }),
+    queryFn: async ({ signal }) => {
+      const rows = await unwrap(
         api.GET("/v1/admin/academy/applications", {
           params: {
             query: {
               status: filter.status?.length ? filter.status.join(",") : undefined,
               search: filter.search || undefined,
               intakeId: filter.intakeId,
-              limit: 200,
+              ...pageQuery(page),
             },
           },
           signal,
         }),
-      ),
-    placeholderData: (previous) => previous,
+      );
+      return toPage(rows, page);
+    },
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -163,26 +171,28 @@ export function useApplicationRefunds(applicationId: string) {
 
 export type EnrollmentFilter = { status?: EnrollmentStatusKey[]; search?: string; intakeId?: string };
 
-/* Most recently enrolled first, up to 200 (filtering and search run on the API). */
-export function useEnrollments(filter: EnrollmentFilter) {
+/* A page of enrolments, most recent first (filtering, search and paging run on the API). */
+export function useEnrollments(filter: EnrollmentFilter, page: PaginationState) {
   const { api, keys } = useKeys();
   return useQuery({
-    queryKey: keys.list(RESOURCES.enrollments, filter),
-    queryFn: ({ signal }) =>
-      unwrap(
+    queryKey: keys.list(RESOURCES.enrollments, { ...filter, ...page }),
+    queryFn: async ({ signal }) => {
+      const rows = await unwrap(
         api.GET("/v1/admin/academy/enrollments", {
           params: {
             query: {
               status: filter.status?.length ? filter.status.join(",") : undefined,
               search: filter.search || undefined,
               intakeId: filter.intakeId,
-              limit: 200,
+              ...pageQuery(page),
             },
           },
           signal,
         }),
-      ),
-    placeholderData: (previous) => previous,
+      );
+      return toPage(rows, page);
+    },
+    placeholderData: keepPreviousData,
   });
 }
 

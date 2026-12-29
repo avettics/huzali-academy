@@ -22,6 +22,13 @@ npm install
 npm run dev                  # http://localhost:3001 (the API runs on :4000)
 ```
 
+No API running? `npm run stub:api` starts a stand-in on port 4100 with synthetic records (`tests/e2e/stub`). It enforces permissions like the real one, but does not verify who you are: any account of the Clerk development instance gets in, with every permission.
+
+```bash
+npm run stub:api
+NEXT_PUBLIC_API_URL=http://127.0.0.1:4100 npm run dev
+```
+
 Without Clerk keys, every page shows "Sign-in isn't available" and nothing protected renders. There is no bypass.
 
 Production keys (`pk_live_…`) are refused on localhost. Clerk's keyless mode is disabled, so the app never creates a temporary Clerk application.
@@ -36,7 +43,9 @@ Clerk keys and `NEXT_PUBLIC_*` values are read **at build time**, so they must b
    - **401:** "Your session couldn't be verified", with sign-out.
    - **403:** "You don't have access", with sign-out. This covers non-administrators and suspended or removed administrators, and gives no reason.
    - **5xx, timeout or network failure:** "Service unavailable", with a reference ID and retry.
-3. **In the browser:** the identity refreshes every five minutes and on focus. Any 401 or 403 from the API makes the server re-check access.
+3. **In the browser:** requests wait until Clerk has this administrator's session, and never carry anyone else's token (`lib/auth/session-token.ts`). The identity refreshes every five minutes and on focus. Any 401 or 403 from the API makes the server re-check access. When permissions change, data fetched under the old ones is dropped (`hooks/use-permission-sync.ts`).
+
+Hiding a page or button is presentation only: the API authorises every request again.
 
 `/sign-up` is for accepting invitations only. Administrators are invited through the API, and the Clerk instance should be invite-only.
 
@@ -52,47 +61,61 @@ components/
                    theme), breadcrumbs
   shared/          page patterns (Page, PageHeader, PageSection, DetailList, Reference),
                    states (empty, error, access denied, unavailable, loading),
-                   DetailFallback (a detail page's loading / not found / error), StatusBadge
+                   DetailFallback (a detail page's loading / not found / error), StaleNotice, StatusBadge
   academy/         Academy and admissions dialogs; administration/: administrator dialogs
-  data-table/      DataTable (TanStack Table v9), column header, pagination, toolbar, row actions
+  data-table/      DataTable (TanStack Table v9), column header, pagination, toolbar, row actions, FilterTabs
   forms/           FormDialog, FormField, SubmitButton, FormError, ConfirmDialog, applyApiErrors
   auth/            not-configured and access screens
 lib/
   academy/         Academy reads (queries.ts), status labels, form schemas
   administration/  administrators, settings and audit reads; settings catalogue
   dashboard/       the overview summary (dashboard and notification bell)
+  support/         support contribution reads
   website/         enquiry reads and labels
   api/             typed client, ApiError, generated schema.ts
   auth/            Clerk configuration guard, server access resolution
   permissions/     hasPermission, navigation config and filtering, breadcrumbs
-  query/           query client defaults, administrator-scoped keys, RESOURCES, mutations
+  query/           query client defaults, administrator-scoped keys, RESOURCES, paging, mutations
   format.ts        KSh amounts, Nairobi times, calendar dates, phone numbers
-hooks/             identity, idempotency key, server form errors
+hooks/             identity, permission changes, list state in the address, server form errors
 providers/         theme, per-administrator API client and query cache
 ```
 
 ## Conventions
 
-**Navigation.** Pages are declared in `lib/permissions/navigation.ts`, top to bottom in sections (Academy, Finance, Website, Administration), each with `ready: false` until it is built. A page appears only when it is ready **and** the administrator holds one of its permissions. Empty modules and sections disappear, and module groups start open.
+**Navigation.** Pages are declared in `lib/permissions/navigation.ts`, in sections (Academy, Beauty, Platform), each with `ready: false` until it is built. A page appears only when it is ready **and** the administrator holds one of its permissions. Empty modules and sections disappear. A module marked `unavailable` is a planned area: shown greyed out, never a link.
+
+**Permissions.** A page's content sits inside `<RequirePermission>`. A query that needs another permission than its page's is made only when `useCan(...)` allows it, and a link to a page only when the administrator may open it, so no screen makes requests the API would refuse.
 
 **Server state.**
 
 - Every query key starts with `["admin", adminUserId]` (`adminKeys(id)`).
-- The cache belongs to one administrator. It is cleared on sign-out and when the Clerk user changes, and the provider is remounted for a different administrator.
+- The cache belongs to one administrator. It is cleared on sign-out and when the Clerk user changes. Both also load a new page (`lib/auth/leave.ts`), because Next.js keeps recently visited screens hidden in the document; and the provider is remounted for a different administrator.
 - Reads retry only transient failures, at most twice.
-- **Mutations never retry automatically.**
+- **Mutations never retry automatically**, and nothing is updated optimistically.
+- Changes use `useAdminMutation`: name every resource the change affects in `invalidates` (the audit log and overview are always refreshed). After a conflict, or an answer that was lost, those resources are fetched again, since the change may have been made.
+- A change started straight from a button passes `failure`, so its error is shown as a notification. Forms and dialogs show their own.
+- Information already on screen stays when a refresh fails, under a `StaleNotice`. Only a first load that fails shows an error instead.
 
-**Idempotency.** Non-repeatable actions (such as future refunds) use `useIdempotencyKey()`: one key per intended submission, reused when the same submission is retried, and reset only after success. Payments themselves are only ever recorded from Paystack's verified answer, never entered here.
+**Idempotency.** `useIdempotencyKey()` is ready for actions that must not be repeated (such as future refunds): one key per intended submission, reused on retry, reset only after success. Nothing uses it yet.
 
-**Tables.** There is no row selection and no bulk actions. Records change one at a time from their detail page, with `ConfirmDialog`. For server-side lists, pass `server={{ rowCount, pagination, onPaginationChange, sorting, onSortingChange }}`.
+**Tables.** There is no row selection and no bulk actions: records change one at a time.
+
+- _Complete lists_ (programmes, intakes, locations, editions, administrators): pass `data`; sorting, search and paging happen in the browser.
+- _Lists paged by the API_ (applications, students, enquiries, contributions): `useListState` keeps the filter, page and page size in the address, and `server={{ pagination, onPaginationChange, hasNextPage }}` hands them to the table. The API returns no total, so one row more than the page is requested to learn whether another follows. **No sorting here**: the browser holds one page only. Search text is never put in the address, because it is usually personal data.
+- Registration payments are the API's latest 200; the page says so when there are more.
+- Keep `data` and `columns` stable (`useMemo`), or the table recalculates on every render.
 
 **Forms.**
 
 - Use react-hook-form with a Zod resolver and `FormField`, which wires the label, required marker, description and error to the input.
+- Submit with `useServerForm`: it never sends twice at once and puts the API's field errors on the fields.
 - `applyApiErrors` maps the API's field issues onto form fields.
 - Forms open in dialogs (`FormDialog`); a detail page loads with `if (!query.data) return <DetailFallback … />`.
 
-**Colour.** Huzali purple is reserved for primary actions, active navigation, focus and selected states. Status colours are semantic tokens (`success`, `warning`, `info`, `destructive`) and always carry text.
+**Colour.** Huzali purple is reserved for primary actions, active navigation, focus and selected states. Status colours are semantic tokens (`success`, `warning`, `info`, `destructive`) and always carry text. Text on its own tint must keep a contrast of 4.5:1 in both themes.
+
+**shadcn/ui.** Add components with `npx shadcn@latest add <name>`. Those in `components/ui` match the official `base-maia` registry except for a few deliberate changes (control radius, outline button, input fill, tab contrast, table scroll focus): compare with `npx shadcn@latest add <name> --diff` before updating one, and don't overwrite.
 
 ## API contract
 
@@ -109,13 +132,33 @@ TypeScript then flags every screen affected by a contract change.
 ## Checks
 
 ```bash
-npm run typecheck && npm run lint && npm run format:check
-npm test                  # unit (jsdom)
-npm run test:browser      # real shell components in Chrome with fixture data, saves screenshots
-npm run test:e2e          # production builds: no keys, fixture key (unreachable host), pk_live refusal
+npm run typecheck && npm run lint && npm run format:check && npm run api:types:check
+npm test                    # unit and component (jsdom)
+npm run test:browser        # shell and patterns in Chrome with fixture data
+npm run test:e2e            # production builds without a session: no keys, fixture key, pk_live refusal
+npm run test:e2e:signed-in  # the whole dashboard, signed in, in Chromium, Firefox and WebKit
+npm run test:e2e:live       # sign-in and access against a real API (local or staging)
 npm run build
 ```
 
-The browser and end-to-end suites use system Chrome (`channel: "chrome"`).
+| Suite                  | Clerk                          | API                              | Needs                                                                                                                         |
+| ---------------------- | ------------------------------ | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `test`, `test:browser` | replaced                       | fixtures                         | system Chrome (browser suite)                                                                                                 |
+| `test:e2e`             | configuration only             | none                             | system Chrome                                                                                                                 |
+| `test:e2e:signed-in`   | **real**, development instance | **simulated** (`tests/e2e/stub`) | Clerk development keys in `.env.local`, test accounts in `.env.e2e.local`, `openssl`, `npx playwright install firefox webkit` |
+| `test:e2e:live`        | **real**, development instance | **real**                         | a running app and API, test accounts                                                                                          |
 
-The browser suite renders components with **fixture** data and does not exercise Clerk or the API. The `authenticated` Playwright project signs in for real. It runs only when `E2E_BASE_URL`, `E2E_CLERK_EMAIL` and `E2E_CLERK_PASSWORD` point at the Clerk **development** instance and a running API.
+`.env.e2e.local` (never committed) holds development test accounts with `+clerk_test` addresses:
+
+- `E2E_CLERK_EMAIL`/`_PASSWORD`: an active administrator.
+- `E2E_LIMITED_…`: an administrator who is suspended in the real API.
+- `E2E_NOACCESS_…`: not an administrator.
+- `E2E_BASE_URL`: the app the live suite opens. Production addresses are refused.
+
+The signed-in and live suites stop with an error when something they need is missing; they never skip. To run part of one: `npm run test:e2e:signed-in -- --project=webkit lists`.
+
+## Known limits
+
+- The API's lists have no total and no sorting, so neither do their tables.
+- WebKit in Playwright is not Safari on an Apple device; check those by hand.
+- The accessibility scan (axe) finds only part of what WCAG 2.2 AA requires.

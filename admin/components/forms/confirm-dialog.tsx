@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import {
   AlertDialog,
@@ -47,8 +47,12 @@ export function ConfirmDialog({
 }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<{ message: string; requestId?: string } | null>(null);
+  const running = useRef(false);
 
   async function confirm() {
+    // Two quick clicks must not send the decision twice.
+    if (running.current) return;
+    running.current = true;
     setPending(true);
     setError(null);
     try {
@@ -61,6 +65,7 @@ export function ConfirmDialog({
           : { message: "Something went wrong. The decision may not have been recorded; check before trying again." },
       );
     } finally {
+      running.current = false;
       setPending(false);
     }
   }
