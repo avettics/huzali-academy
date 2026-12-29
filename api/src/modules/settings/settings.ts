@@ -14,18 +14,11 @@ import {
 } from "@/modules/settings/catalogue";
 
 /*
- * The current value of a setting. A stored value that no longer fits the
- * catalogue (after a code change) is ignored in favour of the default, so a
- * bad row can never switch on behaviour nobody configured.
+ * A stored value that no longer fits the catalogue (after a code change) is
+ * ignored in favour of the default, so a bad row can never switch on
+ * behaviour nobody configured.
  */
-export async function getSetting<K extends SettingKey>(
-  db: Database,
-  key: K,
-): Promise<SettingValue<K>> {
-  const [row] = await db
-    .select({ value: operationalSettings.value })
-    .from(operationalSettings)
-    .where(eq(operationalSettings.key, key));
+function valueOf<K extends SettingKey>(key: K, row: { value: unknown } | undefined) {
   const definition = SETTINGS[key];
   if (row) {
     const parsed = definition.schema.safeParse(row.value);
@@ -34,16 +27,29 @@ export async function getSetting<K extends SettingKey>(
   return structuredClone(definition.default) as SettingValue<K>;
 }
 
+/* The current value of a setting. */
+export async function getSetting<K extends SettingKey>(
+  db: Database,
+  key: K,
+): Promise<SettingValue<K>> {
+  const [row] = await db
+    .select({ value: operationalSettings.value })
+    .from(operationalSettings)
+    .where(eq(operationalSettings.key, key));
+  return valueOf(key, row);
+}
+
 export async function listSettings(ctx: AdminContext) {
   return adminRead(ctx, "platform.settings.manage", async (db) => {
-    const entries = await Promise.all(
-      (Object.keys(SETTINGS) as SettingKey[]).map(async (key) => ({
-        key,
-        value: await getSetting(db, key),
-        default: SETTINGS[key].default as unknown,
-      })),
-    );
-    return entries;
+    const rows = await db
+      .select({ key: operationalSettings.key, value: operationalSettings.value })
+      .from(operationalSettings);
+    const stored = new Map(rows.map((row) => [row.key, row]));
+    return (Object.keys(SETTINGS) as SettingKey[]).map((key) => ({
+      key,
+      value: valueOf(key, stored.get(key)) as unknown,
+      default: SETTINGS[key].default as unknown,
+    }));
   });
 }
 

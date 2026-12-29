@@ -8,7 +8,7 @@
 --
 -- Then set both passwords. On Neon, NOT with psql \password: Neon accepts
 -- only plaintext passwords and rejects the SCRAM hash \password sends. Use
--- ~/huzali-prod-roles.sh (docs/production.md §4.3), which sends a random
+-- ~/huzali-prod-roles.sh (kept outside this repository), which sends a random
 -- password in ALTER ROLE ... PASSWORD over TLS verify-full, on stdin, never
 -- printed. Roles are created here in SQL, not in the Neon console: roles
 -- made in the console join neon_superuser, which would defeat the purpose.

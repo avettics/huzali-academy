@@ -54,6 +54,10 @@ export function createDatabase(options: {
   // An idle client losing its connection (Neon scaling to zero, say) must
   // not crash the process; the pool replaces it on next use.
   pool.on("error", (error) => options.onConnectionLost?.(error));
+  // The pool listens only while a client is idle. One in use (a transaction
+  // between two statements) would raise its lost connection as an uncaught
+  // exception and stop the process; its next query reports the loss instead.
+  pool.on("connect", (client) => client.on("error", () => {}));
   const db = drizzle(pool, { schema }) as unknown as Database;
   let closed = false;
   return {

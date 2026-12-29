@@ -19,7 +19,7 @@ import {
 import type { Database } from "@/database/types";
 import { localDate } from "@/shared/dates";
 import { AppError } from "@/shared/errors";
-import { countPlacesTaken } from "@/modules/academy/enrollment-counts";
+import { PLACE_HOLDING_STATUSES } from "@/modules/academy/enrollment-counts";
 import { OPEN_ATTEMPT_STATUSES } from "@/modules/payments/online";
 
 /*
@@ -38,17 +38,17 @@ function allowed(ctx: AdminContext, permission: Permission) {
 
 async function admissions(db: Database, now: Date) {
   const byStatus = await db
-    .select({ status: applications.status, total: count() })
+    .select({
+      status: applications.status,
+      total: count(),
+      lastWeek: sql<number>`count(*) filter (where ${gte(applications.submittedAt, new Date(now.getTime() - 7 * DAY))})::int`,
+    })
     .from(applications)
     .groupBy(applications.status);
   const counts = Object.fromEntries(byStatus.map((r) => [r.status, r.total])) as Record<
     string,
     number
   >;
-  const [{ lastWeek }] = await db
-    .select({ lastWeek: count() })
-    .from(applications)
-    .where(gte(applications.submittedAt, new Date(now.getTime() - 7 * DAY)));
   const recent = await db
     .select({
       id: applications.id,
@@ -69,43 +69,47 @@ async function admissions(db: Database, now: Date) {
     waitlisted: counts.waitlisted ?? 0,
     accepted: counts.accepted ?? 0,
     awaitingDecision: AWAITING_DECISION.reduce((sum, s) => sum + (counts[s] ?? 0), 0),
-    lastSevenDays: lastWeek,
+    lastSevenDays: byStatus.reduce((sum, r) => sum + r.lastWeek, 0),
     recent,
   };
 }
 
 async function paymentSummary(db: Database, now: Date) {
+  const since = new Date(now.getTime() - 30 * DAY);
+  // Payments received in the window that were real money: confirmed, or later
+  // refunded ("refunded" is a payment the provider refunded in full).
   const received = await db
     .select({
       currency: payments.currency,
       amountMinor: sql<string>`coalesce(sum(${payments.amountMinor}), 0)`,
       payments: count(),
+      confirmedMinor: sql<string>`coalesce(sum(${payments.amountMinor}) filter (where ${eq(payments.status, "confirmed")}), 0)`,
+      confirmed: sql<number>`count(*) filter (where ${eq(payments.status, "confirmed")})::int`,
     })
     .from(payments)
     .where(
-      and(
-        eq(payments.status, "confirmed"),
-        gte(payments.receivedAt, new Date(now.getTime() - 30 * DAY)),
-      ),
+      and(inArray(payments.status, ["confirmed", "refunded"]), gte(payments.receivedAt, since)),
     )
     .groupBy(payments.currency);
-  const [{ inProgress }] = await db
-    .select({ inProgress: count() })
+  const attemptsInProgress = db
+    .select({ total: count() })
     .from(paymentAttempts)
     .where(inArray(paymentAttempts.status, [...OPEN_ATTEMPT_STATUSES]));
-  const [{ openIssues }] = await db
-    .select({ openIssues: count() })
+  const [open] = await db
+    .select({ issues: count(), attempts: sql<number>`(${attemptsInProgress})`.mapWith(Number) })
     .from(reconciliationIssues)
     .where(eq(reconciliationIssues.status, "open"));
   return {
-    lastThirtyDays: received.map((r) => ({
-      currency: r.currency,
-      amountMinor: Number(r.amountMinor),
-      payments: r.payments,
-    })),
-    inProgress,
-    openIssues,
-    cashLastThirtyDays: await cashLastThirtyDays(db, new Date(now.getTime() - 30 * DAY)),
+    lastThirtyDays: received
+      .filter((r) => r.confirmed > 0)
+      .map((r) => ({
+        currency: r.currency,
+        amountMinor: Number(r.confirmedMinor),
+        payments: r.confirmed,
+      })),
+    inProgress: open.attempts,
+    openIssues: open.issues,
+    cashLastThirtyDays: await cashLastThirtyDays(db, since, received),
     outstandingRegistration: await outstandingRegistration(db),
   };
 }
@@ -113,25 +117,18 @@ async function paymentSummary(db: Database, now: Date) {
 /*
  * Money in and out over the last 30 days, per currency (never combined):
  * - received: payments received in the window that were real money, i.e.
- *   confirmed or later refunded ("refunded" is a payment the provider
- *   refunded in full); pending, failed and staff-reversed recordings are not
- *   money received. A partly refunded payment counts in full here.
+ *   confirmed or later refunded; pending, failed and staff-reversed
+ *   recordings are not money received. A partly refunded payment counts in
+ *   full here.
  * - refunded: refunds the provider processed in the window, whatever the
  *   payment's date (refundedAt; appliedAt when the provider gave no time).
  * - net: received less refunded, both within the window (cash basis).
  */
-async function cashLastThirtyDays(db: Database, since: Date) {
-  const received = await db
-    .select({
-      currency: payments.currency,
-      amountMinor: sql<string>`coalesce(sum(${payments.amountMinor}), 0)`,
-      payments: count(),
-    })
-    .from(payments)
-    .where(
-      and(inArray(payments.status, ["confirmed", "refunded"]), gte(payments.receivedAt, since)),
-    )
-    .groupBy(payments.currency);
+async function cashLastThirtyDays(
+  db: Database,
+  since: Date,
+  received: { currency: string; amountMinor: string; payments: number }[],
+) {
   const refundedAt = sql`coalesce(${paymentRefunds.refundedAt}, ${paymentRefunds.appliedAt})`;
   const refunded = await db
     .select({
@@ -170,13 +167,19 @@ async function cashLastThirtyDays(db: Database, since: Date) {
  * fee. Fees fully covered by allocations are not counted.
  */
 async function outstandingRegistration(db: Database) {
+  const owed = and(
+    eq(feeObligations.kind, "registration"),
+    eq(feeObligations.status, "outstanding"),
+  );
+  // Only part-paid fees that are still owed: most allocations are to settled ones.
   const allocated = db
     .select({
       obligationId: paymentAllocations.obligationId,
       total: sql<string>`sum(${paymentAllocations.amountMinor})`.as("total"),
     })
     .from(paymentAllocations)
-    .where(isNull(paymentAllocations.reversedAt))
+    .innerJoin(feeObligations, eq(feeObligations.id, paymentAllocations.obligationId))
+    .where(and(isNull(paymentAllocations.reversedAt), owed))
     .groupBy(paymentAllocations.obligationId)
     .as("allocated");
   const due = sql<string>`greatest(${feeObligations.amountMinor} - coalesce(${allocated.total}, 0), 0)`;
@@ -188,7 +191,7 @@ async function outstandingRegistration(db: Database) {
     })
     .from(feeObligations)
     .leftJoin(allocated, eq(allocated.obligationId, feeObligations.id))
-    .where(and(eq(feeObligations.kind, "registration"), eq(feeObligations.status, "outstanding")))
+    .where(owed)
     .groupBy(feeObligations.currency);
   return rows
     .map((r) => ({ currency: r.currency, amountMinor: Number(r.amountMinor), fees: r.fees }))
@@ -196,11 +199,16 @@ async function outstandingRegistration(db: Database) {
     .sort((a, b) => a.currency.localeCompare(b.currency));
 }
 
-/* Published intakes, soonest closing first, with how many applications each has. */
+/*
+ * Published intakes, soonest closing first, with how many applications each
+ * has and its places taken: the enrolment and website rule (pending and
+ * active enrolments).
+ */
 async function intakeSummary(db: Database, now: Date) {
-  const rows = await db
+  const current = await db
     .select({
       id: intakes.id,
+      status: intakes.status,
       name: intakes.name,
       timeZone: intakes.timeZone,
       opensOn: intakes.enrollmentOpensOn,
@@ -208,48 +216,33 @@ async function intakeSummary(db: Database, now: Date) {
       capacity: intakes.capacity,
     })
     .from(intakes)
-    .where(eq(intakes.status, "published"))
+    .where(inArray(intakes.status, ["published", "draft"]))
     .orderBy(sql`${intakes.enrollmentClosesOn} ASC NULLS LAST`, intakes.name);
-  const [{ drafts }] = await db
-    .select({ drafts: count() })
-    .from(intakes)
-    .where(eq(intakes.status, "draft"));
-  const perIntake = rows.length
+  const rows = current.filter((intake) => intake.status === "published");
+  const inPublished = inArray(
+    intakeOfferings.intakeId,
+    rows.map((r) => r.id),
+  );
+  const applied = rows.length
     ? await db
         .select({ intakeId: intakeOfferings.intakeId, total: count() })
         .from(applications)
         .innerJoin(intakeOfferings, eq(intakeOfferings.id, applications.offeringId))
-        .where(
-          inArray(
-            intakeOfferings.intakeId,
-            rows.map((r) => r.id),
-          ),
-        )
+        .where(inPublished)
         .groupBy(intakeOfferings.intakeId)
     : [];
-  const applicationsFor = new Map(perIntake.map((r) => [r.intakeId, r.total]));
-  // Places taken: the enrolment and website rule (pending and active enrolments).
-  const offerings = rows.length
+  const taken = rows.length
     ? await db
-        .select({ id: intakeOfferings.id, intakeId: intakeOfferings.intakeId })
-        .from(intakeOfferings)
-        .where(
-          inArray(
-            intakeOfferings.intakeId,
-            rows.map((r) => r.id),
-          ),
-        )
+        .select({ intakeId: intakeOfferings.intakeId, total: count() })
+        .from(enrollments)
+        .innerJoin(intakeOfferings, eq(intakeOfferings.id, enrollments.offeringId))
+        .where(and(inPublished, inArray(enrollments.status, [...PLACE_HOLDING_STATUSES])))
+        .groupBy(intakeOfferings.intakeId)
     : [];
-  const taken = await countPlacesTaken(
-    db,
-    offerings.map((o) => o.id),
-  );
-  const placesTakenFor = (intakeId: string) =>
-    offerings
-      .filter((o) => o.intakeId === intakeId)
-      .reduce((sum, o) => sum + (taken.get(o.id) ?? 0), 0);
+  const totalFor = (totals: { intakeId: string; total: number }[], intakeId: string) =>
+    totals.find((t) => t.intakeId === intakeId)?.total ?? 0;
   return {
-    published: rows.map(({ timeZone, ...row }) => {
+    published: rows.map(({ timeZone, status: _status, ...row }) => {
       const today = localDate(now, timeZone);
       const window =
         !row.opensOn || !row.closesOn
@@ -261,12 +254,12 @@ async function intakeSummary(db: Database, now: Date) {
               : ("open" as const);
       return {
         ...row,
-        applications: applicationsFor.get(row.id) ?? 0,
-        placesTaken: placesTakenFor(row.id),
+        applications: totalFor(applied, row.id),
+        placesTaken: totalFor(taken, row.id),
         window,
       };
     }),
-    drafts,
+    drafts: current.length - rows.length,
   };
 }
 

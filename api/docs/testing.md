@@ -45,6 +45,10 @@ Never use production. Databases named like the operational ones are refused.
   its lock, so nothing depends on timing.
 - `tests/integration/maintenance-records.test.ts`: a database trigger makes a
   chosen record fail for real.
+- `tests/postgres/timeouts.test.ts`: database time limits, a full pool, and the
+  database disappearing during maintenance.
+- `tests/postgres/server.test.ts`: the built server with slow clients, blocked
+  handlers and shutdown. One test waits out the real 30 s limit.
 
 ## External services
 

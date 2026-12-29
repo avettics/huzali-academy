@@ -10,7 +10,7 @@
 -- refunded payment, a refund or dispute issue, a recorded outcome, a
 -- payment reopening or a staff allocation):
 -- from then on, restore from the pre-migration Neon branch or point in
--- time instead (docs/production.md §4.4), never delete financial history.
+-- time instead (docs/operations.md, "Rolling back"), never delete financial history.
 --
 -- Left in place, unused by the previous build and harmless: the enum
 -- values 'refunded' (payment_status) and the five refund and dispute

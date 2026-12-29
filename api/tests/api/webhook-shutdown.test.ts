@@ -55,10 +55,4 @@ describe("webhooks and shutdown", () => {
     expect(order).toEqual(["paystack answered", "closed"]);
     expect(t.isClosed()).toBe(true);
   });
-
-  it("limits how long a client may take to send a request", async () => {
-    const t = await createTestApp();
-    expect(t.app.server.requestTimeout).toBe(30_000);
-    await t.app.close();
-  });
 });

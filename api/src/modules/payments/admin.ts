@@ -68,8 +68,16 @@ export const attemptListSchema = z.strictObject({
 /* Recent online payment attempts across applications, newest first. */
 export async function listRecentPaymentAttempts(ctx: AdminContext, query: unknown) {
   const { status } = parseInput(attemptListSchema, query ?? {});
-  return adminRead(ctx, "academy.payments.manage", (db) =>
-    db
+  return adminRead(ctx, "academy.payments.manage", (db) => {
+    // The newest 200 are picked before joining, not after joining every attempt.
+    const recent = db
+      .select({ id: paymentAttempts.id })
+      .from(paymentAttempts)
+      .where(status ? eq(paymentAttempts.status, status) : undefined)
+      .orderBy(desc(paymentAttempts.createdAt))
+      .limit(200)
+      .as("recent");
+    return db
       .select({
         ...attemptColumns,
         applicationId: paymentAttempts.applicationId,
@@ -77,13 +85,12 @@ export async function listRecentPaymentAttempts(ctx: AdminContext, query: unknow
         /* What the payment is for: the kind of fee it pays. */
         purpose: feeObligations.kind,
       })
-      .from(paymentAttempts)
+      .from(recent)
+      .innerJoin(paymentAttempts, eq(paymentAttempts.id, recent.id))
       .innerJoin(applications, eq(applications.id, paymentAttempts.applicationId))
       .innerJoin(feeObligations, eq(feeObligations.id, paymentAttempts.obligationId))
-      .where(status ? eq(paymentAttempts.status, status) : undefined)
-      .orderBy(desc(paymentAttempts.createdAt))
-      .limit(200),
-  );
+      .orderBy(desc(paymentAttempts.createdAt));
+  });
 }
 
 /* "Re-check with Paystack": verifies the attempt now and records the answer. */

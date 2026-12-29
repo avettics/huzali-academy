@@ -37,10 +37,16 @@ export function webhookRoutes(
       const { paystack, db } = deps;
       if (!paystack) return reply.code(404).send();
       const raw = request.body;
+      // Which of Paystack's two signature headers it sends (names only): shows
+      // when moving to the timestamped one is safe (docs/operations.md).
+      const signatures = ["paystack-signature", "x-paystack-signature"].filter(
+        (name) => name in request.headers,
+      );
       if (!Buffer.isBuffer(raw) || !paystack.verifyWebhook(request.headers, raw)) {
-        request.log.warn({ webhook: "paystack" }, "webhook signature rejected");
+        request.log.warn({ webhook: "paystack", signatures }, "webhook signature rejected");
         return reply.code(401).send();
       }
+      request.log.info({ webhook: "paystack", signatures }, "webhook accepted");
       let body: unknown;
       try {
         body = JSON.parse(raw.toString("utf8"));

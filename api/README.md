@@ -47,7 +47,8 @@ src/
   http/                  route helpers (docs from Zod schemas, envelopes) and error mapping
   routes/                health and /v1 routes: thin translation to service calls
   modules/               business services: academy, admissions, enrollment, finance,
-                         payments (Paystack), overview (dashboard), enquiries
+                         payments (Paystack), support (contributions), maintenance
+                         (scheduled job), overview (dashboard), enquiries
                          (partnership and contact forms), administrators, settings,
                          audit
   shared/                errors, money, dates, phone numbers, validation, rate limiting
@@ -118,6 +119,14 @@ module. Beauty World will be added as new modules and `/v1/*/beauty` routes.
 | `platform.settings.manage`    | Operational settings                                   |
 | `platform.audit.read`         | Audit log                                              |
 | `platform.users.manage`       | Administrators, invitations, permissions, suspension   |
+
+**`platform.users.manage` is full trust.** Its holder can give any
+administrator any permission, including themselves, and invite new ones. This
+is the approved design (December 2026) and an accepted risk: grant it only to
+people trusted with everything. What limits it: the permission is checked on
+the server and again inside each transaction, every change is audited with who
+made it, nobody can suspend themselves, and the last administrator who holds
+it cannot lose it. Review its holders whenever staff change.
 
 Stored names outside the catalogue grant nothing. `beauty.*` arrives with
 Beauty World's modules; `finance.*` only if money handling becomes

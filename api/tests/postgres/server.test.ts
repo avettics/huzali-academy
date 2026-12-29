@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import { createServer } from "node:http";
 import { connect, type AddressInfo } from "node:net";
 
+import pg from "pg";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { requiredTestUrl } from "../support/postgres";
@@ -98,6 +99,63 @@ describe("production server process", () => {
     expect(output()).not.toContain(new URL(databaseUrl).password);
     expect(output()).not.toContain(SECRET);
     await expect(fetch(`${url}/health`)).rejects.toThrow();
+  });
+
+  it("cuts off a client too slow to send its request, but never a handler at work; stops anyway if one is stuck", async () => {
+    const { child, exited, output, port, url } = await startReady();
+    const migrator = new pg.Client({
+      connectionString: requiredTestUrl("TEST_MIGRATOR_DATABASE_URL"),
+    });
+    await migrator.connect();
+    const blockIntakes = async () => {
+      await migrator.query("begin");
+      await migrator.query("lock table intakes in access exclusive mode");
+    };
+
+    // One client sends half a request and stops. Another sends all of its
+    // request, and its handler waits longer than that limit for the database.
+    await blockIntakes();
+    const started = Date.now();
+    let answered = false;
+    const patient = fetch(`${url}/v1/public/academy/intakes`).then(
+      (r) => {
+        answered = true;
+        return r.status;
+      },
+      () => "cut off",
+    );
+    const socket = connect(port, "127.0.0.1");
+    let reply = "";
+    socket.on("data", (d) => (reply += d));
+    const closed = new Promise((resolve) => socket.on("close", resolve));
+    socket.write(
+      "POST /v1/public/academy/enquiries HTTP/1.1\r\nhost: x\r\ncontent-type: application/json\r\ncontent-length: 500\r\n\r\n{",
+    );
+    await closed;
+    const waited = Date.now() - started;
+    expect(reply).toContain("HTTP/1.1 408");
+    expect(waited).toBeGreaterThan(29_000);
+    expect(waited).toBeLessThan(40_000);
+    // The complete request is past the limit too, and still being served.
+    expect(answered).toBe(false);
+    await migrator.query("rollback");
+    expect(await patient).toBe(200);
+
+    // A handler that never finishes holds shutdown only to its deadline.
+    await blockIntakes();
+    const stuck = fetch(`${url}/v1/public/academy/intakes`).then(
+      () => "answered",
+      () => "cut off",
+    );
+    await new Promise((r) => setTimeout(r, 500));
+    const stopping = Date.now();
+    child.kill("SIGTERM");
+    expect(await exited).toBe(1);
+    expect(Date.now() - stopping).toBeLessThan(13_000);
+    expect(await stuck).toBe("cut off");
+    expect(output()).toContain("shutting down");
+    await migrator.query("rollback");
+    await migrator.end();
   });
 
   it("refuses to start on invalid configuration, naming variables and not values", async () => {

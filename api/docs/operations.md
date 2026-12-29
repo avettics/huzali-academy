@@ -34,12 +34,49 @@ platform restarts it.
 | Waiting for a database connection    | 10 s                            |
 | One call to Paystack                 | 15 s                            |
 | Maintenance: one statement / the run | 120 s / 480 s                   |
-| API database statement               | None in code; see below         |
+| API database statement               | None yet; see below             |
 
-Do not add `statement_timeout`, `lock_timeout` or
-`idle_in_transaction_session_timeout` to the API's connection options. They
-are sent as start-up parameters, which a transaction pooler may refuse, and
-then no connection opens at all. Set them on the `huzali_runtime` role.
+The 30 s covers only receiving the request (then 408, up to 5 s late). Both
+`requestTimeout` and `headersTimeout` must be set: Node applies the longer one,
+and its own `headersTimeout` is 60 s. They do not stop a handler, a query or a
+call to Paystack; each of those needs its own limit.
+Nothing cancels a handler whose client has gone, so a payment being recorded
+is never cut in half by an impatient browser.
+
+### Database time limits (recommended, not yet set in production)
+
+Without them a blocked query waits for ever and holds one of the pool's
+connections; enough of them and the API cannot answer.
+
+```sql
+ALTER ROLE huzali_runtime SET statement_timeout = '20s';
+ALTER ROLE huzali_runtime SET lock_timeout = '5s';
+ALTER ROLE huzali_runtime SET idle_in_transaction_session_timeout = '30s';
+```
+
+- **On the role, not in code.** node-postgres sends these as start-up
+  parameters. PgBouncer in transaction mode refuses the connection
+  (`08P01 unsupported startup parameter`). A plain `SET` is worse: it stays on
+  the pooled connection and reaches other clients. Role settings apply through
+  the pooler. Checked with PgBouncer 1.18 locally, not on Neon itself.
+- **Why these values.** The slowest API query takes well under a second with
+  20,000 applications. No transaction waits for Paystack or Clerk. Locks are
+  held for milliseconds.
+- **Maintenance** uses the same role; its own 120 s statement limit overrides
+  the role's, and it inherits the other two. **Migrations** use
+  `huzali_migrator` and are unaffected.
+- **Effect.** A query over a limit fails with 57014 or 55P03, its transaction
+  rolls back, the caller gets the generic 500 and the log has the code. The
+  connection survives, except when a transaction sat idle: that session is
+  closed and the pool opens another. `tests/postgres/timeouts.test.ts` covers
+  all of it.
+
+To apply, outside intake hours: do it on staging first and watch the logs for
+those codes for a day. In production run the three statements as the role's
+administrator. They reach new server connections only, so restart the API,
+then check with `SHOW statement_timeout` as `huzali_runtime` through the
+pooler. To undo: `ALTER ROLE huzali_runtime RESET statement_timeout` (and the
+other two), then restart.
 
 ## Maintenance
 
@@ -83,7 +120,30 @@ on the API and on maintenance).
 
 `TRUST_PROXY_HOPS` must equal the number of proxies in front of the API.
 Too low and all visitors share one rate limit; too high and a visitor can
-choose their own address.
+choose their own address. Counting hops is safe only while the API cannot be
+reached except through those proxies, so never expose its port directly.
+
+## Webhook signatures
+
+Paystack signs webhooks in two ways. While the account has a secret key it
+sends both headers:
+
+- `X-Paystack-Signature`, made with the secret key: used unless
+  `PAYSTACK_WEBHOOK_SECRET` is set. Paystack calls it the old method. It has no
+  timestamp, so a captured webhook could be replayed; that only makes the API
+  ask Paystack again.
+- `Paystack-Signature`, timestamped and made with a `whsec_` signing secret:
+  the only one accepted once `PAYSTACK_WEBHOOK_SECRET` is set.
+
+Production uses whichever that variable selects: check whether it is set on the
+API service (whether, not its value). Each accepted or refused webhook logs the
+`signatures` headers it carried. To move over: create a signing secret in
+Paystack, confirm the logs show `paystack-signature` arriving, set the
+variable, redeploy, and check that `webhook accepted` continues. To undo,
+remove the variable. Webhooks refused meanwhile are not stored, but maintenance
+still finds the payments. Paystack signs with both the old and new secret for a
+day when a signing secret is replaced; the API holds one, so update it that
+day. Do not delete the secret key: the API calls Paystack with it.
 
 ## Migrations
 

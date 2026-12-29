@@ -4,7 +4,7 @@ import { PGlite } from "@electric-sql/pglite";
 
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished } from "vitest";
 
 import { applyMigrations, MigrationHistoryError } from "@/database/apply-migrations";
 
@@ -97,6 +97,7 @@ describe("migrations", { timeout: 120_000 }, () => {
     const client = new PGlite();
     const {
       mkdtempSync,
+      rmSync,
       cpSync,
       writeFileSync: write,
       readFileSync: read,
@@ -104,6 +105,7 @@ describe("migrations", { timeout: 120_000 }, () => {
     const { join } = await import("node:path");
     const { tmpdir } = await import("node:os");
     const folder = mkdtempSync(join(tmpdir(), "huzali-migrations-"));
+    onTestFinished(() => rmSync(folder, { recursive: true, force: true }));
     cpSync("drizzle", folder, { recursive: true });
     const journal = JSON.parse(read(join(folder, "meta/_journal.json"), "utf8"));
     const last = journal.entries.at(-1);
