@@ -1,0 +1,18 @@
+name: Install an application
+description: Node and the exact packages of one application. Install scripts do not run.
+inputs:
+  folder:
+    description: The folder of the application, such as api
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version-file: .github/checks/node-version
+        cache: npm
+        cache-dependency-path: ${{ inputs.folder }}/package-lock.json
+    # Stops if package.json and the lockfile do not agree.
+    - run: npm ci --ignore-scripts --no-audit --no-fund
+      shell: bash
+      working-directory: ${{ inputs.folder }}

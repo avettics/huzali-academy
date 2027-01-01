@@ -1,0 +1,74 @@
+# What concerns the whole repository: secrets, packages with known faults, and these files.
+name: Repository
+
+on:
+  workflow_call:
+
+permissions: {}
+
+defaults:
+  run:
+    # Named, so that a failure inside a pipe counts.
+    shell: bash
+
+jobs:
+  secrets:
+    name: Secrets
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Get gitleaks
+        run: bash .github/checks/tool.sh gitleaks
+      # What is found is never printed: everybody can read this log.
+      - name: Every commit up to here
+        run: '"$RUNNER_TEMP/tools/gitleaks" git . --log-opts=HEAD --config .github/checks/gitleaks.toml --redact --no-banner --verbose'
+      - name: The files as they are now
+        run: '"$RUNNER_TEMP/tools/gitleaks" dir . --config .github/checks/gitleaks.toml --redact --no-banner --verbose'
+
+  packages:
+    name: Packages with known faults
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The target of a pull request too, to tell what is new.
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .github/checks/node-version
+          package-manager-cache: false
+      - run: node .github/checks/audit.mjs academy api admin
+        env:
+          EVENT: ${{ github.event_name }}
+
+  workflows:
+    name: These checks themselves
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .github/checks/node-version
+          package-manager-cache: false
+      - run: node --test ".github/checks/*.test.mjs"
+      - name: Get actionlint and zizmor
+        run: |
+          bash .github/checks/tool.sh actionlint
+          bash .github/checks/tool.sh zizmor
+      - run: '"$RUNNER_TEMP/tools/actionlint" -color'
+      - run: '"$RUNNER_TEMP/tools/zizmor" --offline --no-progress --config .github/zizmor.yml .github'

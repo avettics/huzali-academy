@@ -1,0 +1,95 @@
+# The API of Academy and Platform. Every database here is made for the run and thrown away:
+# no address of an existing one is known.
+name: API
+
+on:
+  workflow_call:
+
+permissions: {}
+
+defaults:
+  run:
+    # Named, so that a failure inside a pipe counts.
+    shell: bash
+    working-directory: api
+
+jobs:
+  code:
+    name: Code, contract and build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/install
+        with:
+          folder: api
+      - run: npm run typecheck
+      - run: npm run lint -- --max-warnings 0
+      - run: npm run format:check
+      - run: npm run openapi:check
+      - run: npm run db:check
+      - name: The migrations are complete
+        run: |
+          npm run db:generate
+          test -z "$(git status --porcelain -- .)" || { git status --short -- .; exit 1; }
+      - run: npm run build
+
+  tests:
+    name: Unit and HTTP tests (${{ matrix.part }} of 2)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/install
+        with:
+          folder: api
+      - run: npm test -- --allowOnly=false --shard="$PART/2" --reporter=default --reporter=json --outputFile.json="$RUNNER_TEMP/report.json"
+        env:
+          PART: ${{ matrix.part }}
+      - run: node ../.github/checks/report.mjs "$RUNNER_TEMP/report.json"
+        if: always()
+
+  postgres:
+    name: PostgreSQL 18 tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Only the programs. The tests start a server of their own and remove it.
+      - name: Install PostgreSQL 18 from postgresql.org
+        working-directory: .
+        run: |
+          sudo mkdir -p /etc/postgresql-common/createcluster.d
+          echo "create_main_cluster = false" | sudo tee /etc/postgresql-common/createcluster.d/none.conf
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install --yes postgresql-18
+          "$TEST_POSTGRES_BIN/postgres" --version | grep -F "(PostgreSQL) 18."
+        env:
+          DEBIAN_FRONTEND: noninteractive
+          TEST_POSTGRES_BIN: /usr/lib/postgresql/18/bin
+      - uses: ./.github/actions/install
+        with:
+          folder: api
+      - run: npm run test:postgres -- --allowOnly=false --reporter=default --reporter=json --outputFile.json="$RUNNER_TEMP/report.json"
+        env:
+          TEST_POSTGRES_BIN: /usr/lib/postgresql/18/bin
+      - run: node ../.github/checks/report.mjs "$RUNNER_TEMP/report.json"
+        if: always()

@@ -1,0 +1,5 @@
+rules:
+  # "$/" is the newer way to write "./". actionlint does not know it yet, and the
+  # difference matters only where a job checks out foreign code, which none does here.
+  self-repository:
+    disable: true

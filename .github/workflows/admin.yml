@@ -1,0 +1,81 @@
+# The Admin. Nobody signs in here: the signed-in and live suites need the Clerk development
+# instance and stay a command that a person runs before a release (../checks/README.md).
+name: Admin
+
+on:
+  workflow_call:
+
+permissions: {}
+
+defaults:
+  run:
+    # Named, so that a failure inside a pipe counts.
+    shell: bash
+    working-directory: admin
+
+jobs:
+  code:
+    name: Code, contract and unit tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/install
+        with:
+          folder: admin
+      - run: npx --no-install next typegen
+      - run: npm run typecheck
+      - run: npm run lint -- --max-warnings 0
+      - run: npm run format:check
+      - run: npm run api:types:check
+      - run: npm test -- --allowOnly=false --reporter=default --reporter=json --outputFile.json="$RUNNER_TEMP/report.json"
+      - run: node ../.github/checks/report.mjs "$RUNNER_TEMP/report.json"
+        if: always()
+
+  components:
+    name: Component tests in Chrome
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/install
+        with:
+          folder: admin
+      # The tests use the Chrome of the machine.
+      - run: google-chrome --version
+      - run: npm run test:browser -- --allowOnly=false --reporter=default --reporter=json --outputFile.json="$RUNNER_TEMP/report.json"
+      - run: node ../.github/checks/report.mjs "$RUNNER_TEMP/report.json"
+        if: always()
+
+  signed-out:
+    name: Build and signed-out browser tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/install
+        with:
+          folder: admin
+      - run: google-chrome --version
+      # Three production builds: without Clerk keys, and with invented ones that lead nowhere.
+      - run: npm run test:e2e -- --forbid-only --reporter=list,json
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ runner.temp }}/report.json
+      # The one test that may be skipped saves screenshots for a person and checks nothing.
+      - run: >-
+          node ../.github/checks/report.mjs "$RUNNER_TEMP/report.json"
+          --projects no-keys,fixture-key,live-key
+          --may-skip "screenshots of the real app's not-configured page (light, dark, mobile)"
+        if: always()
