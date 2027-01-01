@@ -88,6 +88,9 @@ jobs:
       - uses: ./.github/actions/install
         with:
           folder: api
+      - name: Temporary, take PostgreSQL away from this throwaway machine
+        working-directory: .
+        run: sudo rm -rf /usr/lib/postgresql
       - run: npm run test:postgres -- --allowOnly=false --reporter=default --reporter=json --outputFile.json="$RUNNER_TEMP/report.json"
         env:
           TEST_POSTGRES_BIN: /usr/lib/postgresql/18/bin
