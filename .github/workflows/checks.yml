@@ -68,7 +68,7 @@ jobs:
   admin:
     name: Admin
     needs: changes
-    if: needs.changes.outputs.admin == 'nobody'
+    if: needs.changes.outputs.admin == 'true'
     permissions:
       contents: read
     uses: ./.github/workflows/admin.yml

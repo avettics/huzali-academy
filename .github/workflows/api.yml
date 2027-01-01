@@ -90,6 +90,6 @@ jobs:
           folder: api
       - run: npm run test:postgres -- --allowOnly=false --reporter=default --reporter=json --outputFile.json="$RUNNER_TEMP/report.json"
         env:
-          TEST_POSTGRES_BIN: /usr/lib/postgresql/missing/bin
+          TEST_POSTGRES_BIN: /usr/lib/postgresql/18/bin
       - run: node ../.github/checks/report.mjs "$RUNNER_TEMP/report.json"
         if: always()
