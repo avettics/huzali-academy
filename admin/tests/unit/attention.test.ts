@@ -1,3 +1,4 @@
+// Temporary: proves that only the Admin is checked when only the Admin changes.
 import { describe, expect, it } from "vitest";
 
 import { attentionItems, type Overview } from "@/lib/dashboard/attention";
