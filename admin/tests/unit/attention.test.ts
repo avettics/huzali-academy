@@ -6,10 +6,6 @@ import { attentionItems, type Overview } from "@/lib/dashboard/attention";
 const empty: Overview = { admissions: null, payments: null, intakes: null, enrollments: null, enquiries: null };
 
 describe("attentionItems", () => {
-  it.skip("is skipped on purpose", () => {
-    expect(1).toBe(2);
-  });
-
   it("lists only what is waiting, most urgent first, and nothing outside the administrator's access", () => {
     expect(attentionItems(undefined)).toEqual([]);
     expect(attentionItems(empty)).toEqual([]);
