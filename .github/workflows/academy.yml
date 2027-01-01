@@ -1,0 +1,74 @@
+# The Academy website. Its browser tests use a simulated API on the same machine.
+name: Academy
+
+on:
+  workflow_call:
+
+permissions: {}
+
+defaults:
+  run:
+    # Named, so that a failure inside a pipe counts.
+    shell: bash
+    working-directory: academy
+
+jobs:
+  code:
+    name: Code and contract
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/install
+        with:
+          folder: academy
+      # Next.js writes types for the pages. Without them a clean copy does not pass.
+      - run: npx --no-install next typegen
+      - run: npm run typecheck
+      - run: npm run lint -- --max-warnings 0
+      - run: npm run format:check
+      - name: The API types are those of api/openapi.json
+        run: |
+          npx --no-install openapi-typescript ../api/openapi.json -o "$RUNNER_TEMP/schema.ts"
+          npx --no-install prettier --ignore-path /dev/null --stdin-filepath schema.ts \
+            < "$RUNNER_TEMP/schema.ts" | diff lib/api/schema.ts -
+
+  browser:
+    name: Build and browser tests (${{ matrix.project }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Chromium also checks accessibility.
+          - { project: chromium, browser: chromium }
+          - { project: firefox, browser: firefox }
+          - { project: webkit, browser: webkit }
+          - { project: server-answers, browser: chromium }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/install
+        with:
+          folder: academy
+      - run: npx --no-install playwright install --with-deps "$BROWSER"
+        env:
+          BROWSER: ${{ matrix.browser }}
+      # Builds the site for production first. Each project has a machine of its own, so none
+      # waits for another (--no-deps).
+      - run: npx --no-install playwright test --project="$PROJECT" --no-deps --forbid-only --reporter=list,json
+        env:
+          PROJECT: ${{ matrix.project }}
+          PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ runner.temp }}/report.json
+      - run: node ../.github/checks/report.mjs "$RUNNER_TEMP/report.json" --projects "$PROJECT"
+        if: always()
+        env:
+          PROJECT: ${{ matrix.project }}

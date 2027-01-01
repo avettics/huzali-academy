@@ -1,0 +1,91 @@
+# Starts for every pull request, whatever it changes: a required check whose workflow
+# never starts would wait for ever. The last job, "All checks", is the only one that should
+# be required (see ../checks/README.md). Nothing here deploys, writes or knows a secret.
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main, staging]
+  workflow_dispatch:
+
+permissions: {}
+
+defaults:
+  run:
+    # Named, so that a failure inside a pipe counts.
+    shell: bash
+
+concurrency:
+  group: checks-${{ github.event.pull_request.number || github.sha }}
+  # A newer commit of a pull request replaces the older run. Runs of a branch all finish.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  changes:
+    name: What changed
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      academy: ${{ steps.find.outputs.academy }}
+      api: ${{ steps.find.outputs.api }}
+      admin: ${{ steps.find.outputs.admin }}
+    steps:
+      # For a pull request this is the merge with its target, whose first parent is the target.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - id: find
+        run: node .github/checks/changed.mjs
+        env:
+          EVENT: ${{ github.event_name }}
+
+  repository:
+    name: Repository
+    permissions:
+      contents: read
+    uses: ./.github/workflows/repository.yml
+
+  academy:
+    name: Academy
+    needs: changes
+    if: needs.changes.outputs.academy == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/academy.yml
+
+  api:
+    name: API
+    needs: changes
+    if: needs.changes.outputs.api == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/api.yml
+
+  admin:
+    name: Admin
+    needs: changes
+    if: needs.changes.outputs.admin == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/admin.yml
+
+  all:
+    name: All checks
+    # Also after a failure or a cancellation: a skipped job would count as passed.
+    if: always()
+    needs: [changes, repository, academy, api, admin]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: node .github/checks/gate.mjs
+        env:
+          RESULTS: ${{ toJSON(needs) }}

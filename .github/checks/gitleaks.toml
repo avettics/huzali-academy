@@ -1,0 +1,12 @@
+# The usual rules of gitleaks. Left out are only the exact values below, which were invented
+# for tests. Never leave out a whole file or folder.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Invented values in api/tests"
+regexTarget = "secret"
+regexes = [
+  '''^sk_test_placeholder$''',
+  '''^0123456789abcdef0123456789abcdef$''',
+]
